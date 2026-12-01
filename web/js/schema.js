@@ -350,8 +350,8 @@ const SCHEMA = (() => {
     ] },
     image: { l: t('Image', 'Image'), fields: [
       { k: 'texture', t: 'texture', def: '', l: t('Texture', 'Texture'),
-        h: t('mon_pack:textures/gui/intro/logo.png - lue par le client, donc sous assets/.',
-             'my_pack:textures/gui/intro/logo.png - read by the client, so under assets/.') },
+        h: t('mon_pack:textures/gui/intro/logo_old.png - lue par le client, donc sous assets/.',
+             'my_pack:textures/gui/intro/logo_old.png - read by the client, so under assets/.') },
       { k: 'width', t: 'num', def: null, l: t('Largeur', 'Width') },
       { k: 'height', t: 'num', def: null, l: t('Hauteur', 'Height') },
       { k: 'color', t: 'color', def: '#FFFFFF', l: t('Couleur de l’image', 'Image colour'),

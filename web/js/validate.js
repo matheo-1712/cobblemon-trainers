@@ -331,8 +331,8 @@ const Validate = (() => {
       }
       if (layer.type === 'image' && layer.texture && !NAMESPACED.test(layer.texture)) {
         say(found, 'error',
-          name + ' : la texture s’écrit mon_pack:textures/gui/intro/logo.png.',
-          label + ': the texture is written my_pack:textures/gui/intro/logo.png.');
+          name + ' : la texture s’écrit mon_pack:textures/gui/intro/logo_old.png.',
+          label + ': the texture is written my_pack:textures/gui/intro/logo_old.png.');
       }
       if (layer.type === 'image' && layer.texture && NAMESPACED.test(layer.texture)
           && !owned('intro_texture', layer.texture)) {

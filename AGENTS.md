@@ -2044,7 +2044,7 @@ Points à ne pas redécouvrir :
     avec `focus()`, qui fait défiler jusqu'à l'élément visé si on ne lui passe pas
     `preventScroll`. L'aperçu et la chronologie sont `sticky` à côté, et c'est tout l'intérêt.
 - **Rien de `web/assets/` n'est commité.** `web/sync-assets.sh` va chercher dans le dépôt les
-  logo et l'icône du mod (`assets/logo.png` et l'icône de `fabric.mod.json`, donc la page ne
+  logo et l'icône du mod (`assets/logo_old.png` et l'icône de `fabric.mod.json`, donc la page ne
   peut pas porter un logo périmé), les
   textures d'intro, les huit intros livrées et les dresseurs d'exemple ; le workflow rejoue le
   script à la publication. C'est ce qui fait qu'un modèle de l'éditeur ne peut pas décrire une
