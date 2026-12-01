@@ -397,6 +397,9 @@ class TrainerBattleAI(
             if (played != null) continue
 
             if (!TrainerGimmicks.offered(moveset, gimmick)) continue
+            // The team's `Gimmicks:` line, read off the trainer's real Pokémon rather than the
+            // clone a `_50` format battles with. See [PokemonGimmicks].
+            if (!PokemonGimmicks.allows(active.battlePokemon?.originalPokemon, gimmick)) continue
             val reason = reasonFor(gimmick, response, active, moveset) ?: continue
 
             gimmickPlayedFor[gimmick] = request

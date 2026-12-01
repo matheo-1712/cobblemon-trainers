@@ -544,6 +544,7 @@ Lines that are recognised, on top of the first one:
 | Shiny | `Shiny: Yes` |
 | Alpha | `Alpha: Yes` - bigger, Alpha mark; moves and stats untouched |
 | Tera type | `Tera Type: Fairy` - see [GIMMICKS.md](GIMMICKS.md) |
+| Allowed gimmicks | `Gimmicks: max` or `Gimmicks: none` - see [GIMMICKS.md](GIMMICKS.md#keeping-a-gimmick-to-some-pokémon) |
 | Gender | `Gender: M` |
 | EVs / IVs | `EVs: 252 SpA / 4 SpD / 252 Spe` |
 | Nature | `Timid Nature` |

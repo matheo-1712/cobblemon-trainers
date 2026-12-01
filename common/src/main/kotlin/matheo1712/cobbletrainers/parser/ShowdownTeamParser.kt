@@ -6,6 +6,8 @@ import com.cobblemon.mod.common.api.properties.CustomPokemonProperty
 import com.cobblemon.mod.common.api.types.tera.TeraTypes
 import com.cobblemon.mod.common.pokemon.Pokemon
 import matheo1712.cobbletrainers.CobblemonTrainers
+import matheo1712.cobbletrainers.battle.ai.PokemonGimmicks
+import matheo1712.cobbletrainers.battle.ai.TrainerGimmicks
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.ResourceLocation
@@ -23,9 +25,10 @@ import java.util.Locale
  * Known limitation: Showdown writes a form as a suffix of the species name (`Raichu-Alola`),
  * which is not translated here - forms are declared with an `Aspects:` line instead.
  *
- * Three lines are ours rather than Showdown's, all written in the shape of theirs: `Aspects:`
+ * Four lines are ours rather than Showdown's, all written in the shape of theirs: `Aspects:`
  * for forms, `Fallback Item:` for what a Pokémon holds when the mod providing its real item
- * is not installed, and `Alpha:` for a Cobblemon 1.8 Alpha.
+ * is not installed, `Alpha:` for a Cobblemon 1.8 Alpha, and `Gimmicks:` for which of its
+ * trainer's gimmicks this Pokémon may use.
  */
 object ShowdownTeamParser {
 
@@ -49,6 +52,12 @@ object ShowdownTeamParser {
      * no species feature, so [appendAspect] would turn it away.
      */
     private const val ALPHA_LINE = "Alpha:"
+
+    /**
+     * The line that narrows which of the trainer's gimmicks this Pokémon may use. Ours, and it
+     * rides in `customProperties` rather than in the property string: see [PokemonGimmicks].
+     */
+    private const val GIMMICKS_LINE = "Gimmicks:"
 
     private val STAT_NAMES = mapOf(
         "hp" to "hp",
@@ -215,6 +224,7 @@ object ShowdownTeamParser {
         val moves = mutableListOf<String>()
         val aspects = mutableListOf<String>()
         val fallbackItems = mutableListOf<String>()
+        var gimmicks: List<String>? = null
 
         for (line in lines.drop(1)) {
             when {
@@ -246,6 +256,14 @@ object ShowdownTeamParser {
 
                 line.startsWith(ALPHA_LINE, ignoreCase = true) -> {
                     if (readFlag(line, ALPHA_LINE) == true) builder.append(" alpha=yes")
+                }
+
+                line.startsWith(GIMMICKS_LINE, ignoreCase = true) -> {
+                    val raw = line.substringAfter(':')
+                    gimmicks = PokemonGimmicks.parse(raw, TrainerGimmicks.SUPPORTED) { word ->
+                        LOGGER.warn("Ignoring '{}' in '{}': not a gimmick this mod uses", word, line)
+                    }
+                    if (gimmicks == null) LOGGER.warn("Ignoring '{}': it names no gimmick", line)
                 }
 
                 line.startsWith("EVs:", ignoreCase = true) ->
@@ -286,6 +304,9 @@ object ShowdownTeamParser {
         }
         resolveHeldItem(listOfNotNull(itemPart.takeIf { it.isNotBlank() }) + fallbackItems)?.let {
             properties.heldItem = it
+        }
+        gimmicks?.let {
+            properties.customProperties = (properties.customProperties + PokemonGimmicks.Allowance(it)).toMutableList()
         }
 
         return properties

@@ -52,6 +52,31 @@ answer carries a single gimmick - and the order never changes:
    Z-Move is one hit and then nothing, a Dynamax runs for three turns, and a Terastallization is
    what the Pokémon *is* for the rest of the battle.
 
+## Keeping a gimmick to some Pokémon
+
+`battle.gimmicks` applies to the whole trainer. For Mega Evolution and Z-Moves the held item
+already decides who uses it. Dynamax and Terastallization, though, are offered to whichever
+Pokémon is out: the `Gimmicks:` team line says which ones a Pokémon may use.
+
+```json
+"team": [
+  "Charizard\nGimmicks: max\nLevel: 80\n- Flare Blitz",
+  "Garganacl\nGimmicks: none\nLevel: 80\n- Salt Cure"
+]
+```
+
+| Line | Effect |
+| --- | --- |
+| absent | Every gimmick the trainer declares |
+| `Gimmicks: max, terastal` | Only those, among the trainer's |
+| `Gimmicks: none` | None |
+
+- **The line takes away, it never adds**: `Gimmicks: max` on a trainer without `"max"` does
+  nothing.
+- Same words as `battle.gimmicks`, separated by commas or spaces. An unknown word is reported in
+  the log and ignored; a line with no valid word at all is ignored whole, rather than read as
+  `none`.
+
 ---
 
 # Mega Evolution

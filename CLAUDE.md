@@ -1694,6 +1694,14 @@ Points à ne pas redécouvrir :
   `dynamax` ferait un second vocabulaire pour une seule chose. `ultra`, le seul non supporté, est
   reconnu au chargement et signalé comme tel, pour qu'un pack qui l'écrit ne le confonde pas avec
   une faute de frappe.
+- **`Gimmicks:` restreint par Pokémon, et ne fait que retirer.** C'est une liste blanche croisée
+  avec `battle.gimmicks` (`PokemonGimmicks`), lue par `withGimmick` juste après `offered()`.
+  Elle voyage dans les `persistentData` du Pokémon, posées par un `CustomPokemonProperty`
+  ajouté aux `customProperties` du parseur - que `PokemonProperties.apply` exécute à la
+  création - et **jamais enregistré** dans `CustomPokemonProperty.register`, qui l'offrirait à
+  `/pokespawn`. Elle est lue sur `originalPokemon`, pas sur le clone d'un format `_50`. Une ligne
+  sans aucun mot valable est ignorée plutôt que lue comme `none` : une faute de frappe sur `max`
+  ne doit pas interdire le dynamax qu'elle voulait permettre.
 - **Le type Tera se déclare dans l'équipe, pas dans le dresseur.** La ligne `Tera Type:` de
   `ShowdownTeamParser` - la vraie ligne de Showdown, contrairement à `Aspects:` et
   `Fallback Item:` - donne la propriété `tera_type=`. Elle est validée par `TeraTypes.getByName`
