@@ -33,6 +33,8 @@ interface TrainerPlatform {
     fun onEntityUnload(handler: (Entity, ServerLevel) -> Unit)
     fun onLivingDeath(handler: (LivingEntity, DamageSource) -> Unit)
     fun onDisconnect(handler: (ServerPlayer) -> Unit)
+    /** A player's melee attack on an entity, server side. Observes only: the attack goes on. */
+    fun onPlayerAttack(handler: (ServerPlayer, Entity) -> Unit)
     fun <T : Any> register(registry: Registry<T>, id: ResourceLocation, value: T)
     fun creativeTabBuilder(): CreativeModeTab.Builder
     fun <T : CustomPacketPayload> registerS2C(type: CustomPacketPayload.Type<T>, codec: StreamCodec<in RegistryFriendlyByteBuf, T>)

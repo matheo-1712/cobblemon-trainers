@@ -13,11 +13,15 @@ package matheo1712.cobbletrainers.trainers
  *   conversation.
  * @param win Said once the player has won.
  * @param lose Said once the player has lost.
+ * @param hit Said to a player who strikes the trainer while `entity.invulnerable` is on - the
+ *   only moment a blow that does nothing can be answered. Ignored, with a warning at load,
+ *   for a trainer who can be hurt.
  */
 data class TrainerMessages(
     val greeting: String? = null,
     val start: String? = null,
     val decline: String? = null,
     val win: String? = null,
-    val lose: String? = null
+    val lose: String? = null,
+    val hit: String? = null
 )

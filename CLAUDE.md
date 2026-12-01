@@ -201,6 +201,13 @@ messages, musique et récompenses de combat.
   dresseur, et sa fin de vie. Même section.
 - **`TrainerGaze`** - donne à chaque dresseur chargé un `LookAtPlayerGoal`, pour qu'il tourne la
   tête vers un joueur qui s'approche. Voir « Le regard des dresseurs ».
+- **`TrainerEntityRules`** - pose le bloc `entity` d'un dresseur (`invulnerable`, `pushable`) sur
+  les `isInvulnerable` / `isMovable` par entité de `NPCEntity`, à chaque chargement comme
+  `TrainerGaze`, donc aussi sur les dresseurs déjà posés. Les deux valeurs sont toujours écrites :
+  le fichier fait foi. Le tag vanilla `Invulnerable` ne fait rien sur un PNJ Cobblemon, son
+  `isInvulnerableTo` ne lisant que son propre drapeau. Il répond aussi au coup porté à un dresseur
+  invulnérable par `messages.hit`, via `onPlayerAttack` de la plateforme : le `hurt` d'une entité
+  invulnérable rend la main avant tout, donc l'attaque du joueur est la seule trace du coup.
 - **`battle.TrainerLead`** - lequel des Pokémon du joueur ouvre le combat, et la mémoire par
   joueur de ce que son client a annoncé. Voir « Le Pokémon qui ouvre le combat ».
 - **`dialogue.TrainerDialogue`** - tout ce qu'un dresseur dit, monté en `Dialogue` Cobblemon.
@@ -1744,7 +1751,7 @@ Points à ne pas redécouvrir :
 Un clic droit sur un dresseur n'ouvre plus le combat : il ouvre la boîte de dialogue de
 Cobblemon, celle que leur NPC `standard` utilise via `cobblemon:npc-example`. Le dresseur
 salue, le joueur choisit Combattre ou Annuler, et le dresseur dit son mot une fois le combat
-fini. Les cinq `messages` d'un dresseur (`greeting`, `start`, `decline`, `win`, `lose`)
+fini. Les six `messages` d'un dresseur (`greeting`, `start`, `decline`, `win`, `lose`, `hit`)
 passent tous par là ; plus rien de tout ça n'est envoyé au chat.
 
 Le `Dialogue` est **monté en Kotlin, par joueur et par interaction**, pas lu depuis un

@@ -29,6 +29,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent
 import net.neoforged.neoforge.event.entity.player.PlayerEvent
 import net.neoforged.neoforge.event.server.ServerStoppedEvent
 import net.neoforged.neoforge.event.tick.ServerTickEvent
@@ -95,6 +96,12 @@ class NeoForgeTrainerPlatform : TrainerPlatform {
             java.util.function.Consumer<LivingDeathEvent> { event ->
                 if (!event.entity.level().isClientSide) handler(event.entity, event.source)
             })
+    }
+    override fun onPlayerAttack(handler: (ServerPlayer, Entity) -> Unit) {
+        NeoForge.EVENT_BUS.addListener { event: AttackEntityEvent ->
+            val player = event.entity
+            if (player is ServerPlayer) handler(player, event.target)
+        }
     }
     override fun onDisconnect(handler: (ServerPlayer) -> Unit) {
         NeoForge.EVENT_BUS.addListener { event: PlayerEvent.PlayerLoggedOutEvent ->

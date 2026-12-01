@@ -120,7 +120,10 @@ const SCHEMA = (() => {
       { k: 'decline', t: 'text', def: '', l: t('Refus', 'Decline'),
         h: t('Après le bouton Annuler - jamais après Échap.', 'After the Cancel button - never after Escape.') },
       { k: 'win', t: 'text', def: '', l: t('Le joueur gagne', 'The player wins') },
-      { k: 'lose', t: 'text', def: '', l: t('Le joueur perd', 'The player loses') }
+      { k: 'lose', t: 'text', def: '', l: t('Le joueur perd', 'The player loses') },
+      { k: 'hit', t: 'text', def: '', l: t('Quand on le frappe', 'When struck'),
+        h: t('Seulement si « Invulnérable » est coché (Coups et poussées).',
+             'Only when “Invulnerable” is ticked (Blows and shoves).') }
     ]
   };
 
@@ -255,6 +258,21 @@ const SCHEMA = (() => {
     ]
   };
 
+  const ENTITY = {
+    k: 'entity', t: 'group', doc: 'DATAPACK.md#entity',
+    l: t('Coups et poussées', 'Blows and shoves'),
+    h: t('Hors combat seulement : le combat et le clic droit ne changent pas.',
+         'Outside battle only: battles and the right click are unchanged.'),
+    fields: [
+      { k: 'invulnerable', t: 'bool', def: false, l: t('Invulnérable', 'Invulnerable'),
+        h: t('Personne ne le blesse, donc il ne recule pas. /kill et le vide passent toujours.',
+             'Nobody hurts him, so he is not knocked back. /kill and the void still go through.') },
+      { k: 'pushable', t: 'bool', def: true, l: t('Peut être poussé', 'Can be pushed'),
+        h: t('Décoché : les entités qui le heurtent ne le poussent plus.',
+             'Unticked: entities bumping into him no longer push him.') }
+    ]
+  };
+
   const TRAINER = [
     { k: 'name', t: 'str', def: 'Trainer', doc: 'DATAPACK.md#tous-les-champs', l: t('Nom', 'Name'),
       h: t('Affiche au-dessus du dresseur. Une cle de traduction marche aussi.',
@@ -262,7 +280,7 @@ const SCHEMA = (() => {
     { k: 'notCallable', t: 'bool', def: false, doc: 'SPAWNING.md', l: t('Pas appelable', 'Cannot be called'),
       h: t('true bloque uniquement l’appel depuis le Battle Phone. Les commandes et le bloc de spawn restent utilisables.',
            'true blocks Battle Phone calls only. Commands and the trainer spawner block still work.') },
-    REQUIRES, SKIN, BATTLE, MESSAGES, PROGRESS, REWARDS, LOCATION, COSMETICS
+    REQUIRES, SKIN, BATTLE, MESSAGES, PROGRESS, REWARDS, LOCATION, COSMETICS, ENTITY
   ];
 
   const CATEGORY = [

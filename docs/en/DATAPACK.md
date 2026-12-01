@@ -158,6 +158,7 @@ Everything is optional: `{}` is a valid trainer, if not a very interesting one.
 | `notCallable` | `false` | `true` blocks Battle Phone calls ([details](SPAWNING.md)) |
 | `location` | - | [Where to find them, and calling them from the Battle Phone](SPAWNING.md) |
 | `cosmetics` | - | [What they wear and what they hold](COSMETICS.md) |
+| `entity` | - | How they take blows and shoves, below |
 
 **➜ The `location` block is covered in [SPAWNING.md](SPAWNING.md)**, with its conditions, its
 text and everything the mod does around a call. Declaring it is what makes a trainer callable;
@@ -231,9 +232,15 @@ in the dialogue box, before the battle, rather than let it lock up.
 
 | Field | What it does |
 | --- | --- |
-| `start` | At the start of the battle |
+| `greeting` | On right click, above the Battle / Cancel buttons |
+| `start` | After accepting, just before the battle opens |
+| `decline` | After pressing Cancel |
 | `win` | If the player wins |
 | `lose` | If the player loses |
+| `hit` | When a player strikes an [`invulnerable`](#entity) trainer |
+
+All of them go through Cobblemon's dialogue box, never the chat. `hit` is only said by an
+invulnerable trainer, and only to a melee blow; anywhere else it is ignored and the load says so.
 
 ### `progress`
 
@@ -242,6 +249,17 @@ in the dialogue box, before the battle, rather than let it lock up.
 | `rematch` | `unlimited` | `unlimited`, `never` | Whether they can be challenged again once beaten |
 | `listed` | `true` | boolean | Shows up in the Battle Phone and `/cobblemontrainers list` |
 | `hideAfterDefeat` | `false` | boolean | Hides the trainer in the player's Battle Phone after their victory; keeps victories, rematch rules and the operator listing |
+
+### `entity`
+
+| Field | Default | What it does |
+| --- | --- | --- |
+| `invulnerable` | `false` | No player, mob or the world hurts them, so they are not knocked back either; `/kill` and the void still go through |
+| `pushable` | `true` | `false`: entities that bump into them no longer push them |
+
+Battles and the right click are unchanged. Vanilla's `Invulnerable` tag does nothing on a
+trainer: this block is what does it. It is applied every time the trainer loads, so it also
+reaches trainers already placed and those a trainer spawner block brings back.
 
 ## Categories
 
