@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents
@@ -27,6 +28,7 @@ import net.minecraft.server.packs.PackType
 import net.minecraft.server.packs.resources.ResourceManager
 import net.minecraft.world.damagesource.DamageSource
 import net.minecraft.world.entity.Entity
+import net.minecraft.world.InteractionResult
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.item.CreativeModeTab
 import java.nio.file.Path
@@ -60,6 +62,13 @@ class FabricTrainerPlatform : TrainerPlatform {
     }
     override fun onLivingDeath(handler: (LivingEntity, DamageSource) -> Unit) {
         ServerLivingEntityEvents.AFTER_DEATH.register { entity, source -> handler(entity, source) }
+    }
+    override fun onPlayerAttack(handler: (ServerPlayer, Entity) -> Unit) {
+        // Fired on both sides; PASS lets the attack - and whatever else listens - carry on.
+        AttackEntityCallback.EVENT.register { player, level, _, entity, _ ->
+            if (!level.isClientSide && player is ServerPlayer) handler(player, entity)
+            InteractionResult.PASS
+        }
     }
     override fun onDisconnect(handler: (ServerPlayer) -> Unit) {
         // Fabric fires this from the Netty thread when the connection drops on its own

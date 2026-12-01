@@ -38,6 +38,15 @@ class TrainerDefinitionTest {
         assertEquals("50", gson.toJson(TrainerLevel(value = 50)))
     }
 
+    @Test fun `entity block keeps the untouched setting at its default`() {
+        val gson = Gson()
+        fun entity(json: String) = gson.fromJson(json, TrainerDefinition::class.java).entity
+
+        assertEquals(TrainerEntitySettings(invulnerable = false, pushable = true), entity("{}"))
+        assertEquals(TrainerEntitySettings(invulnerable = true, pushable = true), entity("""{"entity":{"invulnerable":true}}"""))
+        assertEquals(TrainerEntitySettings(invulnerable = false, pushable = false), entity("""{"entity":{"pushable":false}}"""))
+    }
+
     @Test fun `presentation alone never locks a trainer but real requirements do`() {
         assertNull(TrainerDefinition(requires = TrainerRequirements(hidden = true, message = "Locked")).requirements())
         assertNull(TrainerDefinition(requires = TrainerRequirements(victories = TrainerVictoriesRequirement())).requirements())

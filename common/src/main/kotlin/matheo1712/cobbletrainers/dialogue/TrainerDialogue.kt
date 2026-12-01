@@ -45,7 +45,8 @@ import net.minecraft.server.level.ServerPlayer
  * - the refusal, which replaces the greeting when the trainer will not fight;
  * - `messages.start`, said after accepting and just before the battle opens;
  * - `messages.decline`, said to whoever presses Cancel;
- * - `messages.win` / `messages.lose`, said once the battle is over.
+ * - `messages.win` / `messages.lose`, said once the battle is over;
+ * - `messages.hit`, said by an invulnerable trainer to whoever strikes them.
  */
 object TrainerDialogue {
 
@@ -60,6 +61,7 @@ object TrainerDialogue {
     private const val PAGE_ACCEPT = "accept"
     private const val PAGE_DECLINE = "decline"
     private const val PAGE_FAREWELL = "farewell"
+    private const val PAGE_HIT = "hit"
 
     /**
      * Seconds between a battle ending and the trainer's closing words.
@@ -109,6 +111,21 @@ object TrainerDialogue {
 
             open(npc, player, definition, listOf(page(PAGE_FAREWELL, listOf(message), DialogueNoInput(close()))))
         }
+    }
+
+    /**
+     * Opens the box an invulnerable trainer answers a blow with - `messages.hit`.
+     *
+     * Nothing happens for a pack that wrote no line, nor for a player already in a battle or a
+     * conversation: a box over the battle interface would hide it, and one over another box
+     * would replace what the player was reading. Repeated blows need no cooldown - once the
+     * box is open, the player is in it and cannot swing again until they close it.
+     */
+    fun hit(npc: NPCEntity, player: ServerPlayer, definition: TrainerDefinition) {
+        val message = translate(definition.messages.hit) ?: return
+        if (player.isInBattle() || player.activeDialogue != null) return
+
+        open(npc, player, definition, listOf(page(PAGE_HIT, listOf(message), DialogueNoInput(close()))))
     }
 
     /**

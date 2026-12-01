@@ -146,7 +146,6 @@
   "trainer.cobblemon-trainers.ultra-rerebleue.win": "Pas mal ! tu t'es bien débrouillé. ",
   "trainer.cobblemon-trainers.ultra-rerebleue.lose": "Trop facile \uD83D\uDE0E",
   "trainer.cobblemon-trainers.ultra-rerebleue.locked": "Tu n'es pas encore prêt pour celui-là.",
-  "trainer.cobblemon-trainers.multiloutre.locked": "Tu n'es pas encore prêt pour celui-là.",
   "trainer.cobblemon-trainers.mr-azertor.locked": "Tu n'es pas encore prêt pour celui-là.",
 
   "trainer.cobblemon-trainers.theazertor.name": "TheAzertor",
@@ -178,5 +177,12 @@
   "trainer.cobblemon-trainers.mr-azertor.name": "Mr. Azertor",
   "trainer.cobblemon-trainers.mr-azertor.battle_start": "Prépare-toi, je vais te faire mordre la poussière !",
   "trainer.cobblemon-trainers.mr-azertor.win": "Je n'ai malheureusement pas atteint la victoire.",
-  "trainer.cobblemon-trainers.mr-azertor.lose": "GG !"
+  "trainer.cobblemon-trainers.mr-azertor.lose": "GG !",
+
+  "trainer.cobblemon-trainers.multiloutre.name": "Multiloutre",
+  "trainer.cobblemon-trainers.multiloutre.battle_start": "Te voilà enfin. Tu m'as virée, tu ne m'as jamais respectée... Aujourd'hui, c'est moi qui décide !",
+  "trainer.cobblemon-trainers.multiloutre.win": "Impossible... Encore toi qui gagnes ? Attends... tu n'es pas l'un d'eux. Qui es-tu ?",
+  "trainer.cobblemon-trainers.multiloutre.lose": "Ça, c'est pour toutes les fois où tu m'as ignorée. Préviens ton acolyte : son tour viendra.",
+  "trainer.cobblemon-trainers.multiloutre.locked": "Pas encore. Je veux que tu sois à ta pleine puissance le jour de ma revanche.",
+  "trainer.cobblemon-trainers.multiloutre.hit": "Tu crois vraiment pouvoir me bousculer ? Je suis bien trop puissante pour ça."
 }

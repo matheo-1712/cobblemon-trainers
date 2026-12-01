@@ -44,6 +44,7 @@ import net.minecraft.resources.ResourceLocation
  * @param location Optional conditions restricting where the trainer may be called. With no
  *   location conditions, they may be called anywhere.
  * @param cosmetics What the trainer wears and holds. Appearance only - see [TrainerCosmetics].
+ * @param entity How the trainer's body takes blows and shoves - see [TrainerEntitySettings].
  */
 data class TrainerDefinition(
     val name: String = "Trainer",
@@ -57,7 +58,8 @@ data class TrainerDefinition(
     val requires: TrainerRequirements? = null,
     val notCallable: Boolean = false,
     val location: TrainerLocation? = null,
-    val cosmetics: TrainerCosmetics = TrainerCosmetics()
+    val cosmetics: TrainerCosmetics = TrainerCosmetics(),
+    val entity: TrainerEntitySettings = TrainerEntitySettings()
 ) {
 
     /** The requirements to challenge this trainer, or null when it declares none that matter. */
@@ -82,6 +84,12 @@ data class TrainerDefinition(
         location?.validate(id)
         cosmetics.validate(id)
         TrainerTeams.validate(id, this)
+        if (!messages.hit.isNullOrBlank() && !entity.invulnerable) {
+            CobblemonTrainers.LOGGER.warn(
+                "Trainer {}: messages.hit is only said by an invulnerable trainer. Set entity.invulnerable to true, or remove it.",
+                id
+            )
+        }
     }
 }
 
@@ -439,6 +447,27 @@ data class TrainerCosmetics(
         TrainerOutfit.validate(id, this)
     }
 }
+
+/**
+ * How the trainer's body reacts to the world around it, outside of battle.
+ *
+ * Both map onto per-entity overrides Cobblemon already has on `NPCEntity` - `isInvulnerable`
+ * and `isMovable` - which are why vanilla's own `Invulnerable` tag does nothing on a trainer:
+ * `NPCEntity.isInvulnerableTo` reads its own flag and never the vanilla one. They are applied
+ * by [TrainerEntityRules], never on the shared NPC class.
+ *
+ * Neither touches the battle or the right click: a battle never goes through the entity's
+ * health, and talking to a trainer is an interaction, not an attack.
+ *
+ * @param invulnerable Whether players, mobs and the world stop hurting the trainer. Damage that
+ *   bypasses invulnerability - `/kill`, the void - still goes through, so an operator keeps a
+ *   way to remove one. No damage also means no knockback.
+ * @param pushable Whether other entities can push the trainer around by walking into them.
+ */
+data class TrainerEntitySettings(
+    val invulnerable: Boolean = false,
+    val pushable: Boolean = true
+)
 
 /**
  * Where a trainer is to be found, and what the battle phone tells the player about it.

@@ -160,6 +160,7 @@ Tout est facultatif : `{}` donne un dresseur valide, quoique peu intéressant.
 | `notCallable` | `false` | `true` bloque l'appel depuis le Battle Phone ([détails](SPAWNING.md)) |
 | `location` | - | [Où le trouver, et l'appeler depuis le Battle Phone](SPAWNING.md) |
 | `cosmetics` | - | [Ce qu'il porte et ce qu'il tient](COSMETIQUES.md) |
+| `entity` | - | Comment il encaisse coups et poussées, ci-dessous |
 
 **➜ Le bloc `location` est décrit dans [SPAWNING.md](SPAWNING.md)**, avec ses conditions, ses
 textes et tout ce que le mod fait autour d'un appel. Le déclarer suffit à rendre le dresseur
@@ -243,10 +244,12 @@ NPC : un portrait, un nom, la réplique, et une rangée de boutons. Rien n'est e
 | `decline` | Après avoir cliqué Annuler |
 | `win` | Une fois le joueur vainqueur |
 | `lose` | Une fois le joueur battu |
+| `hit` | Quand un joueur frappe un dresseur [`invulnerable`](#entity) |
 
 Chacun est facultatif. Sans `greeting`, le mod met une phrase à lui. Sans `start`, accepter
 lance le combat directement. Sans `decline`, Annuler ferme simplement la boîte. Sans `win` ni
-`lose`, rien ne s'ouvre après le combat.
+`lose`, rien ne s'ouvre après le combat. `hit` n'est dit que par un dresseur invulnérable, et
+seulement à un coup au corps à corps ; ailleurs il est ignoré et le chargement le signale.
 
 `decline` répond au **bouton** Annuler, pas à la touche Échap : échapper, c'est demander à
 sortir de la conversation, et personne n'y est retenu pour se faire parler.
@@ -262,6 +265,17 @@ remplie, ou équipe du joueur K.O.
 | `rematch` | `unlimited` | `unlimited`, `never` | Peut-on le redéfier une fois battu |
 | `listed` | `true` | booléen | Apparaît dans le Battle Phone et `/cobblemontrainers list` |
 | `hideAfterDefeat` | `false` | booléen | Masque le dresseur dans le Battle Phone du joueur après sa victoire ; conserve les victoires, les règles de revanche et la liste opérateur |
+
+### `entity`
+
+| Champ | Défaut | Rôle |
+| --- | --- | --- |
+| `invulnerable` | `false` | Ni joueur, ni mob, ni le monde ne le blessent, donc il ne recule pas ; `/kill` et le vide passent toujours |
+| `pushable` | `true` | `false` : les entités qui le heurtent ne le poussent plus |
+
+Le combat et le clic droit ne changent pas. Le tag vanilla `Invulnerable` n'a aucun effet sur un
+dresseur : c'est ce bloc qu'il faut. Il s'applique à chaque chargement du dresseur, donc aussi
+à ceux déjà posés et à ceux que le bloc de dresseur fait réapparaître.
 
 ## Catégories
 

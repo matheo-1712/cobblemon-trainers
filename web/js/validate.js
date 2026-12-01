@@ -213,8 +213,14 @@ const Validate = (() => {
           : 'A label alone shows the place but does not restrict calls: the trainer can be called anywhere. Enable notCallable to block the Battle Phone.');
     }
 
+    if ((doc.messages || {}).hit && !(doc.entity || {}).invulnerable) {
+      say(found, 'warn',
+        'messages.hit n’est dit que par un dresseur invulnérable : coche « Invulnérable » ou retire la réplique.',
+        'messages.hit is only said by an invulnerable trainer: tick “Invulnerable” or remove the line.');
+    }
+
     const cosmetics = doc.cosmetics || {};
-    const worn = { ...cosmetics, ...(cosmetics.trinkets || {}) };
+    const worn ={ ...cosmetics, ...(cosmetics.trinkets || {}) };
     delete worn.trinkets;
     Object.entries(worn).forEach(([slot, item]) => {
       if (item && !NAMESPACED.test(item)) {
