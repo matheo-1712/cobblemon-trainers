@@ -15,7 +15,7 @@ the reference: this is where you come to find out *why*.
 
 | Page | What is in it |
 | --- | --- |
-| [COMMANDS.md](COMMANDS.md) | The four verbs of `/cobblemontrainers`, their arguments and what they return |
+| [COMMANDS.md](COMMANDS.md) | The verbs of `/cobblemontrainers`, their arguments and what they return, and the trainer spawner block |
 | [DATAPACK.md](DATAPACK.md) | Making a trainer pack: layout, every field, categories, locks, advancements, Showdown teams, skins, music, rewards, translations |
 | [SPAWNING.md](SPAWNING.md) | Getting a trainer to turn up: the `location` block and calling one from the Battle Phone |
 | [DIFFICULTY.md](DIFFICULTY.md) | Exactly what `battle.difficulty` does, from `0` to `5` |

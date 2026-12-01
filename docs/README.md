@@ -14,7 +14,7 @@ pages restent la référence : c'est ici qu'on vient quand on veut savoir *pourq
 
 | Page | Ce qu'on y trouve |
 | --- | --- |
-| [COMMANDS.md](COMMANDS.md) | Les quatre verbes de `/cobblemontrainers`, leurs arguments et ce qu'ils renvoient |
+| [COMMANDS.md](COMMANDS.md) | Les verbes de `/cobblemontrainers`, leurs arguments et ce qu'ils renvoient, et le bloc de dresseur |
 | [DATAPACK.md](DATAPACK.md) | Créer un pack de dresseurs : arborescence, tous les champs, catégories, conditions, advancements, équipes Showdown, skins, musique, récompenses, traductions |
 | [SPAWNING.md](SPAWNING.md) | Faire venir un dresseur : le bloc `location` et l'appel depuis le Battle Phone |
 | [DIFFICULTE.md](DIFFICULTE.md) | Ce que fait exactement `battle.difficulty`, de `0` à `5` |

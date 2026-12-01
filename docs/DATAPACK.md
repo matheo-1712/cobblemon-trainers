@@ -827,7 +827,7 @@ Un resource pack, lui, ne se recharge pas avec `/reload` : c'est <kbd>F3</kbd>+<
 Pour poser un dresseur à demeure plutôt que de le faire apparaître, le mod fournit un **bloc
 de dresseur** (`cobblemon-trainers:trainer_spawner`), qui retient un ID et remet le dresseur en
 place quand il manque. Rien à déclarer dans le pack : il se règle en jeu, d'un clic droit.
-Voir [le README](../README.md#le-bloc-de-dresseur).
+Voir [Le bloc de dresseur](COMMANDS.md#le-bloc-de-dresseur).
 
 ## Erreurs fréquentes
 

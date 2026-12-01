@@ -97,3 +97,18 @@ Son identifiant de loader est `cobblemon_trainers`, car NeoForge interdit les ti
 un ID de mod. Les identifiants des ressources et des données restent `cobblemon-trainers`.
 Le module attend NeoForge 21.1.251 et Kotlin for Forge 5.12.0. Son jar est distinct de celui
 de Fabric.
+
+## Publier une release
+
+Publier une release GitHub dont le tag est `v<version>`, par exemple `v1.2.3`. Le workflow
+`release.yml` construit les deux loaders, publie chacun sur Modrinth et CurseForge, et attache à
+la release les deux jars et `exemple_trainer_datapack.zip`.
+
+C'est le tag qui donne la version : le `version=` de `gradle.properties` n'est que le défaut des
+builds locaux. Le corps de la release sert de changelog, et la case *pre-release* publie en
+beta. Le workflow pousse aussi `MODRINTH.md` comme description du projet Modrinth.
+
+Deux secrets sont attendus : `MODRINTH_TOKEN` et `CURSEFORGE_TOKEN`. Chaque plateforme est une
+tâche indépendante : relancer seulement celle qui a échoué évite de republier une version déjà
+créée. En local, `./gradlew publishMods` est sans risque : sans jeton, il écrit ce qu'il aurait
+envoyé dans `fabric/build/mod-publish/`.

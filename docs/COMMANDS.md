@@ -55,7 +55,7 @@ Fait apparaître le dresseur, à la position de l'appelant si aucune coordonnée
 Les coordonnées acceptent la syntaxe vanilla, `~` et `^` compris.
 
 - **Le dresseur ne revient pas** si on le tue : c'est un outil de test et de dépannage. Pour un
-  dresseur qui tient un poste, il y a le [bloc de dresseur](../README.md#le-bloc-de-dresseur) ;
+  dresseur qui tient un poste, il y a le [bloc de dresseur](#le-bloc-de-dresseur) ;
   pour un dresseur que le joueur fait venir lui-même, il y a
   [l'appel depuis le Battle Phone](SPAWNING.md).
 - **Le lieu du dresseur n'est pas vérifié.** Un dresseur qui ne répond qu'à minuit dans les
@@ -134,6 +134,47 @@ chaque niveau corrige.
 - **Le réglage est par joueur et vit en mémoire** : il est oublié à la déconnexion.
 - Il montre les décisions de **n'importe quel dresseur d'un combat où vous êtes**, donc
   regarder le combat d'un autre suffit à en lire l'IA.
+
+## Le bloc de dresseur
+
+Un dresseur invoqué par `spawn` disparaît quand on le tue. Pour un dresseur qui doit tenir un
+poste - un champion d'arène, le PNJ du spawn -, il y a le **bloc de dresseur**
+(`cobblemon-trainers:trainer_spawner`) : il retient quel dresseur invoquer, et le remet
+toujours en place.
+
+```
+/give @s cobblemon-trainers:trainer_spawner
+```
+
+Le bloc est **invisible**, comme une barrière : il n'apparaît que si on tient son item en main.
+C'est un bloc d'opérateur : **tout ce qu'il fait demande d'être opérateur *et* en créatif**.
+Sans ça, l'item ne pose rien, le bloc ne se casse pas, ne se voit pas et ne s'ouvre pas.
+L'onglet créatif, lui, est visible par tous.
+
+Pose le bloc là où le dresseur doit se tenir - il n'a pas de collision -, puis fais un **clic
+droit** dessus. Il faut le mod côté client pour que l'écran s'ouvre.
+
+| Champ | Ce qu'il fait |
+| --- | --- |
+| **Dresseur** | L'ID du dresseur, sous la même forme que pour `spawn`. La liste en dessous montre les dresseurs chargés et se filtre à la frappe. Un champ vide éteint le bloc. |
+| **Rayon de retour** | Distance au-delà de laquelle le dresseur est ramené sur son bloc. 12 blocs par défaut, de 1 à 64. |
+| **Délai de réapparition** | Temps avant qu'un dresseur tué revienne. 30 secondes par défaut, 0 pour un retour immédiat. |
+
+Ensuite le bloc se débrouille :
+
+- il invoque son dresseur dès qu'il est réglé, et le remet en place chaque fois qu'il manque ;
+- un dresseur tué revient après le délai ;
+- un dresseur trop éloigné est ramené, sa vie remise au maximum - sauf en plein combat. Son
+  équipe n'est pas touchée : c'est `battle.healParty` qui règle le report des dégâts ;
+- casser le bloc emporte son dresseur ;
+- le dresseur regarde vers celui qui a posé le bloc, sur quatre directions.
+
+Un dresseur qui refuse la revanche ou dont les conditions ne sont pas remplies reste sur son
+bloc et décline : la progression est retenue par ID de dresseur, pas par entité.
+
+**Dans une structure**, un bloc configuré garde ses réglages : chaque copie posée par le bloc
+de structure, `/structure` ou un datapack de génération invoque *son* dresseur, et
+l'orientation suit la rotation et le miroir de la structure.
 
 ## Erreurs fréquentes
 

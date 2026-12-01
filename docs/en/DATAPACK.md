@@ -798,7 +798,7 @@ A resource pack does not reload with `/reload`: that is <kbd>F3</kbd>+<kbd>T</kb
 To put a trainer somewhere for good rather than spawning them by hand, the mod provides a
 **trainer spawner block** (`cobblemon-trainers:trainer_spawner`), which holds an ID and puts the
 trainer back whenever they are missing. Nothing to declare in the pack: it is configured in
-game, by right-clicking it. See [the README](../../README.md#le-bloc-de-dresseur).
+game, by right-clicking it. See [The trainer spawner block](COMMANDS.md#the-trainer-spawner-block).
 
 ## Common mistakes
 

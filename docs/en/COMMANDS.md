@@ -53,7 +53,7 @@ Spawns the trainer, at the caller's position if no coordinates are given. The co
 vanilla syntax, `~` and `^` included.
 
 - **The trainer does not come back** when killed: this is a testing and troubleshooting tool.
-  For a trainer holding a post there is the trainer spawner block; for a trainer the player
+  For a trainer holding a post there is the [trainer spawner block](#the-trainer-spawner-block); for a trainer the player
   fetches themselves there is [calling one over](SPAWNING.md).
 - **The trainer's location is not checked.** A trainer who only answers at midnight in the
   badlands still spawns in broad daylight: that is what lets you test their team without going
@@ -131,6 +131,47 @@ corrects.
 - **The setting is per player and lives in memory**: it is forgotten on disconnect.
 - It shows the decisions of **any trainer in a battle you are in**, so watching someone else's
   fight is enough to read its AI.
+
+## The trainer spawner block
+
+A trainer summoned with `spawn` is gone once killed. For a trainer who must hold a post - a gym
+champion, the spawn NPC - there is the **trainer spawner block**
+(`cobblemon-trainers:trainer_spawner`): it remembers which trainer to summon, and always puts
+them back.
+
+```
+/give @s cobblemon-trainers:trainer_spawner
+```
+
+The block is **invisible**, like a barrier: it only shows while you hold its item. It is an
+operator block: **everything it does requires being an operator *and* in creative**. Otherwise
+the item places nothing, and the block cannot be broken, seen or opened. The creative tab
+itself is visible to everyone.
+
+Place the block where the trainer should stand - it has no collision - then **right-click** it.
+The screen needs the mod on the client.
+
+| Field | What it does |
+| --- | --- |
+| **Trainer** | The trainer's ID, in the same forms `spawn` accepts. The list below shows loaded trainers and filters as you type. An empty field switches the block off. |
+| **Return radius** | Distance past which the trainer is brought back to the block. 12 blocks by default, 1 to 64. |
+| **Respawn delay** | Time before a killed trainer comes back. 30 seconds by default, 0 for an immediate return. |
+
+From then on the block handles itself:
+
+- it summons its trainer as soon as it is configured, and puts them back whenever they are missing;
+- a killed trainer comes back after the delay;
+- a trainer who wanders too far is brought back with full health - except mid-battle. Their
+  team is left alone: carrying damage between battles is what `battle.healParty` decides;
+- breaking the block takes its trainer with it;
+- the trainer faces whoever placed the block, in four directions.
+
+A trainer who refuses rematches, or whose requirements are not met, stays on their block and
+declines: progress is kept per trainer ID, not per entity.
+
+**Inside a structure**, a configured block keeps its settings: every copy placed by a structure
+block, `/structure` or a worldgen datapack summons *its own* trainer, and the facing follows the
+structure's rotation and mirroring.
 
 ## Common errors
 

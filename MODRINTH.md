@@ -1,122 +1,39 @@
-<p align="center">
-  <img src="https://raw.githubusercontent.com/matheo-1712/cobblemon-trainers/refs/heads/master/assets/logo.png" alt="Cobblemon Trainers">
-</p>
+<img src="https://raw.githubusercontent.com/matheo-1712/cobblemon-trainers/refs/heads/master/assets/logo.png" alt="Cobblemon Trainers logo"/>
 
-<p align="center">
-  <strong>Add real Pokémon trainers to your Cobblemon world - each one a single JSON file.</strong>
-</p>
+Cobblemon Trainers is an open source Minecraft mod that adds real Pokémon trainers to Cobblemon, each one written as a single datapack JSON file.
 
-<p align="center">
-  <sub><strong>Compatible with</strong> · Minecraft 1.21.1 · Fabric - Neoforge · Cobblemon 1.8.1 · Java 21 · needed on client <em>and</em> server</sub>
-</p>
+No trainer ever spawns on its own: a trainer is there because an admin placed them, or because a player called them over.
 
-## What makes it different
+## Features
 
-**No trainer ever spawns on its own.** That is the starting decision, and there is no setting
-to undo it: a world does not end up littered with trainers standing around in biomes nobody
-crosses. A trainer is only ever there because somebody wanted them there - an admin, or the
-player themselves.
+- **Real trainer battles**: right-click, a dialogue box, then a singles, doubles or triples battle with its own battle music
+- **Showdown teams**: paste a Pokémon Showdown export, items, abilities, natures, EVs/IVs and shinies included
+- **Versus screen**: announce a champion before the battle, Black-and-White style, drawn layer by layer in a datapack
+- **Trainer spawner block**: an invisible block that keeps a trainer at their post and brings them back if beaten or wandering off, even inside a structure
+- **Calling from the Battle Phone**: a trainer only comes where they said they would be (biome, structure, time, weather…)
+- **Skins**: a Minecraft account's skin, an image shipped in the pack, or a custom NPC model
+- **Outfits**: armour, a Poké Ball in hand, and key items worn on seven places of the body
+- **Progression**: categories, requirements to be challenged, rematches, rewards and advancements
+- **Adjustable AI**: six difficulty levels, from a first opponent to a champion who plays to win
+- **Gimmicks**: Mega Evolution, Z-Moves, Dynamax and Terastallization
+- **Included trainers**: iconic trainers ready to fight, and a few secret ones to unlock
+- Compatible with **Cobblemon BattlePhone** and **Cobblemon: Mega Showdown** (optional)
 
-**On the admin side**, two ways to populate a world:
+## Requirements
 
-- `/cobblemontrainers spawn` puts a trainer down here and now, for a test or an event;
-- the **trainer spawner block** gives one a post. It is invisible, remembers which trainer to
-  summon, and puts them back whenever they are missing - killed, wandered off, or gone with an
-  unloaded chunk. That is what keeps a champion in their gym.
+- Minecraft 1.21.1
+- Java 21
+- **Fabric**: Fabric Loader 0.19.5+, [Fabric API](https://modrinth.com/mod/fabric-api) and [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin)
+- **NeoForge**: NeoForge 21.1.251+ and [Kotlin for Forge](https://modrinth.com/mod/kotlin-for-forge) 5.12+
+- [Cobblemon](https://modrinth.com/mod/cobblemon) 1.8.0+
+- Cobblemon BattlePhone (optional)
+- [Cobblemon: Mega Showdown](https://modrinth.com/mod/cobblemon-mega-showdown) (optional, for Mega Evolution, Z-Moves and Dynamax)
 
-And because a configured block **travels inside a structure** with its settings, dropping one
-into a saved building is enough for every generated copy to come with *its own* trainer already
-in place. A village of trainers is built once.
+## Installation
 
-**On the player side, meeting a trainer works nothing like that**: it all goes through the
-**Battle Phone**, an item, not a command. It ships in a companion mod, **Cobblemon
-BattlePhone**, built on this one: install both.
+Download the latest version from this page or from the [releases](https://github.com/matheo-1712/cobblemon-trainers/releases) and put the `.jar` for your loader in your `mods` folder.
 
-Open the Battle Phone, pick a trainer from the list, call them. But a trainer only comes
-**where they said they would be**: in the badlands at night, in a thunderstorm, on a structure,
-in the End. Their page shows that place, the **Call** button sits right next to it, and if you
-are not there the refusal names exactly what is missing. Finding a trainer means reading their
-page and travelling to the right spot - and the world stays empty until you do.
-
----
-
-## What you get
-
-- **Real trainer battles** - right-click, singles, doubles or triples, with battle music, and
-  a Black-and-White style versus screen for the trainers that ask for one.
-- **Trainers who come when called** - from the Battle Phone, wherever they said they would be.
-- **Trainers that stay put** - an invisible block holds one in place for good.
-- **Showdown teams, pasted in** - copy an export, paste it, done.
-- **Any skin you like** - a Minecraft account's, or your own PNG.
-- **Armour, a Poké Ball, a Mega Bracelet** - a trainer wears what its pack says, key items
-  included, at seven places on the body: face, chest, wrist, forearm, hand, belt and ankle.
-- **Rewards** - items on victory, once or every time.
-- **Progress tracking in game** - the Battle Phone, one board per player.
-- **Leagues, not just trainers** - categories, locks, advancements.
-- **Adjustable AI** - several difficulty levels, up to you per trainer.
-- **Regional forms and fakemon** - any Cobblemon form, including ones other packs add.
-- **Translatable text** - names and dialogue in every player's own language.
-- **Eight trainers in the box** - ready to fight, in their own tab.
-
----
-
-## In detail
-
-**Real trainer battles.** Right-click a trainer and you get a proper Cobblemon battle, in
-singles, doubles or triples, optionally with both teams brought to level 50. Battle music plays
-over everything else and stops however the battle ends. The battle opens on the Pokémon you
-have selected, not on your first slot.
-
-**Trainers who come when called.** Give a trainer a place - a biome, a structure, an area, a
-time, a weather - and any player can call them over from the Battle Phone once they are
-standing in it. Give them none and they wait wherever an admin put them.
-
-**Trainers that stay where you put them.** An invisible spawner block holds one trainer in
-place: kill it and it comes back, walk it away and it returns. Configure it by right-clicking,
-and it keeps its settings inside a structure - so every generated copy of a building arrives
-with its own trainer.
-
-**Showdown teams, pasted in.** Copy an export straight from Pokémon Showdown: items,
-abilities, natures, EVs/IVs, moves, shininess, nicknames. Unknown lines are ignored, so it just
-works. Regional forms and fakemon go through an `Aspects:` line, the same syntax as
-`/pokespawn`.
-
-**Any skin you like.** Borrow a Minecraft account's skin by username or UUID, or ship your own
-PNG in the pack. Custom textures are sent by the server, so every player sees them even without
-your pack.
-
-**Rewards, and one-time bosses.** Hand out items on victory - every time, or only on the first
-win, reward by reward. A reward can be kept secret until it is won. Make a champion a single
-encounter per player with `"rematch": "never"`.
-
-That is what rewards are for: a rematchable trainer is a **way to farm**, and the datapack
-decides which one. A trainer paying out berries on every win is a plantation you play instead
-of wait for; another can pay out an ore, a resource you get no other way, or a step in a
-progression. The mod ships none of those loops - it ships the hook, and packs will do the
-rest.
-
-**Progress tracking, in game.** The Battle Phone item gives every player their own board: one
-tab per pack, a heading per category, each trainer's skin, what they still owe you, and whether
-you have beaten them. Beat one and their full team opens up, models, forms and shinies
-included. Operators get the same from `/cobblemontrainers list`. Progress is saved with the
-world and survives `/reload` and restarts.
-
-**Leagues, not just trainers.** Sort trainers into categories with folders, lock one behind
-another - a badge, an advancement, eight victories - and hang ordinary Minecraft advancements
-off any win.
-
-**Adjustable AI.** Each trainer sets its own difficulty, from a first opponent to a champion
-who plays to win. It is independent from the Pokémon's level, so a low-level trainer can still
-be a real fight.
-
-**Translatable text.** Trainer names and dialogue accept translation keys, so every player
-reads them in their own language - floating nameplate included.
-
-**Eight trainers in the box.** The mod ships its own, in their own tab: iconic trainers at
-level 80, each answering a call from one biome, and a level 100 one locked behind them that
-only answers in the End.
-
----
+In multiplayer, the mod must be installed **on the server and for every player**.
 
 ## Commands
 
@@ -125,107 +42,31 @@ only answers in the End.
 /cobblemontrainers list [<player>]
 /cobblemontrainers defeat <id|all> [<players>] [reset]
 /cobblemontrainers debugai
+/cobblemontrainers testintro <intro> [pokemon_count] [level]
 ```
 
-Every verb is detailed in
-[the commands page](https://github.com/matheo-1712/cobblemon-trainers/blob/master/docs/en/COMMANDS.md).
-They all require permission level 2 (operator). Autocomplete lists every loaded trainer under
-its full `<pack>:<trainer>` ID, and searches both halves - typing `jac` finds
-`my_pack:jacinthe`.
-
----
+They all require operator permission. Every command and the trainer spawner block are detailed in the [commands page](https://github.com/matheo-1712/cobblemon-trainers/blob/master/docs/en/COMMANDS.md).
 
 ## The Battle Phone
 
-`/cobblemontrainers list` is for operators. The **Battle Phone** is the same board for everyone
-else, and it is now a mod of its own: **Cobblemon BattlePhone**, built on Cobblemon Trainers.
-Right-click it and every listed trainer of the world is there, one tab per datapack, with
-their state, their rewards, and - once beaten - their team.
+Players get no commands: they get the **Battle Phone**, shipped by the companion mod **Cobblemon BattlePhone**. It lists the world's trainers, what they pay out, which ones are already beaten, and calls the ones that declare a place.
 
-The phones keep the IDs they had in this mod (`cobblemon-trainers:battle_phone` and its
-colours), so a world that already has some finds them again as soon as Cobblemon BattlePhone
-is installed.
+## Datapack
 
----
+Each trainer is a JSON file in `data/<namespace>/cobblemontrainers/trainers/`. The easiest way to write one is the **[online editor](https://matheo-1712.github.io/cobblemon-trainers/)**: every field with its help, an animated preview of the versus screen, your own music and skins, and the whole pack downloaded as a `.zip`.
 
-## How to make my own trainer pack
+Everything is explained in the [documentation](https://github.com/matheo-1712/cobblemon-trainers/blob/master/docs/en/README.md), and the [datapack guide](https://github.com/matheo-1712/cobblemon-trainers/blob/master/docs/en/DATAPACK.md) is its reference. An example pack is attached to every [release](https://github.com/matheo-1712/cobblemon-trainers/releases) (`exemple_trainer_datapack.zip`), ready to drop into `mods/` as is.
 
-**The easiest way is the [online editor](https://matheo-1712.github.io/cobblemon-trainers/):**
-every field of a trainer in a form with its documentation beside it, the versus screen with a
-live preview of the scene, your own battle music and trainer skins dropped straight into the
-pack, your texts translated, and the whole thing downloaded as a `.zip` ready for `mods/` -
-`sounds.json` and language files written for you. It runs entirely in your browser - no account,
-nothing uploaded.
+Packs built with the mod are listed here, so you have trainers to fight without writing any:
 
-You can see all details in [DATAPACK DOCS](https://github.com/matheo-1712/cobblemon-trainers/blob/master/docs/en/DATAPACK.md)
+- [Cobblemon : Mega Trainers](https://modrinth.com/datapack/cobblemon-mega-trainers): one trainer per Mega Evolution from Cobblemon: Mega Showdown, by [matheo-1712](https://github.com/matheo-1712)
 
----
+Made a pack and want it listed? Open an [issue on GitHub](https://github.com/matheo-1712/cobblemon-trainers/issues) with its link.
 
-## Mega Evolution, Z-Moves, Dynamax and Terastallization
+## License
 
-Trainers use battle gimmicks when you let them, through the `"gimmicks"` list in their `battle`
-block: `"mega"`, `"zmove"`, `"max"` and `"terastal"`.
+This project is licensed under [CC0-1.0](https://github.com/matheo-1712/cobblemon-trainers/blob/master/LICENSE).
 
-**Terastallization** needs nothing but Cobblemon. Give a Pokémon a `Tera Type:` line, add
-`"gimmicks": ["terastal"]`, and the trainer holds its one use back until it decides something:
-until the move it was about to play turns lethal, or until the hit that would knock it out stops
-being lethal against its Tera type. **Z-Moves and Dynamax** are judged the same way, on the same
-kind of moment - a knockout that was not there, or a turn that was lost.
+## Contributors
 
-**Mega Evolution** is the opposite - it costs no turn, so it goes out at the first opportunity.
-Hand a Pokémon its Mega Stone and add `"gimmicks": ["mega"]`.
-
-Those three need [Cobblemon: Mega Showdown](https://modrinth.com/mod/mega-showdown), which stays
-**optional**: without it the mod loads and plays exactly as before, and a team can name a
-`Fallback Item:` so its Pokémon holds something sensible instead of the stone or crystal it
-cannot have.
-
-Full guide: [GIMMICKS DOCS](https://github.com/matheo-1712/cobblemon-trainers/blob/master/docs/en/GIMMICKS.md)
-
-## Known limitations
-
-- Forms are declared through their aspects (`Aspects: alolan`), not the Showdown name
-  suffix (`Raichu-Alola`) - a suffix can't be told apart from species whose name contains a
-  hyphen (`Ho-Oh`, `Porygon-Z`).
-- `player_username` and `player_uuid` skins are fetched from the Mojang API, so they need
-  network access and an existing account. On failure the trainer keeps the default skin and
-  the reason goes to the logs. The `texture` type needs nothing but an image in your pack.
-- Battle music only plays for a player who has the mod: their client is what runs it, which is
-  also what makes it loop and what keeps the game's own music waiting until the battle is over.
-
----
-
-## Credits
-
-Developed by **Mathéo** ([matheo-1712](https://github.com/matheo-1712)).
-
-## Usage terms
-
-- **Modpacks: yes.** You are free to include this mod in any modpack, public or private,
-  free or otherwise. No permission needed, no message required.
-- **Servers: yes.** Run it on any server you like.
-- **Datapacks: yes.** Trainer packs you build with this mod are yours - distribute them
-  however you want.
-- **Reuploading: no.** Do not republish the mod on Modrinth, CurseForge, or any other
-  distribution site, mirror, or ad-wrapped download page. Link to
-  [this page](https://modrinth.com/mod/cobblemon-trainers-rerebleue) instead - that way everyone gets
-  the real file, the right version, and the changelog with it.
-
-## Links
-
-- **Source & issues:** [github.com/matheo-1712/cobblemon-trainers](https://github.com/matheo-1712/cobblemon-trainers)
-- **Full documentation:** [the wiki](https://github.com/matheo-1712/cobblemon-trainers/blob/master/docs/en/README.md) -
-  every field, the `location` block, and what each AI difficulty does
-- **Example pack:** [downloadable](https://github.com/matheo-1712/cobblemon-trainers/releases) next to the jar on every release, on assets - one folder that works as
-  a datapack and a resource pack at once, covering every option.
-
-## Trainer packs to play
-
-[Cobblemon : Mega Trainers](https://modrinth.com/datapack/cobblemon-mega-trainers) → A Cobblemon Trainers datapack featuring one trainer per Mega Evolution from Cobblemon: Mega Showdown by [matheo-1712](https://github.com/matheo-1712)
-
-This is where packs built with the mod will be listed, so you have trainers to fight without writing any. Made one you want listed? Open an issue on GitHub with the link.
-
----
-
-Found a bug, or a trainer that won't load? Open an issue on GitHub with your JSON and the
-server log - the mod names the file it choked on.
+- [matheo-1712](https://github.com/matheo-1712)

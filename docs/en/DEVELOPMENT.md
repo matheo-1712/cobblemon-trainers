@@ -93,3 +93,18 @@ NeoForge compiles `common` sources against its own Minecraft and Cobblemon 1.8.4
 Its loader mod ID is `cobblemon_trainers`, since NeoForge forbids hyphens in mod IDs.
 Resource and data identifiers remain `cobblemon-trainers`. The module requires
 NeoForge 21.1.251 and Kotlin for Forge 5.12.0. Its jar is separate from Fabric's.
+
+## Publishing a release
+
+Publish a GitHub release tagged `v<version>`, for example `v1.2.3`. The `release.yml` workflow
+builds both loaders, publishes each to Modrinth and CurseForge, and attaches both jars and
+`exemple_trainer_datapack.zip` to the release.
+
+The tag sets the version: `version=` in `gradle.properties` is only the default for local
+builds. The release body becomes the changelog, and the *pre-release* box publishes as beta.
+The workflow also pushes `MODRINTH.md` as the Modrinth project description.
+
+Two secrets are expected: `MODRINTH_TOKEN` and `CURSEFORGE_TOKEN`. Each platform is an
+independent job: re-running only the failed one avoids republishing an existing version.
+Locally, `./gradlew publishMods` is safe: without a token it writes what it would have sent to
+`fabric/build/mod-publish/`.
