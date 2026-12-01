@@ -571,6 +571,7 @@ Lignes reconnues, en plus de la première :
 | Chromatique | `Shiny: Yes` |
 | Alpha | `Alpha: Yes` - plus grand, marque Alpha ; capacités et stats inchangées |
 | Type Tera | `Tera Type: Fairy` - voir [GIMMICKS.md](GIMMICKS.md) |
+| Gimmicks permis | `Gimmicks: max` ou `Gimmicks: none` - voir [GIMMICKS.md](GIMMICKS.md#réserver-un-gimmick-à-certains-pokémon) |
 | Genre | `Gender: M` |
 | EV / IV | `EVs: 252 SpA / 4 SpD / 252 Spe` |
 | Nature | `Timid Nature` |

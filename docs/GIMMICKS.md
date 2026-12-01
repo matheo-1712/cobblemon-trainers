@@ -53,6 +53,31 @@ réponse ne porte qu'un gimmick - et l'ordre est toujours le même :
    cher qui part : un Z-Move est un coup puis plus rien, un dynamax dure trois tours, un
    téracristal est ce que le Pokémon *est* pour le reste du combat.
 
+## Réserver un gimmick à certains Pokémon
+
+`battle.gimmicks` vaut pour tout le dresseur. Pour la méga et le Z-Move, l'objet choisit déjà qui
+s'en sert. Le dynamax et le téracristal, eux, sont offerts à n'importe quel Pokémon sur le
+terrain : la ligne d'équipe `Gimmicks:` dit lesquels un Pokémon a le droit d'utiliser.
+
+```json
+"team": [
+  "Charizard\nGimmicks: max\nLevel: 80\n- Flare Blitz",
+  "Garganacl\nGimmicks: none\nLevel: 80\n- Salt Cure"
+]
+```
+
+| Ligne | Effet |
+| --- | --- |
+| absente | Tous les gimmicks du dresseur |
+| `Gimmicks: max, terastal` | Seulement ceux-là, parmi ceux du dresseur |
+| `Gimmicks: none` | Aucun |
+
+- **La ligne retire, elle n'ajoute jamais** : un `Gimmicks: max` chez un dresseur sans `"max"`
+  ne fait rien.
+- Mêmes mots que `battle.gimmicks`, séparés par des virgules ou des espaces. Un mot inconnu est
+  signalé dans le log et ignoré ; une ligne qui n'en contient aucun de valable est ignorée
+  entière, plutôt que lue comme `none`.
+
 ---
 
 # La méga-évolution
