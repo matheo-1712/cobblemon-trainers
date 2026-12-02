@@ -184,5 +184,6 @@
   "trainer.cobblemon-trainers.multiloutre.win": "Impossible... You win again? Wait... you're not one of them. Who are you?",
   "trainer.cobblemon-trainers.multiloutre.lose": "That's for every time you ignored me. Warn your sidekick: their turn is coming.",
   "trainer.cobblemon-trainers.multiloutre.locked": "Not yet. I want you at full strength on the day of my revenge.",
-  "trainer.cobblemon-trainers.multiloutre.hit": "You really think you can push me around? I'm far too powerful for that."
+  "trainer.cobblemon-trainers.multiloutre.hit": "You really think you can push me around? I'm far too powerful for that.",
+  "trainer.cobblemon-trainers.multiloutre.already_defeated": "You had your victory, isn't that enough? Leave. You're not the one I'm waiting for."
 }
