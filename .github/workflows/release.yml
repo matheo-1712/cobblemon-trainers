@@ -35,6 +35,11 @@ jobs:
           java-version: '21'
           distribution: 'microsoft'
 
+      # Without a cache every job re-downloads everything from Maven Central,
+      # which answers a busy runner with 429 Too Many Requests.
+      - name: setup gradle
+        uses: gradle/actions/setup-gradle@v6
+
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
 
@@ -105,6 +110,7 @@ jobs:
         with:
           java-version: '21'
           distribution: 'microsoft'
+      - uses: gradle/actions/setup-gradle@v6
       - run: chmod +x ./gradlew
 
       - uses: actions/download-artifact@v8
@@ -192,6 +198,7 @@ jobs:
         with:
           java-version: '21'
           distribution: 'microsoft'
+      - uses: gradle/actions/setup-gradle@v6
       - run: chmod +x ./gradlew
       - uses: actions/download-artifact@v8
         with:

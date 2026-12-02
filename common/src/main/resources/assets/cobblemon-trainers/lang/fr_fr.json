@@ -184,5 +184,6 @@
   "trainer.cobblemon-trainers.multiloutre.win": "Impossible... Encore toi qui gagnes ? Attends... tu n'es pas l'un d'eux. Qui es-tu ?",
   "trainer.cobblemon-trainers.multiloutre.lose": "Ça, c'est pour toutes les fois où tu m'as ignorée. Préviens ton acolyte : son tour viendra.",
   "trainer.cobblemon-trainers.multiloutre.locked": "Pas encore. Je veux que tu sois à ta pleine puissance le jour de ma revanche.",
-  "trainer.cobblemon-trainers.multiloutre.hit": "Tu crois vraiment pouvoir me bousculer ? Je suis bien trop puissante pour ça."
+  "trainer.cobblemon-trainers.multiloutre.hit": "Tu crois vraiment pouvoir me bousculer ? Je suis bien trop puissante pour ça.",
+  "trainer.cobblemon-trainers.multiloutre.already_defeated": "Tu as eu ta victoire, ça ne te suffit pas ? Va-t'en. Ce n'est pas toi que j'attends."
 }

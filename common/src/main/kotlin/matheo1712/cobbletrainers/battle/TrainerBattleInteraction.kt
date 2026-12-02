@@ -151,7 +151,8 @@ class TrainerBattleInteraction : NPCInteractConfiguration {
                 TrainerProgress.of(player.server).hasDefeated(trainerId, player.uuid)
             ) {
                 return listOf(
-                    CobblemonTrainers.lang("chat.already_defeated", Component.translatable(definition.name))
+                    definition.messages.alreadyDefeatedLine()
+                        ?: CobblemonTrainers.lang("chat.already_defeated", Component.translatable(definition.name))
                 )
             }
 

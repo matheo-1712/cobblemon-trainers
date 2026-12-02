@@ -90,6 +90,12 @@ data class TrainerDefinition(
                 id
             )
         }
+        if (!messages.alreadyDefeated.isNullOrBlank() && progress.allowsRematch) {
+            CobblemonTrainers.LOGGER.warn(
+                "Trainer {}: messages.alreadyDefeated is only said by a trainer who takes no rematch. Set progress.rematch to \"never\", or remove it.",
+                id
+            )
+        }
     }
 }
 
