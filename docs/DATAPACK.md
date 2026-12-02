@@ -245,11 +245,15 @@ NPC : un portrait, un nom, la réplique, et une rangée de boutons. Rien n'est e
 | `win` | Une fois le joueur vainqueur |
 | `lose` | Une fois le joueur battu |
 | `hit` | Quand un joueur frappe un dresseur [`invulnerable`](#entity) |
+| `alreadyDefeated` | À la place de `greeting`, à un joueur qui a battu un dresseur en [`"rematch": "never"`](#progress) |
 
 Chacun est facultatif. Sans `greeting`, le mod met une phrase à lui. Sans `start`, accepter
 lance le combat directement. Sans `decline`, Annuler ferme simplement la boîte. Sans `win` ni
 `lose`, rien ne s'ouvre après le combat. `hit` n'est dit que par un dresseur invulnérable, et
 seulement à un coup au corps à corps ; ailleurs il est ignoré et le chargement le signale.
+Sans `alreadyDefeated`, le mod répond par sa phrase à lui ; il n'est dit que par un dresseur en
+`"rematch": "never"`, et ailleurs le chargement le signale. C'est aussi la réponse, dans le
+chat, à un appel depuis le [Battle Phone](SPAWNING.md).
 
 `decline` répond au **bouton** Annuler, pas à la touche Échap : échapper, c'est demander à
 sortir de la conversation, et personne n'y est retenu pour se faire parler.

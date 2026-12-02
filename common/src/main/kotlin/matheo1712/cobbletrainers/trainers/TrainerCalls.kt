@@ -132,7 +132,14 @@ object TrainerCalls {
         if (!definition.progress.allowsRematch &&
             TrainerProgress.of(player.server).hasDefeated(trainerId, player.uuid)
         ) {
-            deny(player, CobblemonTrainers.lang("chat.already_defeated", name))
+            // The pack's own line is the trainer speaking, so it is named like `busy` and
+            // `arrival`; the mod's default already names them inside the sentence.
+            val line = definition.messages.alreadyDefeatedLine()
+            if (line != null) {
+                player.sendSystemMessage(CobblemonTrainers.lang("chat.trainer_message", name, line))
+            } else {
+                deny(player, CobblemonTrainers.lang("chat.already_defeated", name))
+            }
             return
         }
 

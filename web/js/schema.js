@@ -123,7 +123,10 @@ const SCHEMA = (() => {
       { k: 'lose', t: 'text', def: '', l: t('Le joueur perd', 'The player loses') },
       { k: 'hit', t: 'text', def: '', l: t('Quand on le frappe', 'When struck'),
         h: t('Seulement si « Invulnérable » est coché (Coups et poussées).',
-             'Only when “Invulnerable” is ticked (Blows and shoves).') }
+             'Only when “Invulnerable” is ticked (Blows and shoves).') },
+      { k: 'alreadyDefeated', t: 'text', def: '', l: t('Déjà battu', 'Already defeated'),
+        h: t('À la place de l’accueil, une fois battu, si les revanches sont sur « never ».',
+             'In place of the greeting once beaten, when rematches are set to “never”.') }
     ]
   };
 

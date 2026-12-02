@@ -42,7 +42,8 @@ import net.minecraft.server.level.ServerPlayer
  *
  * Five moments, none of them mandatory for a pack:
  * - the greeting, on right-click, above the Battle / Cancel row;
- * - the refusal, which replaces the greeting when the trainer will not fight;
+ * - the refusal, which replaces the greeting when the trainer will not fight - in the pack's
+ *   words for a beaten trainer refusing a rematch, `messages.alreadyDefeated`;
  * - `messages.start`, said after accepting and just before the battle opens;
  * - `messages.decline`, said to whoever presses Cancel;
  * - `messages.win` / `messages.lose`, said once the battle is over;

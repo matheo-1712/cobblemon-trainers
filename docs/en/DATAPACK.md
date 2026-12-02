@@ -238,9 +238,13 @@ in the dialogue box, before the battle, rather than let it lock up.
 | `win` | If the player wins |
 | `lose` | If the player loses |
 | `hit` | When a player strikes an [`invulnerable`](#entity) trainer |
+| `alreadyDefeated` | In place of `greeting`, to a player who has beaten a [`"rematch": "never"`](#progress) trainer |
 
 All of them go through Cobblemon's dialogue box, never the chat. `hit` is only said by an
 invulnerable trainer, and only to a melee blow; anywhere else it is ignored and the load says so.
+Without `alreadyDefeated`, the mod answers with its own line; it is only said by a
+`"rematch": "never"` trainer, and anywhere else the load says so. It is also the chat answer to a
+call from the [Battle Phone](SPAWNING.md).
 
 ### `progress`
 
