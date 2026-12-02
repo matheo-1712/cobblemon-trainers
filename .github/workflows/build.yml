@@ -25,6 +25,11 @@ jobs:
         with:
           java-version: '21'
           distribution: 'microsoft'
+      # Caches the wrapper distribution and the dependency cache between runs:
+      # without it every run re-downloads everything from Maven Central, which
+      # answers a busy runner with 429 Too Many Requests and fails the build.
+      - name: setup gradle
+        uses: gradle/actions/setup-gradle@v6
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
       - name: build
