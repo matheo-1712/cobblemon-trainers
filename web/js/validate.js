@@ -158,6 +158,11 @@ const Validate = (() => {
           'Reward #' + (index + 1) + ': a full id is required, namespace included.');
       }
     });
+    if ((doc.loseRewards || []).some((reward) => reward.firstWinOnly)) {
+      say(found, 'warn',
+        'loseRewards : firstWinOnly n’a aucun sens, chaque défaite paie.',
+        'loseRewards: firstWinOnly means nothing, every loss pays.');
+    }
     if ((doc.rewards || []).length && (doc.rewards || []).every((reward) => reward.hidden || (reward.command || '').trim())) {
       say(found, 'info',
         'Toutes les récompenses sont secrètes ou des commandes : la fiche du Battle Phone n’en montrera aucune.',
@@ -179,6 +184,23 @@ const Validate = (() => {
           'items condition: a full id is required. An id that resolves to nothing closes the trainer rather than opening it.');
       }
     });
+    (requires.scores || []).forEach((entry, index) => {
+      if (!entry.objective || !String(entry.objective).trim()) {
+        say(found, 'error',
+          'Condition scores #' + (index + 1) + ' : il faut un objective. Un objectif introuvable ferme le dresseur.',
+          'scores condition #' + (index + 1) + ': an objective is required. An unknown objective closes the trainer.');
+      }
+      if (Number.isInteger(entry.min) && Number.isInteger(entry.max) && entry.min > entry.max) {
+        say(found, 'error',
+          'Condition scores #' + (index + 1) + ' : min au-dessus de max, aucun score ne la remplit.',
+          'scores condition #' + (index + 1) + ': min above max, no score meets it.');
+      }
+    });
+    if (requires.hint && requires.details !== false) {
+      say(found, 'warn',
+        'requires.hint n’est montré que si details vaut false.',
+        'requires.hint is only shown when details is false.');
+    }
     if (requires.advancement && !NAMESPACED.test(requires.advancement)) {
       say(found, 'error',
         'Condition advancement : ID complet obligatoire.',

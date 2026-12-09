@@ -11,6 +11,7 @@ import matheo1712.cobbletrainers.CobblemonTrainers
 import matheo1712.cobbletrainers.intro.TrainerIntros
 import matheo1712.cobbletrainers.battle.TrainerBattleMusic
 import matheo1712.cobbletrainers.battle.ai.TrainerGimmicks
+import net.minecraft.network.chat.Component
 import net.minecraft.resources.ResourceLocation
 
 /**
@@ -38,6 +39,8 @@ import net.minecraft.resources.ResourceLocation
  * @param messages What the trainer says.
  * @param progress What a victory over this trainer is worth, and for how long.
  * @param rewards Items handed to the player on victory, in order.
+ * @param loseRewards The same, handed to a player who loses to this trainer - every loss, since
+ *   nothing records a defeat. A command is the usual use: a teleport, a score, a story flag.
  * @param requires What a player must have done before this trainer accepts a battle. Null -
  *   the default - is a trainer anyone may challenge.
  * @param notCallable Whether this trainer is hidden from Battle Phone calls. False by default.
@@ -55,6 +58,7 @@ data class TrainerDefinition(
     val messages: TrainerMessages = TrainerMessages(),
     val progress: TrainerProgressRules = TrainerProgressRules(),
     val rewards: List<TrainerReward> = emptyList(),
+    val loseRewards: List<TrainerReward> = emptyList(),
     val requires: TrainerRequirements? = null,
     val notCallable: Boolean = false,
     val location: TrainerLocation? = null,
@@ -84,6 +88,13 @@ data class TrainerDefinition(
         location?.validate(id)
         cosmetics.validate(id)
         TrainerTeams.validate(id, this)
+        requires?.validate(id)
+        if (loseRewards.any { it.firstWinOnly }) {
+            CobblemonTrainers.LOGGER.warn(
+                "Trainer {}: firstWinOnly means nothing in loseRewards, where every loss pays. Remove it.",
+                id
+            )
+        }
         if (!messages.hit.isNullOrBlank() && !entity.invulnerable) {
             CobblemonTrainers.LOGGER.warn(
                 "Trainer {}: messages.hit is only said by an invulnerable trainer. Set entity.invulnerable to true, or remove it.",
@@ -357,11 +368,17 @@ data class TrainerProgressRules(
  * @param party Pokémon the player must have with them.
  * @param advancement An advancement the player must have completed. Any ID works, vanilla or
  *   from a pack, which is how a requirement the mod knows nothing about gets expressed.
+ * @param scores Scoreboard values the player must hold - see [TrainerScoreRequirement].
  * @param hidden Whether the trainer is left out of the battle phone while locked. True by
  *   default: a locked trainer is a secret until it is not. Set it to false for a league whose
  *   road you want players to see ahead of time.
  * @param message What the trainer says when it turns a player down. The mod provides a default
  *   that lists what is missing, so this is only for giving them their own words.
+ * @param details Whether what is missing is spelled out - in the refusal and in the battle
+ *   phone. True by default. False keeps the conditions themselves secret: a quest whose
+ *   scoreboard objective is an implementation detail, or a riddle the player has to solve.
+ * @param hint Shown in place of the details when [details] is false - the pack's own clue.
+ *   Left out, the mod says only that the trainer is not ready yet.
  */
 data class TrainerRequirements(
     val defeated: List<String> = emptyList(),
@@ -369,14 +386,31 @@ data class TrainerRequirements(
     val items: List<TrainerItemRequirement> = emptyList(),
     val party: List<TrainerPartyRequirement> = emptyList(),
     val advancement: String? = null,
+    val scores: List<TrainerScoreRequirement> = emptyList(),
     val hidden: Boolean = true,
-    val message: String? = null
+    val message: String? = null,
+    val details: Boolean = true,
+    val hint: String? = null
 ) {
 
     /** A block holding only presentation fields locks nothing. */
     val isEmpty: Boolean
         get() = defeated.isEmpty() && victories?.isEmpty != false && items.isEmpty() && party.isEmpty() &&
-            advancement.isNullOrBlank()
+            advancement.isNullOrBlank() && scores.isEmpty()
+
+    /** The pack's [hint] as a component, or null when it wrote none. */
+    fun hintLine(): Component? = hint?.takeIf { it.isNotBlank() }?.let { Component.translatable(it) }
+
+    /** Logs what Gson accepted and the pack cannot have meant. */
+    fun validate(id: ResourceLocation) {
+        scores.forEach { it.validate(id) }
+        if (!hint.isNullOrBlank() && details) {
+            CobblemonTrainers.LOGGER.warn(
+                "Trainer {}: requires.hint is only shown when requires.details is false. Set it, or remove the hint.",
+                id
+            )
+        }
+    }
 }
 
 /**

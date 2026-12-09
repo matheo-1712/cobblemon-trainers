@@ -156,6 +156,7 @@ Tout est facultatif : `{}` donne un dresseur valide, quoique peu intéressant.
 | `messages` | - | [Ce que le dresseur dit](#messages) |
 | `progress` | - | Ce que le battre change |
 | `rewards` | `[]` | Objets remis et commandes lancées pour le vainqueur |
+| `loseRewards` | `[]` | [Les mêmes, pour qui perd](#récompenses-de-défaite) |
 | `requires` | - | [Conditions pour le combattre](#conditions-pour-combattre) |
 | `notCallable` | `false` | `true` bloque l'appel depuis le Battle Phone ([détails](SPAWNING.md)) |
 | `location` | - | [Où le trouver, et l'appeler depuis le Battle Phone](SPAWNING.md) |
@@ -332,6 +333,7 @@ le Battle Phone.
   "items": [{ "item": "mon_pack:badge_roche", "count": 1 }],
   "party": [{ "pokemon": "staraptor", "count": 1 }],
   "advancement": "mon_pack:acces_ligue",
+  "scores": [{ "objective": "quete_ligue", "min": 3, "label": "Étapes de la quête" }],
   "hidden": false,
   "message": "trainer.mon_pack.maitre.locked"
 }
@@ -344,8 +346,11 @@ le Battle Phone.
 | `items` | Objets à avoir sur soi, ID complet. **Jamais consommés** |
 | `party` | Pokémon à avoir dans son équipe : `pokemon` s'écrit comme pour `/pokespawn`, `count` dit combien. **Jamais pris** |
 | `advancement` | Un advancement à avoir obtenu, vanilla ou d'un pack |
+| `scores` | Scores du scoreboard : `objective`, `min` et/ou `max` (bornes incluses ; sans aucune, au moins 1), `label` pour remplacer le nom d'affichage de l'objectif |
 | `hidden` | `true` par défaut : le dresseur est absent du Battle Phone tant qu'il est verrouillé. `false` l'y laisse, verrouillé et avec ses conditions affichées |
 | `message` | Ce que le dresseur répond. Par défaut, une phrase du mod - la liste de ce qui manque est ajoutée dans les deux cas |
+| `details` | `true` par défaut. `false` tait la liste de ce qui manque, dans le refus comme dans le Battle Phone |
+| `hint` | Avec `details: false`, l'indice montré à la place de la liste. Sans lui, le Battle Phone dit seulement « pas encore » |
 
 - **Toutes les conditions déclarées doivent être remplies.** Elles s'additionnent, ce ne sont
   jamais des alternatives.
@@ -358,6 +363,12 @@ le Battle Phone.
   `staraptor` accepte n'importe quel niveau, sexe et forme, K.O. compris. Le reste de la
   syntaxe suit : `staraptor shiny=true` exige un chromatique, `rotom appliance=wash` une forme
   précise.
+- Un joueur **sans score** sur l'objectif ne remplit pas la condition, quelles que soient les
+  bornes ; un objectif inexistant non plus, avec un avertissement.
+- Deux textes, deux situations : `message` répond au joueur refusé, `messages.greeting` à
+  celui qui remplit tout.
+- `details: false` ne cache que **le contenu** des conditions : `/cobblemontrainers list` les
+  compte toujours, c'est la vue de l'opérateur.
 - Le refus est renvoyé **avant** que le combat ne se construise : ni équipe soignée, ni
   musique.
 
@@ -516,6 +527,23 @@ lettres.
 
 `firstWinOnly` n'a aucun effet sur un dresseur en `"rematch": "never"` : il n'y a jamais de
 deuxième victoire à distinguer.
+
+### Récompenses de défaite
+
+`loseRewards` s'écrit comme `rewards` et sert le joueur qui **perd** contre le dresseur - le plus
+souvent une commande, pour faire avancer une histoire même sur un échec.
+
+```json
+"loseRewards": [
+  { "command": "tp @s 120 64 -340" },
+  { "command": "scoreboard players add @s defaites_ligue 1" }
+]
+```
+
+- **Chaque défaite paie** : rien ne l'enregistre, donc `firstWinOnly` n'a pas de sens ici
+  (signalé au chargement).
+- Une fuite, un `/stopbattle` ou un dresseur qui disparaît ne sont pas des défaites.
+- Le Battle Phone ne les affiche jamais.
 
 ## Le suivi de progression
 

@@ -123,7 +123,8 @@ object ListTrainersCommand {
 
         // Evaluated against the target rather than the caller: the whole command is that
         // player's record, and requirements are per player like everything else in it.
-        val missing = TrainerLock.unmet(target, id, definition)
+        // The detailed count: this is the operator's view, which `requires.details` does not hide.
+        val missing = TrainerLock.unmetDetails(target, id, definition)
         if (missing.isNotEmpty()) {
             line.append(
                 CobblemonTrainers.lang(

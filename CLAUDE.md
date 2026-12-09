@@ -594,6 +594,10 @@ Points à ne pas redécouvrir :
   faite à part (`Commands.getParseException`) et l'échec passe par un `CommandResultCallback` -
   sans ces deux-là, une commande cassée ne laisserait aucune trace. `preview` l'écarte comme une
   `hidden` : rien à dessiner. Les ligues en profitent sans code, elles passent par `grant`.
+- **`loseRewards` passe par le même `grant`, avec `firstWin` à vrai.** Aucune défaite n'est
+  enregistrée - `TrainerProgress` ne connaît que les victoires -, donc chaque défaite paie et
+  `firstWinOnly` y est signalé au chargement plutôt qu'honoré. Seul `BATTLE_VICTORY` les
+  déclenche : une fuite ou un `/stopbattle` ne sont pas une défaite.
 - **`Inventory.placeItemBackInInventory` fait tout le travail** de remise : il découpe en
   piles et jette au sol ce qui ne rentre pas. Mais il **vide l'`ItemStack` qu'on lui passe**,
   en le découpant jusqu'à zéro : lire son nom ou sa quantité après coup donne « Air » et 0.
@@ -1139,6 +1143,14 @@ Points à ne pas redécouvrir :
   existence.
 - **`/cobblemontrainers list` ne masque rien**, volontairement : c'est la vue de l'opérateur,
   et elle évalue les conditions contre le joueur ciblé, pas contre l'appelant.
+- **`requires.details: false` est appliqué dans `unmet`, pas par ses lecteurs.** Le Battle Phone
+  vit dans un autre dépôt et affiche `unmet` tel quel : rendre la liste déjà caviardée - une
+  seule ligne, le `hint` du pack ou `requirement.hidden` - est ce qui l'y fait marcher sans une
+  ligne de son côté. La liste n'est **jamais vidée** par là, une liste vide voulant dire ouvert.
+  `unmetDetails` est la liste complète, et seule la commande `list` la lit.
+- **Un score absent n'est pas zéro.** Un joueur sans score sur l'objectif ne remplit rien, comme
+  pour `execute if score`, et la ligne affiche `-` plutôt qu'un nombre inventé. L'objectif ne se
+  vérifie qu'en jeu : le scoreboard appartient au monde, pas au datapack.
 
 ### Advancements
 
