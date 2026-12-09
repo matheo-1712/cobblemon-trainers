@@ -166,6 +166,16 @@ const SCHEMA = (() => {
     ]
   };
 
+  // Same entries as a reward, handed to whoever loses. Every loss pays, so no firstWinOnly; and
+  // the Battle Phone never shows them, so no hidden either.
+  const LOSE_REWARDS = {
+    k: 'loseRewards', t: 'objlist', def: [], doc: 'DATAPACK.md#récompenses-de-défaite',
+    l: t('Récompenses de défaite', 'Lose rewards'),
+    h: t('Remises au joueur qui perd, à chaque défaite. Une commande y sert le plus souvent : téléport, score, étape de quête.',
+         'Handed to the player who loses, on every loss. Usually a command: a teleport, a score, a quest step.'),
+    fields: REWARDS.fields.filter((field) => field.k !== 'hidden' && field.k !== 'firstWinOnly')
+  };
+
   const REQUIRES = {
     k: 'requires', t: 'group', open: true, doc: 'DATAPACK.md#conditions-pour-combattre',
     l: t('Conditions pour le combattre', 'Conditions to fight'),
@@ -199,8 +209,24 @@ const SCHEMA = (() => {
           { k: 'count', t: 'num', def: 1, min: 1, l: t('Combien', 'How many') }
         ] },
       { k: 'advancement', t: 'str', def: '', l: t('Advancement obtenu', 'Advancement earned') },
+      { k: 'scores', t: 'objlist', def: [], l: t('Scores du scoreboard', 'Scoreboard scores'),
+        h: t('Sans min ni max, il faut au moins 1. Un joueur sans score sur l’objectif ne remplit pas la condition.',
+             'With neither min nor max, at least 1. A player with no score on the objective does not meet it.'),
+        fields: [
+          { k: 'objective', t: 'str', def: '', l: t('Objectif', 'Objective') },
+          { k: 'min', t: 'num', def: null, l: t('Minimum', 'Minimum') },
+          { k: 'max', t: 'num', def: null, l: t('Maximum', 'Maximum') },
+          { k: 'label', t: 'str', def: '', l: t('Nom affiché', 'Label'),
+            h: t('Vide = le nom d’affichage de l’objectif.', 'Empty = the objective’s display name.') }
+        ] },
       { k: 'hidden', t: 'bool', def: true, l: t('Caché tant qu’il est verrouillé', 'Hidden while locked') },
-      { k: 'message', t: 'text', def: '', l: t('Ce qu’il répond', 'What he answers') }
+      { k: 'message', t: 'text', def: '', l: t('Ce qu’il répond', 'What he answers') },
+      { k: 'details', t: 'bool', def: true, l: t('Détailler ce qui manque', 'Spell out what is missing'),
+        h: t('Décoché, ni le refus ni le Battle Phone ne listent les conditions.',
+             'Unchecked, neither the refusal nor the Battle Phone lists the conditions.') },
+      { k: 'hint', t: 'text', def: '', l: t('Indice', 'Hint'),
+        h: t('Montré à la place des conditions quand elles ne sont pas détaillées.',
+             'Shown in place of the conditions when they are not spelled out.') }
     ]
   };
 
@@ -283,7 +309,7 @@ const SCHEMA = (() => {
     { k: 'notCallable', t: 'bool', def: false, doc: 'SPAWNING.md', l: t('Pas appelable', 'Cannot be called'),
       h: t('true bloque uniquement l’appel depuis le Battle Phone. Les commandes et le bloc de spawn restent utilisables.',
            'true blocks Battle Phone calls only. Commands and the trainer spawner block still work.') },
-    REQUIRES, SKIN, BATTLE, MESSAGES, PROGRESS, REWARDS, LOCATION, COSMETICS, ENTITY
+    REQUIRES, SKIN, BATTLE, MESSAGES, PROGRESS, REWARDS, LOSE_REWARDS, LOCATION, COSMETICS, ENTITY
   ];
 
   const CATEGORY = [

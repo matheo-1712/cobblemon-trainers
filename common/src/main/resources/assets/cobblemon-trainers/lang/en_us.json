@@ -127,6 +127,10 @@
   "cobblemon-trainers.requirement.item": "Carry %s: %s / %s",
   "cobblemon-trainers.requirement.party": "Have %s with you: %s / %s",
   "cobblemon-trainers.requirement.advancement": "Earn the advancement %s",
+  "cobblemon-trainers.requirement.score": "%s: %s / %s",
+  "cobblemon-trainers.requirement.score_max": "%s: %s (at most %s)",
+  "cobblemon-trainers.requirement.score_range": "%s: %s (between %s and %s)",
+  "cobblemon-trainers.requirement.hidden": "You are not ready yet.",
 
   "cobblemon-trainers.npc.interaction.battle": "Trainer Battle",
   "cobblemon-trainers.subtitles.battle_music": "Trainer battle music",
