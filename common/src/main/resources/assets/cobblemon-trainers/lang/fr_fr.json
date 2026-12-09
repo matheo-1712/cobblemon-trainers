@@ -127,6 +127,10 @@
   "cobblemon-trainers.requirement.item": "Avoir sur soi %s : %s / %s",
   "cobblemon-trainers.requirement.party": "Avoir %s dans son équipe : %s / %s",
   "cobblemon-trainers.requirement.advancement": "Obtenir le progrès %s",
+  "cobblemon-trainers.requirement.score": "%s : %s / %s",
+  "cobblemon-trainers.requirement.score_max": "%s : %s (au plus %s)",
+  "cobblemon-trainers.requirement.score_range": "%s : %s (entre %s et %s)",
+  "cobblemon-trainers.requirement.hidden": "Tu n'es pas encore prêt.",
 
   "cobblemon-trainers.npc.interaction.battle": "Combat de dresseur",
   "cobblemon-trainers.subtitles.battle_music": "Musique de combat de dresseur",

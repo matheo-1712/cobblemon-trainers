@@ -131,6 +131,14 @@ object TrainerBattleEventHandler {
 
         if (winningPlayers.isNotEmpty()) recordVictory(trainerId, definition, winners)
 
+        // Every loss pays, so there is nothing to record and no first time to tell apart: the
+        // `firstWin` passed is what makes each entry due, `firstWinOnly` included (warned at load).
+        if (definition.loseRewards.isNotEmpty()) {
+            players.filter { it !in winningPlayers }.forEach { player ->
+                TrainerRewards.grant(player, definition.loseRewards, firstWin = true)
+            }
+        }
+
         // After the trainer's own record and rewards, so a league's come last in the chat.
         players.forEach { player ->
             if (player in winningPlayers) {

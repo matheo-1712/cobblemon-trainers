@@ -30,10 +30,31 @@ import java.util.Locale
 object TrainerLock {
 
     /**
-     * What the player is still missing before [trainerId] accepts a battle, in the order the
-     * requirements are declared. An empty list is an open trainer.
+     * What the player is told they are still missing before [trainerId] accepts a battle. An
+     * empty list is an open trainer.
+     *
+     * This is [unmetDetails] as the player may read it: with `requires.details` off, the list is
+     * a single line - the pack's `hint`, or the mod's "not yet" - so the refusal and the battle
+     * phone both keep the conditions secret without either of them knowing the option exists.
+     * It is never emptied by the redaction: an empty list means open, and the trainer is not.
      */
     fun unmet(
+        player: ServerPlayer,
+        trainerId: ResourceLocation,
+        definition: TrainerDefinition
+    ): List<Component> {
+        val missing = unmetDetails(player, trainerId, definition)
+        val requirements = definition.requirements()
+        if (missing.isEmpty() || requirements == null || requirements.details) return missing
+        return listOf(requirements.hintLine() ?: CobblemonTrainers.lang("requirement.hidden"))
+    }
+
+    /**
+     * Everything the player is still missing, in the order the requirements are declared,
+     * whatever `requires.details` says. The operator's view - `/cobblemontrainers list` - and
+     * nothing a player is shown.
+     */
+    fun unmetDetails(
         player: ServerPlayer,
         trainerId: ResourceLocation,
         definition: TrainerDefinition
@@ -152,7 +173,45 @@ object TrainerLock {
             missing += CobblemonTrainers.lang("requirement.advancement", title)
         }
 
+        requirements.scores.forEach { requirement ->
+            scoreRefusal(player, trainerId, requirement)?.let { missing += it }
+        }
+
         return missing
+    }
+
+    /**
+     * What a score requirement is shown as when the player does not meet it, or null when they
+     * do. An objective that does not exist closes the trainer, like an unknown item.
+     */
+    private fun scoreRefusal(
+        player: ServerPlayer,
+        trainerId: ResourceLocation,
+        requirement: TrainerScoreRequirement
+    ): Component? {
+        val scoreboard = player.server.scoreboard
+        val objective = requirement.objective.takeIf { it.isNotBlank() }?.let { scoreboard.getObjective(it) }
+        if (objective == null) {
+            CobblemonTrainers.LOGGER.warn(
+                "Trainer {} requires a score on an unknown objective '{}'", trainerId, requirement.objective
+            )
+        }
+
+        val score = objective?.let { scoreboard.getPlayerScoreInfo(player, it)?.value() }
+        if (score != null && requirement.accepts(score)) return null
+
+        val label = requirement.label?.takeIf { it.isNotBlank() }?.let { Component.translatable(it) }
+            ?: objective?.displayName
+            ?: Component.literal(requirement.objective)
+        // No score at all is not zero, and the line says so rather than inventing a number.
+        val held: Any = score ?: "-"
+        val min = requirement.lowest()
+        val max = requirement.max
+        return when {
+            min != null && max != null -> CobblemonTrainers.lang("requirement.score_range", label, held, min, max)
+            max != null -> CobblemonTrainers.lang("requirement.score_max", label, held, max)
+            else -> CobblemonTrainers.lang("requirement.score", label, held, min ?: 1)
+        }
     }
 
     /** Whether the trainer refuses to battle this player for now. */
@@ -183,6 +242,11 @@ object TrainerLock {
             ?.let { Component.translatable(it) }
             ?: CobblemonTrainers.lang("chat.locked", Component.translatable(definition.name))
 
+        // With the details hidden and no hint of the pack's, the one line left would only repeat
+        // the header's "not yet": the header says it alone.
+        if (requirements != null && !requirements.details && requirements.hintLine() == null) {
+            return listOf(header)
+        }
         return listOf(header) + missing.map { CobblemonTrainers.lang("requirement.line", it) }
     }
 

@@ -154,6 +154,7 @@ Everything is optional: `{}` is a valid trainer, if not a very interesting one.
 | `messages` | - | What the trainer says |
 | `progress` | - | What beating them changes |
 | `rewards` | `[]` | Items handed to and commands run for the winner |
+| `loseRewards` | `[]` | [The same, for whoever loses](#lose-rewards) |
 | `requires` | - | [What it takes to battle them](#locking-a-trainer) |
 | `notCallable` | `false` | `true` blocks Battle Phone calls ([details](SPAWNING.md)) |
 | `location` | - | [Where to find them, and calling them from the Battle Phone](SPAWNING.md) |
@@ -315,6 +316,7 @@ in the Battle Phone.
   "items": [{ "item": "my_pack:boulder_badge", "count": 1 }],
   "party": [{ "pokemon": "staraptor", "count": 1 }],
   "advancement": "my_pack:league_access",
+  "scores": [{ "objective": "league_quest", "min": 3, "label": "Quest steps" }],
   "hidden": false,
   "message": "trainer.my_pack.champion.locked"
 }
@@ -327,8 +329,11 @@ in the Battle Phone.
 | `items` | Items the player has to be carrying, full ID. **Never consumed** |
 | `party` | Pokémon the player has to have with them: `pokemon` is written the way `/pokespawn` takes it, `count` says how many. **Never taken** |
 | `advancement` | An advancement that must have been earned, vanilla or from a pack |
+| `scores` | Scoreboard scores: `objective`, `min` and/or `max` (inclusive; with neither, at least 1), `label` to replace the objective's display name |
 | `hidden` | `true` by default: the trainer is absent from the Battle Phone while locked. `false` keeps them there, locked and with their conditions shown |
 | `message` | What the trainer answers. By default, a line from the mod - the list of what is missing is appended either way |
+| `details` | `true` by default. `false` keeps the list of what is missing quiet, in the refusal as in the Battle Phone |
+| `hint` | With `details: false`, the clue shown in place of the list. Without one, the Battle Phone only says "not yet" |
 
 - **Every declared condition has to be met.** They add up, they are never alternatives.
 - `victories` only counts `listed` trainers, and **never the trainer requiring it**: a champion
@@ -338,6 +343,12 @@ in the Battle Phone.
 - `party` reads the **party** only, never the PC, and **only what is written is checked**:
   `staraptor` accepts any level, gender and form, fainted included. The rest of the syntax
   follows: `staraptor shiny=true` asks for a shiny, `rotom appliance=wash` for one form.
+- A player with **no score** on the objective does not meet it, whatever the bounds; nor does
+  anyone when the objective does not exist, with a warning.
+- Two texts, two situations: `message` answers the player turned down, `messages.greeting` the
+  one who meets everything.
+- `details: false` only hides **what** the conditions are: `/cobblemontrainers list` still
+  counts them, being the operator's view.
 - The refusal is returned **before** the battle is built: no healed team, no music.
 
 ## Advancements
@@ -491,6 +502,23 @@ it has been, and its icon is greyed out from then on. The tooltip spells it out.
 
 `firstWinOnly` does nothing on a `"rematch": "never"` trainer: there is never a second win to
 tell apart.
+
+### Lose rewards
+
+`loseRewards` is written like `rewards` and serves the player who **loses** to the trainer -
+most often a command, to move a story forward even on a failure.
+
+```json
+"loseRewards": [
+  { "command": "tp @s 120 64 -340" },
+  { "command": "scoreboard players add @s league_losses 1" }
+]
+```
+
+- **Every loss pays**: nothing records it, so `firstWinOnly` means nothing here (flagged at
+  load).
+- Fleeing, a `/stopbattle` or a trainer who disappears are not losses.
+- The Battle Phone never shows them.
 
 ## Progress tracking
 
