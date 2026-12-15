@@ -36,6 +36,7 @@ object CobblemonTrainersClient {
 
     fun onInitializeClient() {
         ClientPokemonSelection.register()
+        ClientTrainerSightings.register()
 
         ClientPlatform.current.receive(OpenTrainerSpawnerPayload.TYPE) { payload, client ->
             client.setScreen(TrainerSpawnerScreen(payload))

@@ -282,6 +282,8 @@ messages, musique et récompenses de combat.
 - **`trainers.TrainerTeamPreview`** - l'équipe d'un dresseur telle qu'un écran la dessine.
   Montrer ou non est la décision de l'appelant.
 - **`network.BattleLeadNetworking`** - le Pokémon sélectionné, du client vers le serveur.
+- **`network.TrainerSightingsNetworking` / `client.ClientTrainerSightings`** - les dresseurs que
+  le client dessine, pour que le serveur retire ceux qu'il n'a plus. Voir « Le bloc de dresseur ».
 - **`network.BattleMusicNetworking`** - l'autre paquet qui n'appartient pas à un écran : le
   thème de combat à jouer, ou son arrêt. Voir « Musique de combat ».
 - **`network.BattleIntroNetworking`** - les deux paquets de l'écran de versus : celui qui le
@@ -818,6 +820,15 @@ Points à ne pas redécouvrir :
 - **Le balayage par aspect est le filet de sécurité** : avant chaque spawn et à la casse du
   bloc, tout NPC portant `trainer_spawner:<pos>` dans la zone est supprimé. Il attrape le
   dresseur parti dans un chunk déchargé pendant que le bloc, lui, continuait de tourner.
+- **Un dresseur fantôme est retiré par le client qui le voit, sur réponse du serveur.** Quitter un
+  monde en plein combat contre le dresseur d'un bloc a laissé, à la réouverture, des dresseurs que
+  seul le client dessinait : ni dialogue, ni combat, ni `/kill`, chaque interaction nommant un id
+  que le serveur ne connaît pas. La cause n'est pas identifiée ; le filet, si. Toutes les cinq
+  secondes `ClientTrainerSightings` liste les dresseurs qu'il dessine, et le serveur répond par le
+  `ClientboundRemoveEntitiesPacket` de vanilla pour chaque id absent du niveau du joueur. Un id
+  d'entité n'est jamais réutilisé dans une session, donc l'absence suffit à juger. Tout est relisté
+  à chaque fois : un fantôme a d'abord été un vrai dresseur, vu et jugé sain. L'`OrphanSweeper` ne
+  peut pas s'en charger, il ne voit que les entités du serveur.
 - **Rien du bloc n'existe pour un non-opérateur**, et ça passe par quatre verrous distincts,
   tous accrochés à `Player.canUseGameMasterBlocks()` (créatif *et* niveau 2) : le bloc
   implémente `GameMasterBlock`, ce qui fait refuser la casse par `ServerPlayerGameMode`

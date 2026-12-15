@@ -14,6 +14,7 @@ import matheo1712.cobbletrainers.league.TrainerLeagues
 import matheo1712.cobbletrainers.network.BattleIntroNetworking
 import matheo1712.cobbletrainers.network.BattleLeadNetworking
 import matheo1712.cobbletrainers.network.BattleMusicNetworking
+import matheo1712.cobbletrainers.network.TrainerSightingsNetworking
 import matheo1712.cobbletrainers.network.TrainerSkinNetworking
 import matheo1712.cobbletrainers.network.TrainerSpawnerNetworking
 import matheo1712.cobbletrainers.trainers.TrainerAspects
@@ -90,6 +91,7 @@ object CobblemonTrainers {
         BattleLeadNetworking.register()
         BattleMusicNetworking.register()
         BattleIntroNetworking.register()
+        TrainerSightingsNetworking.register()
         TrainerCalls.register()
 
         Platform.current.registerReloadListener(PackType.SERVER_DATA, id(DATAPACK_ROOT), TrainerReloadListener::onResourceManagerReload)
