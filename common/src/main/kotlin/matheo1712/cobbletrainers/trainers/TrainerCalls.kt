@@ -50,16 +50,13 @@ import java.util.UUID
 object TrainerCalls {
 
     /**
-     * A trainer standing in the world because a player asked for them.
+     * A trainer standing in the world because a player asked for them. The caller is the key
+     * of [calls].
      *
      * The entity is held directly rather than by UUID: a lookup by UUID cannot tell a trainer
      * that died from one whose chunk unloaded, and those two want opposite answers.
      */
-    private class Call(
-        val playerId: UUID,
-        val trainerId: ResourceLocation,
-        val entity: NPCEntity
-    ) {
+    private class Call(val entity: NPCEntity) {
         /** Game time the trainer leaves at, set once their battle is over. Null while they wait. */
         var dismissAt: Long? = null
     }
@@ -70,11 +67,8 @@ object TrainerCalls {
     /** Game time a trainer starts answering that player again, after being killed by someone. */
     private val sulking = mutableMapOf<Pair<UUID, ResourceLocation>, Long>()
 
-
     /** Called trainers a restart left standing with no call behind them. */
     private val orphans = OrphanSweeper(TrainerAspects.CALL) { calls[it]?.entity }
-
-    private val LOGGER = CobblemonTrainers.LOGGER
 
     fun register() {
         Platform.current.onServerTick { server -> tick(server) }
@@ -123,7 +117,7 @@ object TrainerCalls {
             // `arrival`; the mod's default already names them inside the sentence.
             val line = definition.messages.alreadyDefeatedLine()
             if (line != null) {
-                player.sendSystemMessage(CobblemonTrainers.lang("chat.trainer_message", name, line))
+                speak(player, name, line)
             } else {
                 deny(player, CobblemonTrainers.lang("chat.already_defeated", name))
             }
@@ -146,7 +140,10 @@ object TrainerCalls {
 
         val wrongPlace = TrainerPlace.unmet(level, player.blockPosition(), definition.location)
         if (wrongPlace.isNotEmpty()) {
-            player.sendSystemMessage(wrongPlaceMessage(name, wrongPlace))
+            // Built like a locked trainer's refusal: the lines are the conditions themselves,
+            // so the message never says anything other than what was tested.
+            val header = CobblemonTrainers.lang("chat.call.wrong_place", name)
+            player.sendSystemMessage(TrainerLock.chatList(header, wrongPlace))
             return
         }
 
@@ -154,7 +151,7 @@ object TrainerCalls {
             val line = definition.location?.busy?.takeIf { it.isNotBlank() }
                 ?.let { Component.translatable(it) }
                 ?: CobblemonTrainers.lang("chat.call.busy")
-            player.sendSystemMessage(CobblemonTrainers.lang("chat.trainer_message", name, line))
+            speak(player, name, line)
             return
         }
 
@@ -173,19 +170,15 @@ object TrainerCalls {
             return
         }
 
-        calls[player.uuid] = Call(player.uuid, trainerId, npc)
+        calls[player.uuid] = Call(npc)
 
+        val (x, y, z) = Triple(spot.x.toInt(), spot.y.toInt(), spot.z.toInt())
         val arrival = definition.location?.arrival?.takeIf { it.isNotBlank() }
-            ?.let { Component.translatable(it, spot.x.toInt(), spot.y.toInt(), spot.z.toInt()) }
-            ?: CobblemonTrainers.lang(
-                "chat.call.arrival", spot.x.toInt(), spot.y.toInt(), spot.z.toInt()
-            )
-        player.sendSystemMessage(CobblemonTrainers.lang("chat.trainer_message", name, arrival))
+            ?.let { Component.translatable(it, x, y, z) }
+            ?: CobblemonTrainers.lang("chat.call.arrival", x, y, z)
+        speak(player, name, arrival)
 
-        LOGGER.debug(
-            "{} called trainer {} to {}, {}, {}",
-            player.gameProfile.name, trainerId, spot.x.toInt(), spot.y.toInt(), spot.z.toInt()
-        )
+        CobblemonTrainers.LOGGER.debug("{} called trainer {} to {}, {}, {}", player.gameProfile.name, trainerId, x, y, z)
     }
 
     /**
@@ -358,23 +351,13 @@ object TrainerCalls {
         return ((left + TICKS_PER_SECOND - 1) / TICKS_PER_SECOND).toInt()
     }
 
-    /**
-     * The trainer is elsewhere, and here is where. Built like a locked trainer's refusal, and
-     * for the same reason: the lines are the conditions themselves, so the message never says
-     * anything other than what was tested.
-     */
-    private fun wrongPlaceMessage(name: Component, missing: List<Component>): Component {
-        val message: MutableComponent = CobblemonTrainers.lang("chat.call.wrong_place", name)
-            .withStyle(ChatFormatting.GRAY)
-        missing.forEach { line ->
-            message.append(Component.literal("\n"))
-            message.append(CobblemonTrainers.lang("requirement.line", line).withStyle(ChatFormatting.DARK_GRAY))
-        }
-        return message
-    }
-
     private fun deny(player: ServerPlayer, message: MutableComponent) {
         player.sendSystemMessage(message.withStyle(ChatFormatting.GRAY))
+    }
+
+    /** A line the trainer says, named like every other: `busy`, `arrival`, `alreadyDefeated`. */
+    private fun speak(player: ServerPlayer, name: Component, line: Component) {
+        player.sendSystemMessage(CobblemonTrainers.lang("chat.trainer_message", name, line))
     }
 
     private const val TICKS_PER_SECOND = 20L

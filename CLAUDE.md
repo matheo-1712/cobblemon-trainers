@@ -580,7 +580,7 @@ Points à ne pas redécouvrir :
   veut savoir *avant* le combat, et les deux répondent donc à deux questions différentes.
 - **`progress.listed` masque, il n'empêche pas d'enregistrer.** Un dresseur masqué garde son
   entrée, sans quoi `rematch` et `rewards` cesseraient de marcher pour lui. Tout ce qui
-  présente la progression à un joueur passe par `TrainerRegistry.listed()` plutôt que `all()`.
+  présente la progression à un joueur passe par `TrainerRegistry.listed()` plutôt que `allIds()`.
   Cette liste est aussi triée dans l'ordre d'affichage - pack, ordre de catégorie, ID - et
   mise en cache au reload : le Battle Phone la parcourt pour chaque ligne envoyée, et une
   condition `victories` la reparcourt pour chaque dresseur évalué.

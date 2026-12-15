@@ -1,11 +1,10 @@
 package matheo1712.cobbletrainers.trainers
 
 import com.google.gson.Gson
-import com.google.gson.GsonBuilder
 import matheo1712.cobbletrainers.CobblemonTrainers
 import net.minecraft.resources.ResourceLocation
+import net.minecraft.server.packs.resources.Resource
 import net.minecraft.server.packs.resources.ResourceManager
-import java.io.InputStream
 
 /**
  * In-memory registry of the available trainers and their categories.
@@ -52,7 +51,7 @@ object TrainerRegistry {
     private const val JSON_EXTENSION = ".json"
     private const val PATH_SEPARATOR = '/'
 
-    private val GSON: Gson = GsonBuilder().setPrettyPrinting().create()
+    private val GSON = Gson()
 
     private val trainers = mutableMapOf<ResourceLocation, TrainerDefinition>()
     private val categories = mutableMapOf<ResourceLocation, TrainerCategory>()
@@ -77,7 +76,7 @@ object TrainerRegistry {
                     .removeSuffix(JSON_EXTENSION)
 
                 if (relative == PACK_FILE) {
-                    read(location, resource::open, TrainerPack::class.java) { id, pack ->
+                    read(location, resource, TrainerPack::class.java) { id, pack ->
                         packs[id.namespace] = pack
                     }
                 } else if (relative.substringAfterLast(PATH_SEPARATOR) == CATEGORY_FILE) {
@@ -89,11 +88,11 @@ object TrainerRegistry {
                         )
                         return@forEach
                     }
-                    read(location, resource::open, TrainerCategory::class.java) { id, category ->
+                    read(location, resource, TrainerCategory::class.java) { id, category ->
                         categories[id.withPath(folder)] = category
                     }
                 } else {
-                    read(location, resource::open, TrainerDefinition::class.java) { id, definition ->
+                    read(location, resource, TrainerDefinition::class.java) { id, definition ->
                         val trainerId = id.withPath(relative)
                         definition.validate(trainerId)
                         trainers[trainerId] = definition
@@ -118,16 +117,12 @@ object TrainerRegistry {
      */
     private fun <T> read(
         location: ResourceLocation,
-        openStream: () -> InputStream,
+        resource: Resource,
         type: Class<T>,
         accept: (ResourceLocation, T) -> Unit
     ) {
         try {
-            openStream().use { stream ->
-                stream.bufferedReader().use { reader ->
-                    accept(location, GSON.fromJson(reader, type))
-                }
-            }
+            resource.openAsReader().use { accept(location, GSON.fromJson(it, type)) }
         } catch (e: Exception) {
             CobblemonTrainers.LOGGER.error("Failed to load {}", location, e)
         }
@@ -173,7 +168,6 @@ object TrainerRegistry {
 
     fun get(id: ResourceLocation): TrainerDefinition? = trainers[id]
     fun allIds(): Set<ResourceLocation> = trainers.keys.toSet()
-    fun all(): Map<ResourceLocation, TrainerDefinition> = trainers.toMap()
 
     /**
      * The category a trainer belongs to, which is the folder it sits in, or null for one at
@@ -196,7 +190,7 @@ object TrainerRegistry {
      * The trainers a progress listing should show - the battle phone and `/listtrainers` - in
      * the order they are meant to be read: by datapack rank, then category, then ID.
      *
-     * Everything that presents progress to a player goes through here rather than [all]: the
+     * Everything that presents progress to a player goes through here rather than [allIds]: the
      * demo trainers shipped by this mod and by others are loaded in every world, and a player
      * has no reason to see them among the trainers they are meant to hunt down. See
      * [TrainerProgressRules.listed].
