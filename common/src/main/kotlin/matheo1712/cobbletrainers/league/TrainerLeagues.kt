@@ -3,7 +3,7 @@ package matheo1712.cobbletrainers.league
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import matheo1712.cobbletrainers.CobblemonTrainers
-import matheo1712.cobbletrainers.battle.TrainerBattleInteraction
+import matheo1712.cobbletrainers.battle.TrainerBattleFormats
 import matheo1712.cobbletrainers.trainers.TrainerRegistry
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.packs.resources.ResourceManager
@@ -88,7 +88,7 @@ object TrainerLeagues {
             // Such a format battles on healed copies: what happens to them never reaches the
             // real team, so there is nothing to carry into the next battle.
             val format = trainer.battle.format
-            if (format.isNotBlank() && TrainerBattleInteraction.battleFormatOf(format).adjustLevel > 0) {
+            if (TrainerBattleFormats.isLevelAdjusting(format)) {
                 CobblemonTrainers.LOGGER.warn(
                     "League {}: {} battles in '{}', which heals both sides - the damage of that battle is not carried over",
                     id, trainerId, format

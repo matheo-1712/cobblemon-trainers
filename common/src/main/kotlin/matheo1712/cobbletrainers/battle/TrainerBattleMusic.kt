@@ -1,6 +1,5 @@
 package matheo1712.cobbletrainers.battle
 
-import matheo1712.cobbletrainers.CobblemonTrainers
 import matheo1712.cobbletrainers.network.BattleMusicNetworking
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.level.ServerPlayer
@@ -24,13 +23,17 @@ import net.minecraft.server.level.ServerPlayer
  */
 object TrainerBattleMusic {
 
-    /////////////////////////////////////
-    // CONFIGURATION
-    /////////////////////////////////////
+    /** The track every trainer plays unless its `battle.music` says otherwise. */
     const val DEFAULT_TRACK: String = "cobblemon-trainers:battle_music.default"
-    /** Volume 1f is TOO HIIIGGGHH i lost my ear :( **/
+
+    /**
+     * Well below 1: a battle theme plays for minutes over everything else, and at full volume it
+     * drowns the battle it goes with. The player's *Music* slider applies on top.
+     */
+    // i lost my ear
     const val VOLUME = 0.3f
-    /** is speed of battle track **/
+
+    /** Playback speed, not loudness - anything but 1 transposes the whole track. */
     const val PITCH = 1.0f
 
     /**
@@ -39,8 +42,6 @@ object TrainerBattleMusic {
      */
     fun start(track: String?, players: List<ServerPlayer>) {
         val sound = parse(track) ?: return
-        if (players.isEmpty()) return
-
         players.forEach { BattleMusicNetworking.play(it, sound, VOLUME, PITCH) }
     }
 
@@ -54,13 +55,10 @@ object TrainerBattleMusic {
         players.forEach { BattleMusicNetworking.silence(it) }
     }
 
-    /** Null for a trainer without music, or for a name that is not a valid sound ID. */
-    private fun parse(track: String?): ResourceLocation? {
-        if (track.isNullOrBlank()) return null
-
-        return ResourceLocation.tryParse(track) ?: run {
-            CobblemonTrainers.LOGGER.warn("Invalid battle music sound ID '{}', ignoring it", track)
-            null
-        }
-    }
+    /**
+     * Null for a trainer without music, or for a name that is not a valid sound ID - which
+     * [matheo1712.cobbletrainers.trainers.TrainerBattleSettings.validate] warned about at load.
+     */
+    private fun parse(track: String?): ResourceLocation? =
+        track?.takeIf { it.isNotBlank() }?.let(ResourceLocation::tryParse)
 }

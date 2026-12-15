@@ -2,11 +2,7 @@ package matheo1712.cobbletrainers.battle
 
 import com.cobblemon.mod.common.Cobblemon
 import com.cobblemon.mod.common.api.battles.model.PokemonBattle
-import com.cobblemon.mod.common.battles.actor.PlayerBattleActor
 import com.cobblemon.mod.common.entity.npc.NPCEntity
-import matheo1712.cobbletrainers.CobblemonTrainers
-import net.minecraft.ChatFormatting
-import net.minecraft.server.level.ServerPlayer
 import java.util.UUID
 
 /**
@@ -37,9 +33,7 @@ import java.util.UUID
  *   [TrainerBattleEventHandler], so an unloaded trainer never ends its own battle. Its last
  *   known position is the right one to measure from - the player is far from where the
  *   trainer stood, which is the whole question.
- * - **Players are read from the actors, not from `battle.players`.** That list is a snapshot
- *   taken when the battle was built, so it holds the `ServerPlayer` a reconnection has since
- *   replaced; `PlayerBattleActor.entity` looks the player up by UUID every time.
+ * - **Players are read from the actors, not from `battle.players`** - see [onlinePlayers].
  * - **Battles are stopped outside the iteration.** `stop()` runs the battle's end handlers,
  *   and one of those calls [forget] - which reaches straight back into the map being walked.
  */
@@ -82,11 +76,7 @@ object TrainerBattleRange {
             true
         }
 
-        gone.forEach { battle ->
-            val notice = CobblemonTrainers.lang("chat.too_far").withStyle(ChatFormatting.GRAY)
-            players(battle).forEach { it.sendSystemMessage(notice) }
-            battle.stop()
-        }
+        gone.forEach { it.stopWith("chat.too_far") }
     }
 
     /** Whether the trainer has nobody left within flee distance, in their own level. */
@@ -95,12 +85,8 @@ object TrainerBattleRange {
         val position = trainer.position()
         val reach = Cobblemon.config.defaultFleeDistance.toDouble()
 
-        return players(battle)
+        return battle.actors.onlinePlayers()
             .filter { it.level() === level }
             .none { position.distanceTo(it.position()) < reach }
     }
-
-    /** The players still in the world on either side of the battle. */
-    private fun players(battle: PokemonBattle): List<ServerPlayer> =
-        battle.actors.filterIsInstance<PlayerBattleActor>().mapNotNull { it.entity }
 }

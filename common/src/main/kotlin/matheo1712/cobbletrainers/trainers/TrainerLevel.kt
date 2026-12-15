@@ -6,6 +6,7 @@ import com.google.gson.TypeAdapter
 import com.google.gson.annotations.JsonAdapter
 import com.google.gson.stream.JsonReader
 import com.google.gson.stream.JsonWriter
+import matheo1712.cobbletrainers.battle.TrainerBattleFormats
 import net.minecraft.resources.ResourceLocation
 
 /**
@@ -57,7 +58,7 @@ data class TrainerLevel(
                 min, max, max
             )
         }
-        if (format.trim().endsWith("_50")) {
+        if (TrainerBattleFormats.isLevelAdjusting(format)) {
             warnTrainer(
                 id, "an automatic battle.level does nothing with the format '{}', which " +
                     "sets both teams to level 50.",

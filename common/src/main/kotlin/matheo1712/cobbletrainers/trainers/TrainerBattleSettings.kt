@@ -1,5 +1,6 @@
 package matheo1712.cobbletrainers.trainers
 
+import matheo1712.cobbletrainers.battle.TrainerBattleFormats
 import matheo1712.cobbletrainers.battle.TrainerBattleMusic
 import matheo1712.cobbletrainers.battle.ai.TrainerGimmicks
 import matheo1712.cobbletrainers.intro.TrainerIntros
@@ -43,13 +44,17 @@ data class TrainerBattleSettings(
      * something the mod does not do yet, which is worth saying plainly: silence would read as a
      * trainer who simply never gets the chance to use it.
      *
-     * The intro is checked the same way, and for the same reason: a trainer naming one nobody
-     * provides simply fights without a screen, which is silence exactly where a pack author
-     * would want a word.
+     * The intro, the format and the music are checked the same way, and for the same reason: each
+     * falls back on something quietly at battle time - no screen, singles, no music - which is
+     * silence exactly where a pack author would want a word.
      */
     fun validate(id: ResourceLocation) {
         validateIntro(id)
         level.validate(id, format)
+        warnUnknownWord(id, "battle.format", format.trim(), TrainerBattleFormats.NAMES, "falling back to singles")
+        if (!music.isNullOrBlank() && ResourceLocation.tryParse(music) == null) {
+            warnTrainer(id, "battle.music '{}' is not a valid sound ID, so the battle has no music.", music)
+        }
 
         for (name in gimmicks) {
             if (TrainerGimmicks.isSupported(name)) continue

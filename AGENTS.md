@@ -246,6 +246,12 @@ messages, musique et récompenses de combat.
   plus bas).
 - **`battle.TrainerBattleRange`** - la distance au-delà de laquelle un combat de dresseur
   s'arrête, celle d'un combat contre un Pokémon sauvage. Même section.
+- **`battle.TrainerBattleState`** - si un dresseur est vraiment en combat, les joueurs encore là
+  d'un combat (`onlinePlayers`, lus sur les acteurs) et l'arrêt qui leur dit pourquoi
+  (`stopWith`). Même section.
+- **`battle.TrainerBattleFormats`** - les mots de `battle.format` et le `BattleFormat` de chacun.
+  Muet à l'usage : un mot inconnu est signalé au chargement, comme une `battle.music` qui n'est
+  pas un ID de son.
 - **`battle.TrainerSendOut`** - l'endroit où le dresseur lance son Pokémon : devant lui. Voir
   « Le Pokémon lancé devant le dresseur ».
 - **`battle.TrainerBattleIntro`** - l'écran de versus d'un dresseur qui en déclare un, et

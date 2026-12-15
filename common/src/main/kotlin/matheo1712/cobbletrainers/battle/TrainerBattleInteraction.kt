@@ -10,7 +10,6 @@ import matheo1712.cobbletrainers.CobblemonTrainers
 import matheo1712.cobbletrainers.dialogue.TrainerDialogue
 import matheo1712.cobbletrainers.league.LeagueDialogue
 import matheo1712.cobbletrainers.league.LeagueRuns
-import matheo1712.cobbletrainers.league.TrainerLeagues
 import matheo1712.cobbletrainers.trainers.TrainerAspects
 import matheo1712.cobbletrainers.trainers.TrainerDefinition
 import matheo1712.cobbletrainers.trainers.TrainerRegistry
@@ -24,7 +23,6 @@ import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.MutableComponent
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.level.ServerPlayer
-import java.util.Locale
 
 /**
  * NPC interaction that opens a trainer's dialogue on right-click, and the rules deciding
@@ -89,39 +87,6 @@ class TrainerBattleInteraction : NPCInteractConfiguration {
         /** Value of the `type` field in the NPC class JSON. */
         const val TYPE = "cobblemon-trainers:battle"
 
-        // Special formats LVL: 50
-        private val LVL_50_SINGLES = BattleFormat.GEN_9_SINGLES.copy(adjustLevel = 50)
-        private val LVL_50_DOUBLES = BattleFormat.GEN_9_DOUBLES.copy(adjustLevel = 50)
-        private val LVL_50_TRIPLES = BattleFormat.GEN_9_TRIPLES.copy(adjustLevel = 50)
-
-        /**
-         * Accepted values of a trainer's `battle.format`. Cobblemon's own spellings are kept,
-         * plus the plain solo/duo/trio wording.
-         */
-        private val FORMATS: Map<String, BattleFormat> = mapOf(
-            "solo" to BattleFormat.GEN_9_SINGLES,
-            "single" to BattleFormat.GEN_9_SINGLES,
-            "singles" to BattleFormat.GEN_9_SINGLES,
-            "single_battle" to BattleFormat.GEN_9_SINGLES,
-            "duo" to BattleFormat.GEN_9_DOUBLES,
-            "double" to BattleFormat.GEN_9_DOUBLES,
-            "doubles" to BattleFormat.GEN_9_DOUBLES,
-            "double_battle" to BattleFormat.GEN_9_DOUBLES,
-            "trio" to BattleFormat.GEN_9_TRIPLES,
-            "triple" to BattleFormat.GEN_9_TRIPLES,
-            "triples" to BattleFormat.GEN_9_TRIPLES,
-            "triple_battle" to BattleFormat.GEN_9_TRIPLES,
-
-            // Level 50 formats
-            "single_50" to LVL_50_SINGLES,
-            "singles_50" to LVL_50_SINGLES,
-            "double_50" to LVL_50_DOUBLES,
-            "doubles_50" to LVL_50_DOUBLES,
-            "triple_50" to LVL_50_TRIPLES,
-            "triples_50" to LVL_50_TRIPLES
-
-        )
-
         /**
          * Call this on mod initialization: the type must be known before datapacks are read,
          * otherwise deserializing the NPC class fails.
@@ -160,7 +125,7 @@ class TrainerBattleInteraction : NPCInteractConfiguration {
             val missing = TrainerLock.unmet(player, trainerId, definition)
             if (missing.isNotEmpty()) return TrainerLock.refusalLines(definition, missing)
 
-            partyRefusal(player, battleFormatOf(definition.battle.format))?.let { return listOf(it) }
+            partyRefusal(player, TrainerBattleFormats.of(definition.battle.format))?.let { return listOf(it) }
 
             return emptyList()
         }
@@ -191,15 +156,10 @@ class TrainerBattleInteraction : NPCInteractConfiguration {
          */
         private fun partyRefusal(player: ServerPlayer, format: BattleFormat): MutableComponent? {
             val party = player.party()
-            if (!party.any()) {
-                return CobblemonTrainers.lang("chat.no_pokemon")
-            }
+            if (!party.any()) return CobblemonTrainers.lang("chat.no_pokemon")
 
             val standing = party.count { !it.isFainted() }
-
-            if (party.any() && standing == 0) {
-                return CobblemonTrainers.lang("chat.no_healthy_pokemon")
-            }
+            if (standing == 0) return CobblemonTrainers.lang("chat.no_healthy_pokemon")
 
             val slots = format.battleType.slotsPerActor
             // A level-adjusting format heals what it battles with before Cobblemon counts it, so
@@ -226,9 +186,7 @@ class TrainerBattleInteraction : NPCInteractConfiguration {
          * [TrainerBattleIntro] watches for.
          */
         fun startBattle(npc: NPCEntity, player: ServerPlayer, definition: TrainerDefinition?) {
-            val format = battleFormatOf(definition?.battle?.format)
-
-            partyRefusal(player, format)?.let { refused ->
+            partyRefusal(player, TrainerBattleFormats.of(definition?.battle?.format))?.let { refused ->
                 player.sendSystemMessage(refused.withStyle(ChatFormatting.GRAY))
                 return
             }
@@ -245,15 +203,17 @@ class TrainerBattleInteraction : NPCInteractConfiguration {
 
         /** The battle itself, with nothing left to decide. Also what an intro ends on. */
         fun openBattle(npc: NPCEntity, player: ServerPlayer, definition: TrainerDefinition?) {
-            val format = battleFormatOf(definition?.battle?.format)
+            val format = TrainerBattleFormats.of(definition?.battle?.format)
 
             // Asked here, at the last moment, so the level follows the party the player battles
             // with - not the one they had when the dialogue or the intro opened. The level tier of
             // `teams` is picked first, on that same level: the team is rebuilt only when it moves.
             if (definition != null) {
+                val trainerId = TrainerRegistry.idFromAspects(npc.aspects)
                 // A trainer already fighting someone else keeps the party that battle runs on.
-                if (!TrainerBattleState.inLiveBattle(npc.battleIds)) TrainerRegistry.idFromAspects(npc.aspects)?.let { trainerId ->
-                    TrainerSpawner.ensureTeam(npc, definition, trainerId, TrainerLevelScaling.battleLevel(player, definition))
+                if (trainerId != null && !TrainerBattleState.inLiveBattle(npc.battleIds)) {
+                    val level = TrainerLevelScaling.battleLevel(player, definition)
+                    TrainerSpawner.ensureTeam(npc, definition, trainerId, level)
                 }
                 TrainerLevelScaling.apply(npc, player, definition)
             }
@@ -265,24 +225,10 @@ class TrainerBattleInteraction : NPCInteractConfiguration {
                 // Whoever the player has selected opens the battle: Cobblemon sorts the fainted
                 // out of the way but has no idea which Pokémon the player meant. See TrainerLead.
                 leadingPokemon = TrainerLead.leadFor(player, format),
-                // A level-adjusting format must battle on copies. See `LVL_50_SINGLES` above.
+                // A level-adjusting format must battle on copies. See TrainerBattleFormats.
                 cloneParties = format.adjustLevel > 0
             ).ifErrored { errors ->
                 errors.sendTo(player)
-            }
-        }
-
-        /** Falls back to singles, warning about a value that is not understood. */
-        fun battleFormatOf(name: String?): BattleFormat {
-            if (name.isNullOrBlank()) return BattleFormat.GEN_9_SINGLES
-
-            return FORMATS[name.trim().lowercase(Locale.ROOT)] ?: run {
-                CobblemonTrainers.LOGGER.warn(
-                    "Unknown battle format '{}', falling back to singles. Expected one of: {}",
-                    name,
-                    FORMATS.keys.joinToString(", ")
-                )
-                BattleFormat.GEN_9_SINGLES
             }
         }
     }

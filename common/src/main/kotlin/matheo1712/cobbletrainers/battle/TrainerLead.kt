@@ -1,7 +1,6 @@
 package matheo1712.cobbletrainers.battle
 
 import com.cobblemon.mod.common.battles.BattleFormat
-import com.cobblemon.mod.common.pokemon.Pokemon
 import com.cobblemon.mod.common.pokemon.activestate.SentOutState
 import com.cobblemon.mod.common.util.party
 import net.minecraft.server.level.ServerPlayer
@@ -81,13 +80,8 @@ object TrainerLead {
         val healed = format.adjustLevel > 0
 
         val selected = selections[player.uuid]?.let { id -> party.find { it.uuid == id } }
-        if (selected != null && selected.canLead(healed)) return selected.uuid
-
         val sentOut = party.find { it.state is SentOutState }
-        if (sentOut != null && sentOut.canLead(healed)) return sentOut.uuid
 
-        return party.find { it.canLead(healed) }?.uuid
+        return (listOfNotNull(selected, sentOut) + party).firstOrNull { healed || !it.isFainted() }?.uuid
     }
-
-    private fun Pokemon.canLead(healed: Boolean): Boolean = healed || !isFainted()
 }
