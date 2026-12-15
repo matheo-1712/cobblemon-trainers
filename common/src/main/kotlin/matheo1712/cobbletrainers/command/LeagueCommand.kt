@@ -8,6 +8,7 @@ import matheo1712.cobbletrainers.CobblemonTrainers
 import matheo1712.cobbletrainers.league.LeagueArenas
 import matheo1712.cobbletrainers.league.LeagueEntry
 import matheo1712.cobbletrainers.league.TrainerLeagues
+import matheo1712.cobbletrainers.trainers.TrainerAspects
 import matheo1712.cobbletrainers.trainers.TrainerDefinition
 import matheo1712.cobbletrainers.trainers.TrainerSpawner
 import net.minecraft.ChatFormatting
@@ -146,7 +147,7 @@ object LeagueCommand {
             definition = TrainerDefinition(name = league.hostName, skin = league.definition.host.skin),
             trainerId = league.id,
             yRot = source.rotation.y,
-            identityAspect = CobblemonTrainers.LEAGUE_HOST_ASPECT_PREFIX + league.id
+            identityAspect = TrainerAspects.LEAGUE_HOST.of(league.id)
         ) ?: throw SPAWN_FAILED.create()
 
         source.sendSuccess(

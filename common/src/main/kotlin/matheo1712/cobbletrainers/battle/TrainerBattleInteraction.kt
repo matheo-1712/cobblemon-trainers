@@ -11,6 +11,7 @@ import matheo1712.cobbletrainers.dialogue.TrainerDialogue
 import matheo1712.cobbletrainers.league.LeagueDialogue
 import matheo1712.cobbletrainers.league.LeagueRuns
 import matheo1712.cobbletrainers.league.TrainerLeagues
+import matheo1712.cobbletrainers.trainers.TrainerAspects
 import matheo1712.cobbletrainers.trainers.TrainerDefinition
 import matheo1712.cobbletrainers.trainers.TrainerRegistry
 import matheo1712.cobbletrainers.trainers.TrainerSpawner
@@ -49,7 +50,7 @@ class TrainerBattleInteraction : NPCInteractConfiguration {
     override fun interact(npc: NPCEntity, player: ServerPlayer): Boolean {
         // A league's host wears this interaction too, without being a trainer: it has no
         // battle of its own, only a tournament to offer.
-        if (TrainerLeagues.idFromAspects(npc.aspects) != null) {
+        if (TrainerAspects.LEAGUE_HOST.read(npc.aspects) != null) {
             LeagueDialogue.greet(npc, player)
             return true
         }

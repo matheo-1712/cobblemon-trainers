@@ -16,6 +16,7 @@ import matheo1712.cobbletrainers.network.BattleLeadNetworking
 import matheo1712.cobbletrainers.network.BattleMusicNetworking
 import matheo1712.cobbletrainers.network.TrainerSkinNetworking
 import matheo1712.cobbletrainers.network.TrainerSpawnerNetworking
+import matheo1712.cobbletrainers.trainers.TrainerAspects
 import matheo1712.cobbletrainers.trainers.TrainerCalls
 import matheo1712.cobbletrainers.trainers.TrainerEntityRules
 import matheo1712.cobbletrainers.trainers.TrainerGaze
@@ -67,80 +68,9 @@ object CobblemonTrainers {
      */
     const val DATAPACK_ROOT = "cobblemontrainers"
 
-    /**
-     * Prefix of the aspect linking an NPC entity to its trainer definition.
-     * Applied aspects are saved to NBT, so the link survives a restart.
-     */
-    const val TRAINER_ASPECT_PREFIX = "trainer_id:"
-
-    /**
-     * Prefix of the aspect linking an NPC entity back to the trainer spawner block that put it
-     * there, followed by [net.minecraft.core.BlockPos.asLong]. Saved to NBT like the one above,
-     * which is what lets a block recognise its own leftovers after a restart.
-     */
-    const val SPAWNER_ASPECT_PREFIX = "trainer_spawner:"
-
-    /**
-     * Prefix of the aspect naming the level tier the entity's party was built from, followed by
-     * [matheo1712.cobbletrainers.trainers.TrainerTeams.keyFor]. Saved to NBT with the party, so a
-     * restart does not rebuild a team that is already the right one.
-     */
-    const val TEAM_ASPECT_PREFIX = "trainer_team:"
-
-    /**
-     * Prefix of the aspect carrying one of the trinkets a trainer wears, followed by the place
-     * it hangs and the item ID (`trainer_trinket:wrist:mega_showdown:mega_bracelet`).
-     *
-     * These have no vanilla equipment slot to sit in, and an aspect buys what one would have
-     * had to be written by hand: it is synced to every client that can see the trainer, and
-     * saved to NBT like the two above. See
-     * [matheo1712.cobbletrainers.trainers.TrainerOutfit].
-     */
-    const val TRINKET_ASPECT_PREFIX = "trainer_trinket:"
-
-    /**
-     * Prefix of the aspect naming the texture a `texture` skin declared, followed by that
-     * resource location (`trainer_skin:my_pack:textures/trainers/red.png`).
-     *
-     * The image itself still travels as bytes in `NPC_PLAYER_TEXTURE`, so a pack installed on
-     * the server alone keeps dressing everyone. This is the name beside those bytes, and it is
-     * what lets a client prefer the same file out of its own resource packs - see
-     * [matheo1712.cobbletrainers.client.cache.TrainerSkinOverrides]. An aspect rather than a
-     * packet for the same reason as the three above: it is synced to every client that can see
-     * the trainer, and saved to NBT, at no cost on either side.
-     */
-    const val SKIN_ASPECT_PREFIX = "trainer_skin:"
-
-    /**
-     * Prefix of the aspect naming the player rig a `texture` skin declared (`trainer_rig:slim`
-     * or `trainer_rig:default`). Same idea as [SKIN_ASPECT_PREFIX], for the geometry: the client
-     * applies it over whatever `model-*` aspect arrived, so the rig always matches the
-     * declaration - see `client.PosableStateMixin`.
-     */
-    const val RIG_ASPECT_PREFIX = "trainer_rig:"
-
-    /**
-     * Prefix of the aspect naming the player who called a trainer from their battle phone,
-     * followed by their UUID. Saved to NBT like the two above, which is what lets
-     * [matheo1712.cobbletrainers.trainers.TrainerCalls] recognise a called trainer whose call
-     * a restart has forgotten.
-     */
-    const val CALL_ASPECT_PREFIX = "trainer_call:"
-
-    /**
-     * Prefix of the aspect naming the league an NPC is the host of, followed by the league ID.
-     * A host carries this *instead of* [TRAINER_ASPECT_PREFIX]: it is not a trainer, and this
-     * is what sends its right-click to [matheo1712.cobbletrainers.league.LeagueDialogue].
-     */
-    const val LEAGUE_HOST_ASPECT_PREFIX = "league_host:"
-
-    /**
-     * Prefix of the aspect naming the player a tournament spawned a trainer for, followed by
-     * their UUID. Same idea as [CALL_ASPECT_PREFIX]: it is what lets
-     * [matheo1712.cobbletrainers.league.LeagueRuns] recognise a trainer whose run a restart
-     * has forgotten.
-     */
-    const val LEAGUE_RUN_ASPECT_PREFIX = "league_run:"
+    /** Kept for the battle phone, which tags its preview NPC with it. */
+    @Deprecated("Use TrainerAspects.TRAINER", ReplaceWith("TrainerAspects.TRAINER.prefix", "matheo1712.cobbletrainers.trainers.TrainerAspects"))
+    val TRAINER_ASPECT_PREFIX: String get() = TrainerAspects.TRAINER.prefix
 
     @JvmField
     val LOGGER: Logger = LoggerFactory.getLogger(MOD_ID)

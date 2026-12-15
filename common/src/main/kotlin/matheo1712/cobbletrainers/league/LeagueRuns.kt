@@ -13,6 +13,7 @@ import matheo1712.cobbletrainers.advancement.LeagueCompletedTrigger
 import matheo1712.cobbletrainers.battle.TrainerBattleInteraction
 import matheo1712.cobbletrainers.battle.TrainerBattleIntro
 import matheo1712.cobbletrainers.platform.Platform
+import matheo1712.cobbletrainers.trainers.TrainerAspects
 import matheo1712.cobbletrainers.trainers.TrainerCalls
 import matheo1712.cobbletrainers.trainers.TrainerProgress
 import matheo1712.cobbletrainers.trainers.TrainerRegistry
@@ -179,7 +180,7 @@ object LeagueRuns {
             definition = definition,
             trainerId = trainerId,
             yRot = facing(spot, player.position()),
-            extraAspects = listOf(CobblemonTrainers.LEAGUE_RUN_ASPECT_PREFIX + player.uuid)
+            extraAspects = listOf(TrainerAspects.LEAGUE_RUN.of(player.uuid))
         ) ?: return fail(run, player, CobblemonTrainers.lang("chat.league.spawn_failed"))
 
         run.opponent = opponent
@@ -473,10 +474,7 @@ object LeagueRuns {
         pendingOrphans.clear()
     }
 
-    private fun ownerOf(npc: NPCEntity): UUID? =
-        npc.aspects.firstOrNull { it.startsWith(CobblemonTrainers.LEAGUE_RUN_ASPECT_PREFIX) }
-            ?.removePrefix(CobblemonTrainers.LEAGUE_RUN_ASPECT_PREFIX)
-            ?.let { runCatching { UUID.fromString(it) }.getOrNull() }
+    private fun ownerOf(npc: NPCEntity): UUID? = TrainerAspects.LEAGUE_RUN.read(npc.aspects)
 
     private fun trainerName(trainerId: ResourceLocation): Component =
         TrainerRegistry.get(trainerId)?.name?.takeIf { it.isNotBlank() }?.let { Component.translatable(it) }

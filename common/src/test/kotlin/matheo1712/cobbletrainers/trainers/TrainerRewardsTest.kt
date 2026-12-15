@@ -79,7 +79,7 @@ class TrainerRewardsTest {
     @Test fun `cosmetic aspects round trip each body slot and ignore unrelated aspects`() {
         val item = net.minecraft.resources.ResourceLocation.parse("minecraft:diamond")
         for (slot in TrainerTrinketSlot.entries) {
-            val decoded = assertNotNull(TrainerOutfit.readTrinketAspect(TrainerOutfit.trinketAspect(slot, item)))
+            val decoded = assertNotNull(TrainerOutfit.readTrinketAspect(TrainerAspects.TRINKET.of(slot to item)))
             assertEquals(slot, decoded.first)
             assertEquals(Items.DIAMOND, decoded.second.item)
         }

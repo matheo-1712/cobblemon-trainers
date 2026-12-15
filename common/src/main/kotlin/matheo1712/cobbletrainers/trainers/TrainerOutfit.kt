@@ -130,28 +130,20 @@ object TrainerOutfit {
             // Checked here rather than left to the client: an aspect naming an item nothing
             // provides would be dead weight in the entity's NBT for as long as it lives.
             if (!BuiltInRegistries.ITEM.containsKey(id)) continue
-            npc.appliedAspects.add(trinketAspect(slot, id))
+            npc.appliedAspects.add(TrainerAspects.TRINKET.of(slot to id))
         }
     }
 
-    /** The aspect a trainer carries for one trinket. */
-    fun trinketAspect(slot: TrainerTrinketSlot, item: ResourceLocation): String =
-        "${CobblemonTrainers.TRINKET_ASPECT_PREFIX}${slot.id}:$item"
-
     /**
-     * Reads one back, as a slot and the item it names, or null when the aspect is not one of
-     * ours or names an item nothing provides.
+     * Reads a [trinket aspect][TrainerAspects.TRINKET] back, as a slot and the item it names, or
+     * null when the aspect is not one or names an item nothing provides.
      *
      * This is the client's only way in: it has no trainer registry to ask, so what the entity
      * carries is all it knows.
      */
     fun readTrinketAspect(aspect: String): Pair<TrainerTrinketSlot, ItemStack>? {
-        if (!aspect.startsWith(CobblemonTrainers.TRINKET_ASPECT_PREFIX)) return null
-
-        val body = aspect.removePrefix(CobblemonTrainers.TRINKET_ASPECT_PREFIX)
-        val slot = TrainerTrinketSlot.of(body.substringBefore(':')) ?: return null
-        val stack = resolve(body.substringAfter(':', "")) ?: return null
-        return slot to stack
+        val (slot, item) = TrainerAspects.TRINKET.parse(aspect) ?: return null
+        return slot to (resolve(item.toString()) ?: return null)
     }
 
     /**

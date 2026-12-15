@@ -51,7 +51,7 @@ object TrainerSpawner {
         trainerId: ResourceLocation,
         yRot: Float = 0f,
         extraAspects: Collection<String> = emptyList(),
-        identityAspect: String = CobblemonTrainers.TRAINER_ASPECT_PREFIX + trainerId
+        identityAspect: String = TrainerAspects.TRAINER.of(trainerId)
     ): NPCEntity? {
         // 1. Resolve the NPC class shipped by the mod. No fallback to an arbitrary class:
         //    failing loudly beats spawning an NPC that behaves unpredictably.
@@ -91,10 +91,10 @@ object TrainerSpawner {
         // nothing has to be installed client-side; this only lets a client that *does* hold the
         // same file in a resource pack draw that one instead.
         definition.skin.textureId()?.let {
-            npc.appliedAspects.add(CobblemonTrainers.SKIN_ASPECT_PREFIX + it)
+            npc.appliedAspects.add(TrainerAspects.SKIN.of(it))
             // Same for the rig: the declared one wins on the client, and is right from the first frame.
             definition.skin.rig()?.let { rig ->
-                npc.appliedAspects.add(CobblemonTrainers.RIG_ASPECT_PREFIX + rig)
+                npc.appliedAspects.add(TrainerAspects.RIG.of(rig))
                 npc.appliedAspects -= "model-default"
                 npc.appliedAspects += "model-$rig"
             }
@@ -155,7 +155,7 @@ object TrainerSpawner {
      */
     fun ensureTeam(npc: NPCEntity, definition: TrainerDefinition, trainerId: ResourceLocation, level: Int) {
         if (definition.teams.isEmpty()) return
-        val key = CobblemonTrainers.TEAM_ASPECT_PREFIX + TrainerTeams.keyFor(definition, level)
+        val key = TrainerAspects.TEAM.of(TrainerTeams.keyFor(definition, level))
         if (key in npc.appliedAspects) return
 
         LOGGER.debug("Trainer {} switches to team tier {} for level {}", trainerId, key, level)
@@ -168,8 +168,7 @@ object TrainerSpawner {
      * The caller refreshes the aspects.
      */
     private fun applyTeam(npc: NPCEntity, definition: TrainerDefinition, trainerId: ResourceLocation, level: Int) {
-        npc.appliedAspects.removeIf { it.startsWith(CobblemonTrainers.TEAM_ASPECT_PREFIX) }
-        npc.appliedAspects.add(CobblemonTrainers.TEAM_ASPECT_PREFIX + TrainerTeams.keyFor(definition, level))
+        TrainerAspects.TEAM.set(npc.appliedAspects, TrainerTeams.keyFor(definition, level))
 
         // The party is replaced even when this tier has nobody to give: keeping the previous tier's
         // Pokémon under the new tier's name would fight with a team no screen describes.

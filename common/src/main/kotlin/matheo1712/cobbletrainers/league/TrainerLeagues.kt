@@ -124,10 +124,4 @@ object TrainerLeagues {
         if (input.namespace != ResourceLocation.DEFAULT_NAMESPACE) return null
         return leagues.keys.firstOrNull { it.path == input.path }
     }
-
-    /** The league a host stands for, read from the aspect it was spawned with. */
-    fun idFromAspects(aspects: Collection<String>): ResourceLocation? {
-        val aspect = aspects.find { it.startsWith(CobblemonTrainers.LEAGUE_HOST_ASPECT_PREFIX) } ?: return null
-        return ResourceLocation.tryParse(aspect.removePrefix(CobblemonTrainers.LEAGUE_HOST_ASPECT_PREFIX))
-    }
 }

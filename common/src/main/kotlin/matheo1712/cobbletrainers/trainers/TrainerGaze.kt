@@ -59,7 +59,7 @@ object TrainerGaze {
         if (entity !is NPCEntity) return
         // A league's host is not a trainer, but it waits to be spoken to like one.
         if (TrainerRegistry.idFromAspects(entity.aspects) == null &&
-            TrainerLeagues.idFromAspects(entity.aspects) == null
+            TrainerAspects.LEAGUE_HOST.read(entity.aspects) == null
         ) return
 
         // The accessor is only on Mob once the mixin has been applied, so the compiler cannot

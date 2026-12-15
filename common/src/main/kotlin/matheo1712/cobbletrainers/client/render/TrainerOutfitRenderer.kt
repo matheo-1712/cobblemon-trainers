@@ -4,7 +4,7 @@ import com.cobblemon.mod.common.client.render.models.blockbench.PosableModel
 import com.cobblemon.mod.common.entity.npc.NPCEntity
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.math.Axis
-import matheo1712.cobbletrainers.CobblemonTrainers
+import matheo1712.cobbletrainers.trainers.TrainerAspects
 import matheo1712.cobbletrainers.trainers.TrainerOutfit
 import matheo1712.cobbletrainers.trainers.TrainerTrinketSlot
 import net.minecraft.client.Minecraft
@@ -96,7 +96,7 @@ object TrainerOutfitRenderer {
         var ours = false
         var trinkets: MutableList<Pair<TrainerTrinketSlot, ItemStack>>? = null
         for (aspect in npc.aspects) {
-            if (aspect.startsWith(CobblemonTrainers.TRAINER_ASPECT_PREFIX)) {
+            if (TrainerAspects.TRAINER.matches(aspect)) {
                 ours = true
                 continue
             }

@@ -1,7 +1,7 @@
 package matheo1712.cobbletrainers.mixin.client;
 
 import com.cobblemon.mod.common.client.render.models.blockbench.PosableState;
-import matheo1712.cobbletrainers.CobblemonTrainers;
+import matheo1712.cobbletrainers.trainers.TrainerAspects;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
@@ -25,13 +25,7 @@ public abstract class PosableStateMixin {
         if (aspects == null) {
             return null;
         }
-        String rig = null;
-        for (String aspect : aspects) {
-            if (aspect.startsWith(CobblemonTrainers.RIG_ASPECT_PREFIX)) {
-                rig = aspect.substring(CobblemonTrainers.RIG_ASPECT_PREFIX.length());
-                break;
-            }
-        }
+        String rig = TrainerAspects.RIG.read(aspects);
         if (rig == null || !(rig.equals("slim") || rig.equals("default"))) {
             return aspects;
         }

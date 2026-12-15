@@ -2,6 +2,7 @@ package matheo1712.cobbletrainers.block
 
 import com.cobblemon.mod.common.entity.npc.NPCEntity
 import matheo1712.cobbletrainers.CobblemonTrainers
+import matheo1712.cobbletrainers.trainers.TrainerAspects
 import matheo1712.cobbletrainers.trainers.TrainerRegistry
 import matheo1712.cobbletrainers.trainers.TrainerSpawner
 import net.minecraft.core.BlockPos
@@ -250,14 +251,14 @@ class TrainerSpawnerBlockEntity(pos: BlockPos, state: BlockState) :
         val aspect = spawnerAspect()
         val reach = leashRadius.toDouble() * 2 + 2
         val home = spawnPosition()
-        val trainerAspect = CobblemonTrainers.TRAINER_ASPECT_PREFIX + trainerId
+        val trainerAspect = trainerId?.let(TrainerAspects.TRAINER::of)
         level.getEntitiesOfClass(NPCEntity::class.java, AABB.ofSize(spawnPosition(), reach, reach, reach)) {
             it.uuid != keep && (
                 aspect in it.aspects ||
                     // A structure saved with entities may place an old NPC beside a copy
                     // of the block. Its aspect still names the source block's position.
-                    (level.gameTime <= structureCopyCleanupUntil && trainerAspect in it.aspects &&
-                        it.aspects.any { marker -> marker.startsWith(CobblemonTrainers.SPAWNER_ASPECT_PREFIX) } &&
+                    (level.gameTime <= structureCopyCleanupUntil && trainerAspect != null && trainerAspect in it.aspects &&
+                        TrainerAspects.SPAWNER.isIn(it.aspects) &&
                         it.position().distanceToSqr(home) < STRUCTURE_COPY_DISTANCE_SQR)
                 )
         }.forEach { it.discard() }
@@ -268,7 +269,7 @@ class TrainerSpawnerBlockEntity(pos: BlockPos, state: BlockState) :
         Vec3(worldPosition.x + 0.5, worldPosition.y.toDouble(), worldPosition.z + 0.5)
 
     private fun spawnerAspect(): String =
-        CobblemonTrainers.SPAWNER_ASPECT_PREFIX + worldPosition.asLong()
+        TrainerAspects.SPAWNER.of(worldPosition.asLong())
 
     override fun loadAdditional(tag: CompoundTag, registries: HolderLookup.Provider) {
         super.loadAdditional(tag, registries)

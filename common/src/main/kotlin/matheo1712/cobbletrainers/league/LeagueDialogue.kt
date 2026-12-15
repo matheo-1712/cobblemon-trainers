@@ -17,6 +17,7 @@ import com.cobblemon.mod.common.api.dialogue.input.DialogueOptionSetInput
 import com.cobblemon.mod.common.entity.npc.NPCEntity
 import com.cobblemon.mod.common.util.isInBattle
 import matheo1712.cobbletrainers.CobblemonTrainers
+import matheo1712.cobbletrainers.trainers.TrainerAspects
 import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerPlayer
@@ -35,7 +36,7 @@ object LeagueDialogue {
 
     /** Opens the box a right-click on a host leads to. */
     fun greet(host: NPCEntity, player: ServerPlayer) {
-        val league = TrainerLeagues.idFromAspects(host.aspects)?.let { TrainerLeagues.get(it) }
+        val league = TrainerAspects.LEAGUE_HOST.read(host.aspects)?.let { TrainerLeagues.get(it) }
         // A host whose league a pack no longer provides has nothing to offer, and says so
         // rather than standing there mute.
         if (league == null) {

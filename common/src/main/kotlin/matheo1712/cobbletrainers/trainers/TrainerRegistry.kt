@@ -165,10 +165,7 @@ object TrainerRegistry {
      * The ID is returned whether or not a definition still carries it: a trainer dropped from
      * the datapacks keeps its identity, which is what [TrainerProgress] is keyed on.
      */
-    fun idFromAspects(aspects: Collection<String>): ResourceLocation? {
-        val aspect = aspects.find { it.startsWith(CobblemonTrainers.TRAINER_ASPECT_PREFIX) } ?: return null
-        return ResourceLocation.tryParse(aspect.removePrefix(CobblemonTrainers.TRAINER_ASPECT_PREFIX))
-    }
+    fun idFromAspects(aspects: Collection<String>): ResourceLocation? = TrainerAspects.TRAINER.read(aspects)
 
     /** Finds the trainer tagged on an NPC entity, or null if it is not one of ours. */
     fun findByAspects(aspects: Collection<String>): TrainerDefinition? =

@@ -736,12 +736,19 @@ Reste propre à ces JSON : `resourceIdentifier`.
 ### Liaison NPC → dresseur
 
 L'ID du dresseur est stocké dans les **aspects** du NPC sous la forme
-`trainer_id:<namespace>:<nom>` (`CobblemonTrainers.TRAINER_ASPECT_PREFIX`). Les aspects
+`trainer_id:<namespace>:<nom>` (`TrainerAspects.TRAINER`). Les aspects
 appliqués sont sérialisés en NBT, donc le lien survit à un redémarrage.
 
 Un dresseur posé par un bloc en porte un second, `trainer_spawner:<BlockPos.asLong()>`
-(`SPAWNER_ASPECT_PREFIX`), pour la même raison : c'est ce qui permet à un bloc de reconnaître
+(`TrainerAspects.SPAWNER`), pour la même raison : c'est ce qui permet à un bloc de reconnaître
 ses propres restes. `TrainerSpawner.spawn` prend un `extraAspects` pour ça.
+
+**Tous les aspects du mod sont déclarés dans `trainers.TrainerAspects`**, un `TrainerAspect` par
+préfixe, qui sait l'écrire (`of`), le reconnaître (`matches`, `isIn`), le relire (`read`,
+`parse`) et le remplacer (`set`). Ne plus écrire de `startsWith(préfixe)` à la main : c'est ce
+qui garantit que l'endroit qui pose un aspect et celui qui le relit parlent du même format.
+`CobblemonTrainers.TRAINER_ASPECT_PREFIX` ne reste qu'en alias déprécié, parce que le Battle
+Phone le lit encore.
 
 ### Le bloc de dresseur
 
@@ -864,7 +871,7 @@ Points à ne pas redécouvrir :
   glace dans un lac passent tous `isFaceSturdy` et mettraient le dresseur dans l'eau.
 - **Rien n'est sauvegardé, et c'est l'aspect qui rattrape.** Un appel vit en mémoire, l'entité
   vit sur disque : un redémarrage les met en désaccord. L'aspect `trainer_call:<uuid>`
-  (`CALL_ASPECT_PREFIX`) est ce qui permet à `discardOrphan` de reconnaître un dresseur appelé
+  (`TrainerAspects.CALL`) est ce qui permet à `discardOrphan` de reconnaître un dresseur appelé
   dont plus aucun appel ne se souvient.
 - **Le garde `spawning` n'est pas de la superstition.** `ENTITY_LOAD` part depuis
   `addFreshEntity`, donc pendant `TrainerCalls.spawnFor`, avant que l'appel soit enregistré :
@@ -997,7 +1004,7 @@ Points à ne pas redécouvrir :
   apparaître le dresseur. À l'apparition, faute de joueur, c'est `battle.level.value`. Un format
   `_50` choisit donc aussi sur `value`.
 - **L'équipe n'est reconstruite que si la tranche change.** L'aspect `trainer_team:<maxLevel>`
-  (`TEAM_ASPECT_PREFIX`) dit de quelle tranche vient `npc.party`, et voyage en NBT avec elle : un
+  (`TrainerAspects.TEAM`) dit de quelle tranche vient `npc.party`, et voyage en NBT avec elle : un
   redémarrage ne reconstruit rien. La clé est le plafond, pas l'index, pour qu'un `/reload` qui
   insère une tranche devant ne fasse pas tout reconstruire.
 - **Un dresseur en combat garde son équipe, mais `battleIds` ne suffit pas à le dire.** Cobblemon

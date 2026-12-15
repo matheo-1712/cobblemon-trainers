@@ -254,7 +254,7 @@ object TrainerCalls {
     ): NPCEntity? {
         // Facing the caller, so the first thing a player sees is a trainer looking at them.
         val yRot = facing(spot, player.position())
-        val marker = CobblemonTrainers.CALL_ASPECT_PREFIX + player.uuid
+        val marker = TrainerAspects.CALL.of(player.uuid)
 
         return TrainerSpawner.spawn(
             server = player.server,
@@ -488,10 +488,7 @@ object TrainerCalls {
     }
 
     /** The player a trainer was called by, read from the aspect applied at spawn time. */
-    private fun callerOf(npc: NPCEntity): UUID? =
-        npc.aspects.firstOrNull { it.startsWith(CobblemonTrainers.CALL_ASPECT_PREFIX) }
-            ?.removePrefix(CobblemonTrainers.CALL_ASPECT_PREFIX)
-            ?.let { runCatching { UUID.fromString(it) }.getOrNull() }
+    private fun callerOf(npc: NPCEntity): UUID? = TrainerAspects.CALL.read(npc.aspects)
 
     /** Seconds left before that trainer answers this player again, or null when they already do. */
     private fun remainingSulk(playerId: UUID, trainerId: ResourceLocation, level: ServerLevel): Int? {
