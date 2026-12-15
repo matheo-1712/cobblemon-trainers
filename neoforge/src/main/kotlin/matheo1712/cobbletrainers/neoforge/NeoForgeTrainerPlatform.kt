@@ -2,6 +2,7 @@ package matheo1712.cobbletrainers.neoforge
 
 import com.mojang.brigadier.CommandDispatcher
 import matheo1712.cobbletrainers.CobblemonTrainers
+import matheo1712.cobbletrainers.platform.Platform
 import matheo1712.cobbletrainers.platform.TrainerPlatform
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.core.Registry
@@ -20,6 +21,7 @@ import net.minecraft.world.damagesource.DamageSource
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.item.CreativeModeTab
+import net.neoforged.bus.api.EventPriority
 import net.neoforged.bus.api.IEventBus
 import net.neoforged.fml.ModList
 import net.neoforged.fml.loading.FMLPaths
@@ -35,16 +37,20 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent
 import net.neoforged.neoforge.event.tick.ServerTickEvent
 import net.neoforged.neoforge.network.PacketDistributor
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent
-import net.neoforged.neoforge.network.handling.IPayloadContext
 import net.neoforged.neoforge.network.registration.PayloadRegistrar
 import net.neoforged.neoforge.registries.RegisterEvent
 import java.nio.file.Path
+import java.util.function.Consumer
+
+/** The NeoForge platform, for the code of this module that needs more than the common interface. */
+internal val neoForgePlatform: NeoForgeTrainerPlatform
+    get() = Platform.current as NeoForgeTrainerPlatform
 
 class NeoForgeTrainerPlatform : TrainerPlatform {
     private val registrations = mutableListOf<(RegisterEvent) -> Unit>()
     private val payloads = mutableListOf<(PayloadRegistrar) -> Unit>()
     private val serverReceivers = mutableMapOf<ResourceLocation, (CustomPacketPayload, ServerPlayer) -> Unit>()
-    internal val clientReceivers = mutableMapOf<ResourceLocation, (CustomPacketPayload, IPayloadContext) -> Unit>()
+    internal val clientReceivers = mutableMapOf<ResourceLocation, (CustomPacketPayload) -> Unit>()
     internal val clientReloads = mutableListOf<ResourceManagerReloadListener>()
 
     fun attach(bus: IEventBus) {
@@ -92,10 +98,10 @@ class NeoForgeTrainerPlatform : TrainerPlatform {
         }
     }
     override fun onLivingDeath(handler: (LivingEntity, DamageSource) -> Unit) {
-        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, false,
-            java.util.function.Consumer<LivingDeathEvent> { event ->
-                if (!event.entity.level().isClientSide) handler(event.entity, event.source)
-            })
+        // Lowest priority, and never once cancelled: only a death that really happens is reported.
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, Consumer<LivingDeathEvent> { event ->
+            if (!event.entity.level().isClientSide) handler(event.entity, event.source)
+        })
     }
     override fun onPlayerAttack(handler: (ServerPlayer, Entity) -> Unit) {
         NeoForge.EVENT_BUS.addListener { event: AttackEntityEvent ->
@@ -113,8 +119,8 @@ class NeoForgeTrainerPlatform : TrainerPlatform {
     }
     override fun creativeTabBuilder(): CreativeModeTab.Builder = CreativeModeTab.builder()
     override fun <T : CustomPacketPayload> registerS2C(type: CustomPacketPayload.Type<T>, codec: StreamCodec<in RegistryFriendlyByteBuf, T>) {
-        payloads.add { registrar -> registrar.playToClient(type, codec) { payload, context ->
-            checkNotNull(clientReceivers[type.id()]) { "Missing client receiver for ${type.id()}" }(payload, context)
+        payloads.add { registrar -> registrar.playToClient(type, codec) { payload, _ ->
+            checkNotNull(clientReceivers[type.id()]) { "Missing client receiver for ${type.id()}" }(payload)
         } }
     }
     override fun <T : CustomPacketPayload> registerC2S(type: CustomPacketPayload.Type<T>, codec: StreamCodec<in RegistryFriendlyByteBuf, T>) {
