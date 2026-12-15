@@ -199,6 +199,8 @@ messages, musique et récompenses de combat.
   dresseur ».
 - **`TrainerCalls`** - l'appel depuis le Battle Phone : les vérifications, la place où poser le
   dresseur, et sa fin de vie. Même section.
+- **`TrainerSummons` / `OrphanSweeper`** - ce que l'appel et la ligue partagent pour poser un
+  dresseur près d'un joueur, et le ramassage de ceux qu'un redémarrage a laissés. Même section.
 - **`TrainerGaze`** - donne à chaque dresseur chargé un `LookAtPlayerGoal`, pour qu'il tourne la
   tête vers un joueur qui s'approche. Voir « Le regard des dresseurs ».
 - **`TrainerEntityRules`** - pose le bloc `entity` d'un dresseur (`invulnerable`, `pushable`) sur
@@ -871,14 +873,18 @@ Points à ne pas redécouvrir :
   glace dans un lac passent tous `isFaceSturdy` et mettraient le dresseur dans l'eau.
 - **Rien n'est sauvegardé, et c'est l'aspect qui rattrape.** Un appel vit en mémoire, l'entité
   vit sur disque : un redémarrage les met en désaccord. L'aspect `trainer_call:<uuid>`
-  (`TrainerAspects.CALL`) est ce qui permet à `discardOrphan` de reconnaître un dresseur appelé
+  (`TrainerAspects.CALL`) est ce qui permet à l'`OrphanSweeper` de reconnaître un dresseur appelé
   dont plus aucun appel ne se souvient.
-- **Le garde `spawning` n'est pas de la superstition.** `ENTITY_LOAD` part depuis
-  `addFreshEntity`, donc pendant `TrainerCalls.spawnFor`, avant que l'appel soit enregistré :
-  sans lui, `discardOrphan` supprimerait le dresseur qu'on est en train de poser.
+- **L'orphelin est jugé un tick après son chargement, pas dans l'événement.** `ENTITY_LOAD` part
+  depuis `addFreshEntity`, donc pendant `TrainerSummons.spawnFor`, avant que l'appel soit
+  enregistré : jugé sur place, le dresseur qu'on est en train de poser serait supprimé.
+- **Appel et ligue partagent `TrainerSummons`** - le sol où se tenir, l'orientation, l'apparition
+  marquée pour un joueur - et un `OrphanSweeper` chacun, paramétré par son aspect. Chacun garde
+  sa façon de chercher : l'appel vise un anneau loin du joueur, la ligue tout près et à l'opposé
+  de l'hôte, sur le même étage (`maxRise`). Une règle de sol se change donc à un seul endroit.
 - **`isRemoved` couvre le déchargement de chunk autant que le retrait.** Le tick lâche
   l'enregistrement dans les deux cas ; ce qui reste dans le chunk est ramassé par
-  `discardOrphan` au rechargement. C'est voulu : le joueur était loin de toute façon.
+  l'`OrphanSweeper` au rechargement. C'est voulu : le joueur était loin de toute façon.
 - **Un dresseur en combat n'est jamais retiré**, quoi que fasse l'appelant. Retirer un acteur en
   plein combat est exactement ce que `TrainerBattleEventHandler` doit rattraper ensuite, et il
   n'y a aucune raison de le provoquer.
