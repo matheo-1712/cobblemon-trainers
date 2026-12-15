@@ -1,6 +1,5 @@
 package matheo1712.cobbletrainers.trainers
 
-import matheo1712.cobbletrainers.CobblemonTrainers
 import net.minecraft.resources.ResourceLocation
 
 /**
@@ -73,7 +72,7 @@ object TrainerTeams {
     /** Logs [problems] at load, where the pack author reads them. */
     fun validate(id: ResourceLocation, definition: TrainerDefinition) {
         for (problem in problems(definition)) {
-            CobblemonTrainers.LOGGER.warn("Trainer {}: {}", id, problem)
+            warnTrainer(id, "{}", problem)
         }
     }
 }

@@ -1,7 +1,6 @@
 package matheo1712.cobbletrainers.trainers
 
 import com.cobblemon.mod.common.entity.npc.NPCEntity
-import matheo1712.cobbletrainers.CobblemonTrainers
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.world.entity.EquipmentSlot
@@ -73,8 +72,6 @@ enum class TrainerTrinketSlot(val id: String) {
  * in creative leaves no gear behind. Cosmetic means cosmetic.
  */
 object TrainerOutfit {
-
-    private val LOGGER = CobblemonTrainers.LOGGER
 
     /**
      * The slots, paired with the field of [TrainerCosmetics] that fills each. Iterating this is
@@ -163,10 +160,10 @@ object TrainerOutfit {
 
     private fun complain(id: ResourceLocation, slot: String, declared: String?) {
         if (declared == null || resolve(declared) != null) return
-        LOGGER.warn(
-            "Trainer {}: cosmetics slot '{}' names '{}', which no item provides. The trainer " +
+        warnTrainer(
+            id, "cosmetics slot '{}' names '{}', which no item provides. The trainer " +
                 "wears nothing there. Is the mod that provides it installed?",
-            id, slot, declared
+            slot, declared
         )
     }
 

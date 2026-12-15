@@ -210,7 +210,12 @@ messages, musique et récompenses de combat.
   valeur par défaut, donc un JSON partiel reste valide - et c'est ce qui fait que Gson passe
   par le constructeur sans argument que Kotlin génère, sans quoi les blocs absents arriveraient
   nuls. Attention à ne pas confondre `battle.level` (niveau des Pokémon) et `battle.difficulty`
-  (difficulté de l'IA, 0-5, passée à `StrongBattleAI`).
+  (difficulté de l'IA, 0-5, passée à `StrongBattleAI`). **Un bloc, un fichier** :
+  `TrainerBattleSettings`, `TrainerLevel`, `TrainerProgressRules`, `TrainerRequirements`,
+  `TrainerLocation`, `TrainerCosmetics`, `TrainerEntitySettings`, chacun avec son `validate`.
+- **`TrainerWarnings`** - `warnTrainer` et `warnUnknownWord`, la seule voie des avertissements
+  de chargement d'un dresseur : chaque ligne commence par `Trainer <id>:`, et un mot inconnu se
+  signale partout dans la même phrase.
 - **`TrainerCategory`** - le `category.json` d'un dossier : nom affiché et ordre, les deux
   facultatifs.
 - **`TrainerLock`** - évalue le `requires` d'un dresseur pour un joueur et rend la liste de ce
