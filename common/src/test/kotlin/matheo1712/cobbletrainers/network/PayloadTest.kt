@@ -11,7 +11,7 @@ import java.util.UUID
 import kotlin.test.*
 
 class PayloadTest {
-    private fun <T : Any> roundTrip(codec: StreamCodec<RegistryFriendlyByteBuf, T>, payload: T): T {
+    private fun <T : Any> roundTrip(codec: StreamCodec<in RegistryFriendlyByteBuf, T>, payload: T): T {
         val buf = RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY)
         try {
             codec.encode(buf, payload)
@@ -51,5 +51,20 @@ class PayloadTest {
             assertEquals(payload, decoded)
             assertEquals(payload.hashCode(), decoded.hashCode())
         }
+    }
+
+    @Test fun `spawner packets keep every field`() {
+        val pos = net.minecraft.core.BlockPos(-12, 64, 300)
+        val open = OpenTrainerSpawnerPayload(pos, "pack:erika", 6, 30, listOf("pack:a", "pack:b"))
+        assertEquals(open, roundTrip(OpenTrainerSpawnerPayload.CODEC, open))
+        val configure = ConfigureTrainerSpawnerPayload(pos, "", 4, 0)
+        assertEquals(configure, roundTrip(ConfigureTrainerSpawnerPayload.CODEC, configure))
+        assertEquals(RespawnTrainerSpawnerPayload(pos), roundTrip(RespawnTrainerSpawnerPayload.CODEC, RespawnTrainerSpawnerPayload(pos)))
+    }
+
+    @Test fun `skip and skin request packets survive the wire`() {
+        assertSame(SkipBattleIntroPayload, roundTrip(SkipBattleIntroPayload.CODEC, SkipBattleIntroPayload))
+        val request = RequestTrainerSkinPayload("pack:erika")
+        assertEquals(request, roundTrip(RequestTrainerSkinPayload.CODEC, request))
     }
 }

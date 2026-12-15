@@ -1,9 +1,8 @@
 package matheo1712.cobbletrainers.client.gui
 
-import matheo1712.cobbletrainers.client.platform.ClientPlatform
-
 import matheo1712.cobbletrainers.CobblemonTrainers
 import matheo1712.cobbletrainers.block.TrainerSpawnerBlockEntity
+import matheo1712.cobbletrainers.client.platform.ClientPlatform
 import matheo1712.cobbletrainers.network.ConfigureTrainerSpawnerPayload
 import matheo1712.cobbletrainers.network.OpenTrainerSpawnerPayload
 import matheo1712.cobbletrainers.network.RespawnTrainerSpawnerPayload

@@ -1,8 +1,7 @@
 package matheo1712.cobbletrainers.block
 
-import matheo1712.cobbletrainers.platform.Platform
-
 import matheo1712.cobbletrainers.CobblemonTrainers
+import matheo1712.cobbletrainers.platform.Platform
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.world.item.CreativeModeTab

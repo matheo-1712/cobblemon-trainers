@@ -1,7 +1,5 @@
 package matheo1712.cobbletrainers
 
-import matheo1712.cobbletrainers.platform.Platform
-
 import matheo1712.cobbletrainers.advancement.LeagueCompletedTrigger
 import matheo1712.cobbletrainers.advancement.TrainerDefeatedTrigger
 import matheo1712.cobbletrainers.battle.TrainerBattleEventHandler
@@ -17,6 +15,7 @@ import matheo1712.cobbletrainers.network.BattleMusicNetworking
 import matheo1712.cobbletrainers.network.TrainerSightingsNetworking
 import matheo1712.cobbletrainers.network.TrainerSkinNetworking
 import matheo1712.cobbletrainers.network.TrainerSpawnerNetworking
+import matheo1712.cobbletrainers.platform.Platform
 import matheo1712.cobbletrainers.trainers.TrainerAspects
 import matheo1712.cobbletrainers.trainers.TrainerCalls
 import matheo1712.cobbletrainers.trainers.TrainerEntityRules

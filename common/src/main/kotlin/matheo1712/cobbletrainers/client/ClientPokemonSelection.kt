@@ -1,8 +1,7 @@
 package matheo1712.cobbletrainers.client
 
-import matheo1712.cobbletrainers.client.platform.ClientPlatform
-
 import com.cobblemon.mod.common.client.CobblemonClient
+import matheo1712.cobbletrainers.client.platform.ClientPlatform
 import matheo1712.cobbletrainers.network.SelectedPokemonPayload
 import java.util.UUID
 

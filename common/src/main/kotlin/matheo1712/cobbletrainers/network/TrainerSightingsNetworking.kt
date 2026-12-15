@@ -1,13 +1,13 @@
 package matheo1712.cobbletrainers.network
 
 import com.cobblemon.mod.common.entity.npc.NPCEntity
+import io.netty.buffer.ByteBuf
 import matheo1712.cobbletrainers.CobblemonTrainers
 import matheo1712.cobbletrainers.platform.Platform
 import net.minecraft.network.codec.ByteBufCodecs
 import net.minecraft.network.codec.StreamCodec
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
 import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket
-import io.netty.buffer.ByteBuf
 
 /**
  * Takes away the trainers a client still draws but the server no longer has.

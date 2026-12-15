@@ -1,10 +1,9 @@
 package matheo1712.cobbletrainers.advancement
 
-import matheo1712.cobbletrainers.platform.Platform
-
 import com.mojang.serialization.Codec
 import com.mojang.serialization.codecs.RecordCodecBuilder
 import matheo1712.cobbletrainers.CobblemonTrainers
+import matheo1712.cobbletrainers.platform.Platform
 import matheo1712.cobbletrainers.trainers.TrainerRegistry
 import matheo1712.cobbletrainers.trainers.TrainerProgress
 import net.minecraft.advancements.critereon.ContextAwarePredicate

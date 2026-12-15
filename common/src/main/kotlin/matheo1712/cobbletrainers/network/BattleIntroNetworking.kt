@@ -1,15 +1,15 @@
 package matheo1712.cobbletrainers.network
 
-import matheo1712.cobbletrainers.platform.Platform
-
 import com.cobblemon.mod.common.entity.npc.NPCEntity
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
+import io.netty.buffer.ByteBuf
 import matheo1712.cobbletrainers.CobblemonTrainers
 import matheo1712.cobbletrainers.battle.TrainerBattleIntro
 import matheo1712.cobbletrainers.battle.TrainerLevelScaling
 import matheo1712.cobbletrainers.intro.TrainerIntro
 import matheo1712.cobbletrainers.parser.ShowdownTeamParser
+import matheo1712.cobbletrainers.platform.Platform
 import matheo1712.cobbletrainers.trainers.TrainerDefinition
 import matheo1712.cobbletrainers.trainers.TrainerRegistry
 import matheo1712.cobbletrainers.trainers.TrainerTeamPreview
@@ -176,15 +176,12 @@ data class BattleIntroPayload(
  * Nothing travels with it: the server already knows which battle this player is waiting on,
  * and a client naming one would be a client choosing its own opponent.
  */
-class SkipBattleIntroPayload : CustomPacketPayload {
+data object SkipBattleIntroPayload : CustomPacketPayload {
+
+    val TYPE: CustomPacketPayload.Type<SkipBattleIntroPayload> =
+        CustomPacketPayload.Type(CobblemonTrainers.id("skip_battle_intro"))
+
+    val CODEC: StreamCodec<ByteBuf, SkipBattleIntroPayload> = StreamCodec.unit(this)
 
     override fun type(): CustomPacketPayload.Type<SkipBattleIntroPayload> = TYPE
-
-    companion object {
-        val TYPE: CustomPacketPayload.Type<SkipBattleIntroPayload> =
-            CustomPacketPayload.Type(CobblemonTrainers.id("skip_battle_intro"))
-
-        val CODEC: StreamCodec<RegistryFriendlyByteBuf, SkipBattleIntroPayload> =
-            CustomPacketPayload.codec({ _, _ -> }, { SkipBattleIntroPayload() })
-    }
 }

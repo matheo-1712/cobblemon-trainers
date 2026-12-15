@@ -1,14 +1,14 @@
 package matheo1712.cobbletrainers.network
 
-import matheo1712.cobbletrainers.platform.Platform
-
+import io.netty.buffer.ByteBuf
 import matheo1712.cobbletrainers.CobblemonTrainers
 import matheo1712.cobbletrainers.block.TrainerSpawnerBlockEntity
+import matheo1712.cobbletrainers.platform.Platform
 import matheo1712.cobbletrainers.trainers.TrainerRegistry
 import net.minecraft.ChatFormatting
 import net.minecraft.core.BlockPos
-import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.chat.Component
+import net.minecraft.network.codec.ByteBufCodecs
 import net.minecraft.network.codec.StreamCodec
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
 import net.minecraft.resources.ResourceLocation
@@ -135,25 +135,14 @@ data class OpenTrainerSpawnerPayload(
         val TYPE: CustomPacketPayload.Type<OpenTrainerSpawnerPayload> =
             CustomPacketPayload.Type(CobblemonTrainers.id("open_trainer_spawner"))
 
-        val CODEC: StreamCodec<RegistryFriendlyByteBuf, OpenTrainerSpawnerPayload> =
-            CustomPacketPayload.codec(
-                { payload, buf ->
-                    buf.writeBlockPos(payload.pos)
-                    buf.writeUtf(payload.trainerId)
-                    buf.writeVarInt(payload.leashRadius)
-                    buf.writeVarInt(payload.respawnDelaySeconds)
-                    buf.writeVarInt(payload.trainers.size)
-                    payload.trainers.forEach { buf.writeUtf(it) }
-                },
-                { buf ->
-                    val pos = buf.readBlockPos()
-                    val trainerId = buf.readUtf()
-                    val leashRadius = buf.readVarInt()
-                    val respawnDelaySeconds = buf.readVarInt()
-                    val trainers = List(buf.readVarInt()) { buf.readUtf() }
-                    OpenTrainerSpawnerPayload(pos, trainerId, leashRadius, respawnDelaySeconds, trainers)
-                }
-            )
+        val CODEC: StreamCodec<ByteBuf, OpenTrainerSpawnerPayload> = StreamCodec.composite(
+            BlockPos.STREAM_CODEC, OpenTrainerSpawnerPayload::pos,
+            ByteBufCodecs.STRING_UTF8, OpenTrainerSpawnerPayload::trainerId,
+            ByteBufCodecs.VAR_INT, OpenTrainerSpawnerPayload::leashRadius,
+            ByteBufCodecs.VAR_INT, OpenTrainerSpawnerPayload::respawnDelaySeconds,
+            STRINGS, OpenTrainerSpawnerPayload::trainers,
+            ::OpenTrainerSpawnerPayload
+        )
     }
 }
 
@@ -171,23 +160,13 @@ data class ConfigureTrainerSpawnerPayload(
         val TYPE: CustomPacketPayload.Type<ConfigureTrainerSpawnerPayload> =
             CustomPacketPayload.Type(CobblemonTrainers.id("configure_trainer_spawner"))
 
-        val CODEC: StreamCodec<RegistryFriendlyByteBuf, ConfigureTrainerSpawnerPayload> =
-            CustomPacketPayload.codec(
-                { payload, buf ->
-                    buf.writeBlockPos(payload.pos)
-                    buf.writeUtf(payload.trainerId)
-                    buf.writeVarInt(payload.leashRadius)
-                    buf.writeVarInt(payload.respawnDelaySeconds)
-                },
-                { buf ->
-                    ConfigureTrainerSpawnerPayload(
-                        pos = buf.readBlockPos(),
-                        trainerId = buf.readUtf(),
-                        leashRadius = buf.readVarInt(),
-                        respawnDelaySeconds = buf.readVarInt()
-                    )
-                }
-            )
+        val CODEC: StreamCodec<ByteBuf, ConfigureTrainerSpawnerPayload> = StreamCodec.composite(
+            BlockPos.STREAM_CODEC, ConfigureTrainerSpawnerPayload::pos,
+            ByteBufCodecs.STRING_UTF8, ConfigureTrainerSpawnerPayload::trainerId,
+            ByteBufCodecs.VAR_INT, ConfigureTrainerSpawnerPayload::leashRadius,
+            ByteBufCodecs.VAR_INT, ConfigureTrainerSpawnerPayload::respawnDelaySeconds,
+            ::ConfigureTrainerSpawnerPayload
+        )
     }
 }
 
@@ -198,10 +177,9 @@ data class RespawnTrainerSpawnerPayload(val pos: BlockPos) : CustomPacketPayload
     companion object {
         val TYPE: CustomPacketPayload.Type<RespawnTrainerSpawnerPayload> =
             CustomPacketPayload.Type(CobblemonTrainers.id("respawn_trainer_spawner"))
-        val CODEC: StreamCodec<RegistryFriendlyByteBuf, RespawnTrainerSpawnerPayload> =
-            CustomPacketPayload.codec(
-                { payload, buf -> buf.writeBlockPos(payload.pos) },
-                { buf -> RespawnTrainerSpawnerPayload(buf.readBlockPos()) }
-            )
+        val CODEC: StreamCodec<ByteBuf, RespawnTrainerSpawnerPayload> = StreamCodec.composite(
+            BlockPos.STREAM_CODEC, RespawnTrainerSpawnerPayload::pos,
+            ::RespawnTrainerSpawnerPayload
+        )
     }
 }

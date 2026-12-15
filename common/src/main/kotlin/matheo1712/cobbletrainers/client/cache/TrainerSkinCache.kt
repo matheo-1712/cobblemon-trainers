@@ -1,9 +1,8 @@
 package matheo1712.cobbletrainers.client.cache
 
-import matheo1712.cobbletrainers.client.platform.ClientPlatform
-
 import com.mojang.blaze3d.platform.NativeImage
 import matheo1712.cobbletrainers.CobblemonTrainers
+import matheo1712.cobbletrainers.client.platform.ClientPlatform
 import matheo1712.cobbletrainers.network.RequestTrainerSkinPayload
 import matheo1712.cobbletrainers.network.TrainerSkinPayload
 import net.minecraft.client.Minecraft

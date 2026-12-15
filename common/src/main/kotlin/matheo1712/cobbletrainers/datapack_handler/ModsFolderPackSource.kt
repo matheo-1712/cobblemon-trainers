@@ -1,8 +1,7 @@
 package matheo1712.cobbletrainers.datapack_handler
 
-import matheo1712.cobbletrainers.platform.Platform
-
 import matheo1712.cobbletrainers.CobblemonTrainers
+import matheo1712.cobbletrainers.platform.Platform
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.packs.PackLocationInfo

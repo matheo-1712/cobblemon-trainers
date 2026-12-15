@@ -1,13 +1,13 @@
 package matheo1712.cobbletrainers.network
 
-import matheo1712.cobbletrainers.platform.Platform
-
+import io.netty.buffer.ByteBuf
 import matheo1712.cobbletrainers.CobblemonTrainers
+import matheo1712.cobbletrainers.platform.Platform
 import matheo1712.cobbletrainers.trainers.TrainerDefinition
 import matheo1712.cobbletrainers.trainers.TrainerLock
 import matheo1712.cobbletrainers.trainers.TrainerRegistry
 import matheo1712.cobbletrainers.trainers.TrainerSkins
-import net.minecraft.network.RegistryFriendlyByteBuf
+import net.minecraft.network.codec.ByteBufCodecs
 import net.minecraft.network.codec.StreamCodec
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
 import net.minecraft.resources.ResourceLocation
@@ -99,11 +99,10 @@ data class RequestTrainerSkinPayload(val trainerId: String) : CustomPacketPayloa
         val TYPE: CustomPacketPayload.Type<RequestTrainerSkinPayload> =
             CustomPacketPayload.Type(CobblemonTrainers.id("request_trainer_skin"))
 
-        val CODEC: StreamCodec<RegistryFriendlyByteBuf, RequestTrainerSkinPayload> =
-            CustomPacketPayload.codec(
-                { payload, buf -> buf.writeUtf(payload.trainerId) },
-                { buf -> RequestTrainerSkinPayload(buf.readUtf()) }
-            )
+        val CODEC: StreamCodec<ByteBuf, RequestTrainerSkinPayload> = StreamCodec.composite(
+            ByteBufCodecs.STRING_UTF8, RequestTrainerSkinPayload::trainerId,
+            ::RequestTrainerSkinPayload
+        )
     }
 }
 
@@ -150,26 +149,14 @@ data class TrainerSkinPayload(
             // as part of the one before it. v2 added the model metadata, v3 the texture path.
             CustomPacketPayload.Type(CobblemonTrainers.id("trainer_skin_v3"))
 
-        val CODEC: StreamCodec<RegistryFriendlyByteBuf, TrainerSkinPayload> =
-            CustomPacketPayload.codec(
-                { payload, buf ->
-                    buf.writeUtf(payload.trainerId)
-                    buf.writeUtf(payload.model)
-                    buf.writeByteArray(payload.texture)
-                    buf.writeUtf(payload.modelResource)
-                    buf.writeCollection(payload.aspects) { buffer, aspect -> buffer.writeUtf(aspect) }
-                    buf.writeUtf(payload.textureResource)
-                },
-                { buf ->
-                    TrainerSkinPayload(
-                        trainerId = buf.readUtf(),
-                        model = buf.readUtf(),
-                        texture = buf.readByteArray(),
-                        modelResource = buf.readUtf(),
-                        aspects = buf.readList { it.readUtf() },
-                        textureResource = buf.readUtf()
-                    )
-                }
-            )
+        val CODEC: StreamCodec<ByteBuf, TrainerSkinPayload> = StreamCodec.composite(
+            ByteBufCodecs.STRING_UTF8, TrainerSkinPayload::trainerId,
+            ByteBufCodecs.STRING_UTF8, TrainerSkinPayload::model,
+            ByteBufCodecs.BYTE_ARRAY, TrainerSkinPayload::texture,
+            ByteBufCodecs.STRING_UTF8, TrainerSkinPayload::modelResource,
+            STRINGS, TrainerSkinPayload::aspects,
+            ByteBufCodecs.STRING_UTF8, TrainerSkinPayload::textureResource,
+            ::TrainerSkinPayload
+        )
     }
 }

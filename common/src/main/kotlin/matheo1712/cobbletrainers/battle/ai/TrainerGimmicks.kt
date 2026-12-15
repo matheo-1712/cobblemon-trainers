@@ -1,9 +1,8 @@
 package matheo1712.cobbletrainers.battle.ai
 
-import matheo1712.cobbletrainers.platform.Platform
-
 import com.cobblemon.mod.common.battles.InBattleGimmickMove
 import com.cobblemon.mod.common.battles.ShowdownMoveset
+import matheo1712.cobbletrainers.platform.Platform
 
 /**
  * What a trainer's `battle.gimmicks` means, and whether the battle is offering one right now.
