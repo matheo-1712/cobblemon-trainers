@@ -18,6 +18,7 @@ public abstract class ActiveBattlePokemonMixin {
 
     @Inject(method = "getSendOutPosition", at = @At("RETURN"), cancellable = true)
     private void cobblemontrainers$sendOutInFront(CallbackInfoReturnable<Vec3> cir) {
-        cir.setReturnValue(TrainerSendOut.INSTANCE.reposition((ActiveBattlePokemon) (Object) this, cir.getReturnValue()));
+        ActiveBattlePokemon self = (ActiveBattlePokemon) (Object) this;
+        cir.setReturnValue(TrainerSendOut.INSTANCE.reposition(self, cir.getReturnValue()));
     }
 }

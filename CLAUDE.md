@@ -1988,8 +1988,6 @@ packs l'affiche comme incompatible. C'est ce que fait `examples/cobblemonrlm/pac
 
 ### Mixins
 
-`ExampleMixin` est le stub du template Fabric, sans effet.
-
 `client.ClientLevelMixin` rend le bloc de dresseur visible quand on tient son item ; il est
 décrit sous « Le bloc de dresseur ». `client.MusicManagerMixin` retient la musique de fond du
 jeu pendant un combat ; il est décrit sous « Musique de combat », n'a aucun `@Shadow` et tient

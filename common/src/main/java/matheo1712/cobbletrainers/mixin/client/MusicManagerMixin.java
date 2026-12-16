@@ -9,12 +9,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Keeps the world's background music quiet while a trainer battle theme is playing.
- *
- * A track sent by {@code ClientboundSoundPacket} is invisible to {@link MusicManager}: it keeps
- * counting down to its next song regardless. Silencing the <i>Music</i> category first does not
- * reset that countdown - {@code tick} only ever clamps it <b>down</b> ({@code Math.min}), and the
- * branch that pushes it back by ten to twenty minutes runs solely when a track of its own was
- * playing. A battle beginning shortly before the countdown expired therefore ended up with the
+ * <p>
+ * The theme is an instance of {@link ClientBattleMusic}, which {@link MusicManager} knows nothing
+ * about: it keeps counting down to its next song regardless. Stopping the <i>Music</i> category
+ * does not reset that countdown - {@code tick} only ever clamps it <b>down</b> ({@code Math.min}),
+ * and the branch that pushes it back by ten to twenty minutes runs solely when a track of its own
+ * was playing. A battle beginning shortly before the countdown expired therefore ended up with the
  * overworld music on top of the battle theme, which is issue #33.
  * <p>
  * Cancelling the whole tick freezes the countdown rather than letting it run out unheard, so the
@@ -22,7 +22,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * own battle music, in {@code MusicManagerMixin}, and the two coexist: either one holding the
  * tick is enough.
  * <p>
- * The flag is written by the server, never guessed here - see
+ * Whether a theme is held is the server's call, never guessed here - see
  * {@link matheo1712.cobbletrainers.network.BattleMusicNetworking}.
  */
 @Mixin(MusicManager.class)

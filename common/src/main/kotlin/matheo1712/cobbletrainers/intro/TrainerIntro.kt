@@ -91,10 +91,12 @@ data class TrainerIntro(
  * @param length How many ticks that entrance lasts. Named `for` in the JSON, which Kotlin
  *   cannot spell as an identifier.
  * @param from Where it comes from: a side to slide in from, or `fade`, `pop`, `none`.
- * @param ease How the entrance is timed.
+ * @param ease How the entrance is timed: one of [EASES].
  * @param alpha Its opacity once it has arrived.
  * @param sound Played once, when the entrance starts. A UI sound, so it rides the *Master*
  *   slider rather than the music one the battle theme is on.
+ * @param volume That sound's volume.
+ * @param pitch That sound's playback speed, which is also its pitch.
  * @param who Whose figure, or whose team: `trainer` or `player`.
  * @param width Width in reference pixels. A `fill` without one spans the screen; a `text`
  *   with a positive width shrinks to fit, including its shadow, without moving its centre.
@@ -150,15 +152,15 @@ data class IntroLayer(
     val offsetX: Int get() = offset.getOrElse(0) { 0 }
     val offsetY: Int get() = offset.getOrElse(1) { 0 }
 
+    /** Whether this layer is the player's rather than the trainer's. */
+    val isPlayer: Boolean get() = who.equals(PLAYER, ignoreCase = true)
+
     /** Fit the resolved text, never enlarging a short name to fill its allotted space. */
     fun fittedTextSize(textWidth: Int): Float {
         val limit = width?.takeIf { it > 0 } ?: return size
         val pixels = textWidth + if (shadow) 1 else 0
         return if (pixels > 0) minOf(size, limit.toFloat() / pixels) else size
     }
-
-    /** Whether this layer is the player's rather than the trainer's. */
-    val isPlayer: Boolean get() = who.equals(PLAYER, ignoreCase = true)
 
     /**
      * Whether the layer can be drawn at all, warning about what is wrong with it otherwise.
@@ -185,21 +187,19 @@ data class IntroLayer(
             return false
         }
 
-        if (anchor !in ANCHORS) {
-            CobblemonTrainers.LOGGER.warn(
-                "Intro {}: unknown anchor '{}', centring instead. Expected one of: {}",
-                id, anchor, ANCHORS.joinToString(", ")
-            )
-        }
-
-        if (from !in ENTRANCES) {
-            CobblemonTrainers.LOGGER.warn(
-                "Intro {}: unknown entrance '{}', fading instead. Expected one of: {}",
-                id, from, ENTRANCES.joinToString(", ")
-            )
-        }
-
+        warnUnknown(id, "anchor", anchor, ANCHORS, "centring")
+        warnUnknown(id, "entrance", from, ENTRANCES, "fading")
+        warnUnknown(id, "ease", ease, EASES, "easing out")
         return true
+    }
+
+    /** A word the client would not recognise and quietly replace: said at load, where the author reads it. */
+    private fun warnUnknown(id: ResourceLocation, what: String, value: String, known: List<String>, instead: String) {
+        if (value in known) return
+        CobblemonTrainers.LOGGER.warn(
+            "Intro {}: unknown {} '{}', {} instead. Expected one of: {}",
+            id, what, value, instead, known.joinToString(", ")
+        )
     }
 
     companion object {
@@ -223,6 +223,9 @@ data class IntroLayer(
         )
 
         val ENTRANCES: List<String> = listOf("left", "right", "top", "bottom", "fade", "pop", "none")
+
+        /** How an entrance is timed; anything else eases out, like the default. See `IntroMotion.ease`. */
+        val EASES: List<String> = listOf("out", "in", "linear")
 
         /** What a `text` layer may put in its `value`, replaced by the client. */
         val PLACEHOLDERS: List<String> = listOf("%name%", "%category%", "%level%", "%team%", "%player%")

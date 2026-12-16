@@ -49,8 +49,8 @@ import org.slf4j.LoggerFactory
  * - `/cobblemontrainers list [player]` to review who has been beaten
  * - `/cobblemontrainers defeat <id|all> [players] [reset]` to record a victory without a battle
  * - A trainer spawner block, which keeps one trainer standing where it is placed
- * - A battle phone item, the same listing in a screen, for every player
- * - Calling a trainer from that screen, for a trainer that declares where it is to be found
+ * - Calling a trainer, for one that declares where it is to be found - the button lives in
+ *   Cobblemon BattlePhone, a mod of its own built on this one
  * - Leagues: a host a player signs up with, then trainers one after the other with no healing
  */
 object CobblemonTrainers {
@@ -69,16 +69,17 @@ object CobblemonTrainers {
     const val DATAPACK_ROOT = "cobblemontrainers"
 
     /** Kept for the battle phone, which tags its preview NPC with it. */
-    @Deprecated("Use TrainerAspects.TRAINER", ReplaceWith("TrainerAspects.TRAINER.prefix", "matheo1712.cobbletrainers.trainers.TrainerAspects"))
+    @Deprecated(
+        "Use TrainerAspects.TRAINER",
+        ReplaceWith("TrainerAspects.TRAINER.prefix", "matheo1712.cobbletrainers.trainers.TrainerAspects")
+    )
     val TRAINER_ASPECT_PREFIX: String get() = TrainerAspects.TRAINER.prefix
 
     @JvmField
     val LOGGER: Logger = LoggerFactory.getLogger(MOD_ID)
 
     fun onInitialize() {
-        Platform.current.registerCommands { dispatcher ->
-            TrainerCommands.register(dispatcher)
-        }
+        Platform.current.registerCommands(TrainerCommands::register)
 
         // Register blocks, items, network and the advancement trigger. The trigger has to be
         // known before datapacks are read, or an advancement using it fails to parse.
@@ -93,7 +94,11 @@ object CobblemonTrainers {
         TrainerSightingsNetworking.register()
         TrainerCalls.register()
 
-        Platform.current.registerReloadListener(PackType.SERVER_DATA, id(DATAPACK_ROOT), TrainerReloadListener::onResourceManagerReload)
+        Platform.current.registerReloadListener(
+            PackType.SERVER_DATA,
+            id(DATAPACK_ROOT),
+            TrainerReloadListener::onResourceManagerReload
+        )
 
         try {
             TrainerBattleInteraction.register()
@@ -136,8 +141,7 @@ object CobblemonTrainers {
         /**
          * Names the JSON files of a pack that no registry above could have read.
          *
-         * Trainers live under [TrainerRegistry.DATAPACK_DIRECTORY] and intros under
-         * [TrainerIntros.DATAPACK_DIRECTORY]; a file dropped anywhere else in [DATAPACK_ROOT],
+         * Each kind lives in its own folder of [DATAPACK_ROOT]; a file dropped anywhere else there,
          * or left in the [old intro folder][TrainerIntros.LEGACY_DIRECTORY], is simply never
          * listed. Nothing else would say so - the reload logs a count, and a count of zero
          * looks exactly like a pack that is not installed.
@@ -148,26 +152,24 @@ object CobblemonTrainers {
          */
         private fun warnAboutMisfiledJson(manager: ResourceManager) {
             val json = { location: ResourceLocation -> location.path.endsWith(".json") }
+            val read = listOf(
+                TrainerRegistry.DATAPACK_DIRECTORY,
+                TrainerIntros.DATAPACK_DIRECTORY,
+                TrainerLeagues.DATAPACK_DIRECTORY
+            ).map { "$it/" }
 
             val misfiled = manager.listResources(DATAPACK_ROOT, json).keys
-                .filterNot { it.path.startsWith("${TrainerRegistry.DATAPACK_DIRECTORY}/") }
-                .filterNot { it.path.startsWith("${TrainerIntros.DATAPACK_DIRECTORY}/") }
-                .filterNot { it.path.startsWith("${TrainerLeagues.DATAPACK_DIRECTORY}/") } +
+                .filterNot { file -> read.any { file.path.startsWith(it) } } +
                 manager.listResources(TrainerIntros.LEGACY_DIRECTORY, json).keys
 
             if (misfiled.isEmpty()) return
 
-            val named = misfiled.take(MISFILED_SAMPLE).joinToString(", ")
             val rest = misfiled.size - MISFILED_SAMPLE
-
             LOGGER.warn(
-                "Ignoring {} file(s) filed outside {}/, {}/ and {}/, which is where trainers, " +
-                    "intros and leagues are read from: {}{}",
+                "Ignoring {} file(s) filed outside {}, which is where trainers, intros and leagues are read from: {}{}",
                 misfiled.size,
-                TrainerRegistry.DATAPACK_DIRECTORY,
-                TrainerIntros.DATAPACK_DIRECTORY,
-                TrainerLeagues.DATAPACK_DIRECTORY,
-                named,
+                read.joinToString(", "),
+                misfiled.take(MISFILED_SAMPLE).joinToString(", "),
                 if (rest > 0) " and $rest more" else ""
             )
         }

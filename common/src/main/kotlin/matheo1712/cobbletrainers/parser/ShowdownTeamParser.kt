@@ -15,10 +15,10 @@ import java.text.Normalizer
 import java.util.Locale
 
 /**
- * Converts a Pokémon Showdown team into Cobblemon [com.cobblemon.mod.common.api.pokemon.PokemonProperties].
+ * Converts a Pokémon Showdown team into Cobblemon [PokemonProperties].
  *
  * The strategy is to rebuild a Cobblemon property string
- * (`"pikachu level=88 ability=static ..."`) and hand it to [com.cobblemon.mod.common.api.pokemon.PokemonProperties.Companion.parse]. Values
+ * (`"pikachu level=88 ability=static ..."`) and hand it to [PokemonProperties.parse]. Values
  * that may contain spaces (nickname, held item) are assigned directly on the resulting
  * object, because Cobblemon's property parser splits on spaces.
  *
@@ -34,30 +34,26 @@ object ShowdownTeamParser {
 
     private val LOGGER = CobblemonTrainers.LOGGER
 
-
-    /////////////////////////////////////
-    // CONFIGURATION
-    /////////////////////////////////////
     private const val DEFAULT_ITEM_NAMESPACE = "cobblemon"
 
     /**
      * The line a Pokémon writes to name what it holds when its real item is not there. Not part
      * of the Showdown format - a line of ours, in the shape of theirs, like `Aspects:`.
      */
-    private const val FALLBACK_ITEM_LINE = "Fallback Item:"
+    private const val FALLBACK_ITEM_LINE = "fallback item"
 
     /**
      * The line a Pokémon writes to be an Alpha. Ours too, and it rides in the property string
      * rather than in `Aspects:` on purpose: `alpha` is a property of Cobblemon's own, declared by
      * no species feature, so [appendAspect] would turn it away.
      */
-    private const val ALPHA_LINE = "Alpha:"
+    private const val ALPHA_LINE = "alpha"
 
     /**
      * The line that narrows which of the trainer's gimmicks this Pokémon may use. Ours, and it
      * rides in `customProperties` rather than in the property string: see [PokemonGimmicks].
      */
-    private const val GIMMICKS_LINE = "Gimmicks:"
+    private const val GIMMICKS_LINE = "gimmicks"
 
     private val STAT_NAMES = mapOf(
         "hp" to "hp",
@@ -72,6 +68,7 @@ object ShowdownTeamParser {
         "speed" to "speed"
     )
     private val ASPECT_SEPARATOR = Regex("""[,\s]+""")
+    private val WHITESPACE = Regex("""\s+""")
     private val DIACRITICS = Regex("""\p{M}+""")
     private val NON_ALPHANUMERIC = Regex("""[^a-z0-9]+""")
     private val ITEM_ELIDED = Regex("""['’.]""")
@@ -80,25 +77,27 @@ object ShowdownTeamParser {
     private val NICKNAME_SPECIES = Regex("""^(.+?)\s*\((.+?)\)$""")
 
     /**
-     * Converts a trainer's `team` array into [com.cobblemon.mod.common.api.pokemon.PokemonProperties].
+     * Converts a trainer's `team` array into [PokemonProperties].
      *
      * One entry is one Pokémon, its lines separated by `\n` - the block Showdown exports,
      * pasted as a string. An entry holding several of them, blank line and all, is split like
      * any Showdown text rather than refused.
      */
-    fun parse(teamEntries: List<String>): List<PokemonProperties> {
-        val result = mutableListOf<PokemonProperties>()
-
-        for (block in blocksOf(teamEntries)) {
+    fun parse(teamEntries: List<String>): List<PokemonProperties> =
+        teamEntries.flatMap(::splitIntoBlocks).mapNotNull { block ->
             try {
-                result.add(parsePokemon(block))
+                parsePokemon(block)
             } catch (e: Exception) {
                 LOGGER.warn("Failed to parse a Pokémon: {}\n{}", e.message, block.joinToString("\n"))
+                null
             }
         }
 
-        return result
-    }
+    /**
+     * Converts a full Showdown team text into a list of [PokemonProperties]. Pokémon are
+     * separated by a blank line - for a caller holding one pasted export rather than an array.
+     */
+    fun parse(showdownText: String): List<PokemonProperties> = parse(listOf(showdownText))
 
     /**
      * How many Pokémon a team declares, without building a single one of them.
@@ -107,20 +106,7 @@ object ShowdownTeamParser {
      * far more than a listing wants when all it needs is the size of the team. The split is
      * the same one, stopped a step earlier.
      */
-    fun countPokemon(teamEntries: List<String>): Int = teamEntries.sumOf { entry ->
-        var count = 0
-        var inBlock = false
-        for (line in entry.lineSequence()) {
-            val nonBlank = line.isNotBlank()
-            if (nonBlank && !inBlock) count++
-            inBlock = nonBlank
-        }
-        count
-    }
-
-    /** The Pokémon of a `team` array, one block of Showdown lines each. */
-    private fun blocksOf(teamEntries: List<String>): Sequence<List<String>> =
-        teamEntries.asSequence().flatMap { splitIntoBlocks(it) }
+    fun countPokemon(teamEntries: List<String>): Int = teamEntries.sumOf { splitIntoBlocks(it).size }
 
     /**
      * Builds a Pokémon from [properties], filling in the Tera type the pack left unsaid.
@@ -149,12 +135,7 @@ object ShowdownTeamParser {
         return pokemon
     }
 
-    /**
-     * Converts a full Showdown team text into a list of [PokemonProperties]. Pokémon are
-     * separated by a blank line - for a caller holding one pasted export rather than an array.
-     */
-    fun parse(showdownText: String): List<PokemonProperties> = parse(listOf(showdownText))
-
+    /** One block of Showdown lines per Pokémon, trimmed, blank lines being the separators. */
     private fun splitIntoBlocks(showdownText: String): List<List<String>> {
         val blocks = mutableListOf<List<String>>()
         var current = mutableListOf<String>()
@@ -175,51 +156,32 @@ object ShowdownTeamParser {
         return blocks
     }
 
+    /** The first line of a Pokémon, minus its item: `Nickname (Species) (M)`, every part but the species optional. */
+    internal data class Name(val nickname: String, val species: String, val gender: String?)
+
+    internal fun readName(namePart: String): Name {
+        NICKNAME_SPECIES_GENDER.find(namePart)?.destructured?.let { (nickname, species, gender) ->
+            return Name(nickname.trim(), species.trim(), gender)
+        }
+        // Before the nickname form: `Pikachu (M)` matches both, and a lone letter is a gender.
+        SPECIES_GENDER.find(namePart)?.destructured?.let { (species, gender) ->
+            return Name("", species.trim(), gender)
+        }
+        NICKNAME_SPECIES.find(namePart)?.destructured?.let { (nickname, species) ->
+            return Name(nickname.trim(), species.trim(), null)
+        }
+        return Name("", namePart, null)
+    }
+
     /** Parses a block of lines describing a single Pokémon. */
     private fun parsePokemon(lines: List<String>): PokemonProperties {
-        val builder = StringBuilder()
-
         // First line: "Nickname (Species) (M) @ Item"
         val firstLine = lines.first()
-        val atIndex = firstLine.indexOf('@')
-        val namePart = (if (atIndex >= 0) firstLine.substring(0, atIndex) else firstLine).trim()
-        val itemPart = if (atIndex >= 0) firstLine.substring(atIndex + 1).trim() else ""
+        val name = readName(firstLine.substringBefore('@').trim())
+        val itemPart = firstLine.substringAfter('@', "").trim()
 
-        var nickname = ""
-        val species: String
-        val gender: String?
-
-        val nicknameSpeciesGender = NICKNAME_SPECIES_GENDER.find(namePart)
-        val speciesGender = SPECIES_GENDER.find(namePart)
-        val nicknameSpecies = NICKNAME_SPECIES.find(namePart)
-
-        when {
-            nicknameSpeciesGender != null -> {
-                nickname = nicknameSpeciesGender.groupValues[1].trim()
-                species = nicknameSpeciesGender.groupValues[2].trim()
-                gender = nicknameSpeciesGender.groupValues[3]
-            }
-
-            speciesGender != null -> {
-                species = speciesGender.groupValues[1].trim()
-                gender = speciesGender.groupValues[2]
-            }
-            nicknameSpecies != null -> {
-                nickname = nicknameSpecies.groupValues[1].trim()
-                species = nicknameSpecies.groupValues[2].trim()
-                gender = null
-            }
-            else -> {
-                species = namePart
-                gender = null
-            }
-        }
-
-        builder.append(normalizeName(species))
-
-        if (gender != null) {
-            builder.append(if (gender == "M") " gender=male" else " gender=female")
-        }
+        val builder = StringBuilder(normalizeName(name.species))
+        name.gender?.let { builder.append(genderProperty(it)) }
 
         val moves = mutableListOf<String>()
         val aspects = mutableListOf<String>()
@@ -227,64 +189,30 @@ object ShowdownTeamParser {
         var gimmicks: List<String>? = null
 
         for (line in lines.drop(1)) {
-            when {
-                line.startsWith("Aspects:", ignoreCase = true) ->
-                    aspects += splitAspects(line.substringAfter(':'))
-
-                line.startsWith(FALLBACK_ITEM_LINE, ignoreCase = true) ->
-                    line.substringAfter(':').trim().takeIf { it.isNotEmpty() }?.let { fallbackItems += it }
-
-                line.startsWith("Ability:", ignoreCase = true) ->
-                    builder.append(" ability=${normalizeName(line.substringAfter(':'))}")
-
-                line.startsWith("Level:", ignoreCase = true) ->
-                    line.substringAfter(':').trim().toIntOrNull()?.let { builder.append(" level=$it") }
-
-                line.startsWith("Gender:", ignoreCase = true) -> {
-                    when (line.substringAfter(':').trim().uppercase(Locale.ROOT)) {
-                        "M" -> builder.append(" gender=male")
-                        "F" -> builder.append(" gender=female")
-                    }
-                }
-
-                line.startsWith("Tera Type:", ignoreCase = true) ->
-                    appendTeraType(builder, line.substringAfter(':'))
-
-                line.startsWith("Shiny:", ignoreCase = true) -> {
-                    if (readFlag(line, "Shiny:") == true) builder.append(" shiny=yes")
-                }
-
-                line.startsWith(ALPHA_LINE, ignoreCase = true) -> {
-                    if (readFlag(line, ALPHA_LINE) == true) builder.append(" alpha=yes")
-                }
-
-                line.startsWith(GIMMICKS_LINE, ignoreCase = true) -> {
-                    val raw = line.substringAfter(':')
-                    gimmicks = PokemonGimmicks.parse(raw, TrainerGimmicks.SUPPORTED) { word ->
+            // `Label: value`, every label but the nature and the moves.
+            val value = line.substringAfter(':', "").trim()
+            when (line.substringBefore(':', "").trim().lowercase(Locale.ROOT)) {
+                "aspects" -> aspects += splitAspects(value)
+                FALLBACK_ITEM_LINE -> if (value.isNotEmpty()) fallbackItems += value
+                "ability" -> builder.append(" ability=${normalizeName(value)}")
+                "level" -> value.toIntOrNull()?.let { builder.append(" level=$it") }
+                "gender" -> builder.append(genderProperty(value))
+                "tera type" -> appendTeraType(builder, value)
+                "shiny" -> if (readFlag(line, value) == true) builder.append(" shiny=yes")
+                ALPHA_LINE -> if (readFlag(line, value) == true) builder.append(" alpha=yes")
+                GIMMICKS_LINE -> {
+                    gimmicks = PokemonGimmicks.parse(value, TrainerGimmicks.SUPPORTED) { word ->
                         LOGGER.warn("Ignoring '{}' in '{}': not a gimmick this mod uses", word, line)
                     }
                     if (gimmicks == null) LOGGER.warn("Ignoring '{}': it names no gimmick", line)
                 }
+                "evs" -> appendStats(builder, value, "ev")
+                "ivs" -> appendStats(builder, value, "iv")
+                else -> when {
+                    line.endsWith("Nature", ignoreCase = true) ->
+                        builder.append(" nature=${normalizeName(line.dropLast("Nature".length))}")
 
-                line.startsWith("EVs:", ignoreCase = true) ->
-                    appendStats(builder, line.substringAfter(':'), "ev")
-
-                line.startsWith("IVs:", ignoreCase = true) ->
-                    appendStats(builder, line.substringAfter(':'), "iv")
-
-                line.endsWith("Nature", ignoreCase = true) ->
-                    builder.append(" nature=${normalizeName(line.dropLast("Nature".length))}")
-
-                line.startsWith("-") -> {
-                    val rawMove = line.removePrefix("-").trim()
-                    val move = normalizeName(rawMove)
-                    when {
-                        move.isEmpty() -> Unit
-                        Moves.getByName(move) == null ->
-                            LOGGER.warn("Ignoring unknown move '{}' (read as '{}')", rawMove, move)
-
-                        else -> moves.add(move)
-                    }
+                    line.startsWith("-") -> readMove(line.removePrefix("-").trim())?.let(moves::add)
                 }
             }
         }
@@ -299,8 +227,8 @@ object ShowdownTeamParser {
 
         val properties = PokemonProperties.parse(builder.toString())
 
-        if (nickname.isNotBlank() && !nickname.equals(species, ignoreCase = true)) {
-            properties.nickname = Component.literal(nickname)
+        if (name.nickname.isNotBlank() && !name.nickname.equals(name.species, ignoreCase = true)) {
+            properties.nickname = Component.literal(name.nickname)
         }
         resolveHeldItem(listOfNotNull(itemPart.takeIf { it.isNotBlank() }) + fallbackItems)?.let {
             properties.heldItem = it
@@ -321,8 +249,7 @@ object ShowdownTeamParser {
      * parser drops what it does not recognise without a word, and a silent default is exactly
      * what this line exists to replace.
      */
-    private fun appendTeraType(builder: StringBuilder, raw: String) {
-        val name = raw.trim()
+    private fun appendTeraType(builder: StringBuilder, name: String) {
         if (name.isEmpty()) return
 
         val resolved = TeraTypes.getByName(name)
@@ -343,15 +270,37 @@ object ShowdownTeamParser {
      * a flag that does nothing without a word in the log is the failure this file spends most of
      * its length avoiding. `true` is accepted next to `yes` for the same reason.
      */
-    private fun readFlag(line: String, label: String): Boolean? =
-        when (val value = line.substringAfter(':').trim().lowercase(Locale.ROOT)) {
+    private fun readFlag(line: String, value: String): Boolean? =
+        when (value.lowercase(Locale.ROOT)) {
             "yes", "true" -> true
             "no", "false" -> false
             else -> {
-                LOGGER.warn("Ignoring '{} {}': expected yes or no", label, value)
+                LOGGER.warn("Ignoring '{}': expected yes or no", line)
                 null
             }
         }
+
+    /** `M` or `F` as Cobblemon's gender property, or nothing for anything else. */
+    private fun genderProperty(letter: String): String =
+        when (letter.uppercase(Locale.ROOT)) {
+            "M" -> " gender=male"
+            "F" -> " gender=female"
+            else -> ""
+        }
+
+    /**
+     * A move as Cobblemon names it, or null. Checked against [Moves]: the property parser drops
+     * a move it does not know without a word, and `u-turn` would have been lost that way.
+     */
+    private fun readMove(raw: String): String? {
+        val move = normalizeName(raw)
+        if (move.isEmpty()) return null
+        if (Moves.getByName(move) == null) {
+            LOGGER.warn("Ignoring unknown move '{}' (read as '{}')", raw, move)
+            return null
+        }
+        return move
+    }
 
     private fun splitAspects(raw: String): List<String> =
         raw.split(ASPECT_SEPARATOR).map { normalizeAspect(it) }.filter { it.isNotEmpty() }
@@ -363,7 +312,9 @@ object ShowdownTeamParser {
     private fun normalizeAspect(raw: String): String = raw.trim().lowercase(Locale.ROOT)
 
     /**
-     * Parse aspect aspect:
+     * One aspect, as the property that produces it: `rlm` becomes `rlm=true`, and a choice
+     * feature written `appliance=wash` goes as it is. A key no species feature declares is
+     * refused here, because Cobblemon's parser would drop it without a word.
      */
     private fun appendAspect(builder: StringBuilder, aspect: String) {
         val key = aspect.substringBefore('=')
@@ -469,7 +420,7 @@ object ShowdownTeamParser {
      */
     private fun appendStats(builder: StringBuilder, statsString: String, suffix: String) {
         for (part in statsString.split("/")) {
-            val tokens = part.trim().split(Regex("\\s+"))
+            val tokens = part.trim().split(WHITESPACE)
             if (tokens.size < 2) continue
 
             val value = tokens[0].toIntOrNull() ?: continue

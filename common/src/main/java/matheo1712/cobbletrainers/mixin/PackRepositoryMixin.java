@@ -12,6 +12,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
@@ -38,14 +39,7 @@ public abstract class PackRepositoryMixin {
 
     @Inject(method = "<init>", at = @At("RETURN"))
     private void cobblemontrainers$addModsFolderDataPacks(RepositorySource[] providedSources, CallbackInfo ci) {
-        boolean isDataRepository = false;
-        for (RepositorySource source : providedSources) {
-            if (source instanceof ServerPacksSource) {
-                isDataRepository = true;
-                break;
-            }
-        }
-        if (!isDataRepository) {
+        if (Arrays.stream(providedSources).noneMatch(ServerPacksSource.class::isInstance)) {
             return;
         }
 
