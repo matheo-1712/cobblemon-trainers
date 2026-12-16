@@ -72,7 +72,7 @@ object BattleTera {
         val stellar = teraName.trim().equals(STELLAR, ignoreCase = true)
         // A name that is neither Stellar nor an elemental type is a Tera type this version knows
         // nothing about. Both readings then come back empty and the use is kept in hand, which is
-        // the same answer [TrainerBattleAI.reasonFor] gives when the judgement throws: what cannot
+        // the same answer [BattleGimmickPlay.reasonFor] gives when the judgement throws: what cannot
         // be judged is not spent.
         val elemental = if (stellar) null else ElementalTypes.get(teraName.trim().lowercase(Locale.ROOT))
 

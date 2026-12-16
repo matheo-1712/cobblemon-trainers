@@ -2,7 +2,6 @@ package matheo1712.cobbletrainers.client
 
 import net.minecraft.client.Minecraft
 import net.minecraft.client.resources.sounds.SimpleSoundInstance
-import net.minecraft.client.resources.sounds.SoundInstance
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.sounds.SoundSource
 
@@ -34,9 +33,14 @@ object ClientBattleMusic {
     private var playing: SimpleSoundInstance? = null
     private var preview = false
 
+    // The three preview functions are called from Cobblemon BattlePhone, another repository
+    // built against the published jar, so nothing in this one uses them.
+
+    @Suppress("unused")
     fun isPreviewPlaying(): Boolean = preview && playing != null
 
     /** A phone preview must never replace a battle theme. */
+    @Suppress("unused")
     fun playPreview(track: ResourceLocation, volume: Float, pitch: Float): Boolean {
         if (playing != null && !preview) return false
         play(track, volume, pitch)
@@ -44,6 +48,7 @@ object ClientBattleMusic {
         return true
     }
 
+    @Suppress("unused")
     fun stopPreview() {
         if (preview) silence()
     }
@@ -57,8 +62,7 @@ object ClientBattleMusic {
      * first - the world's own track through the music manager, so that it also lets go of its
      * reference to it, then whatever else was left.
      *
-     * The instance is `relative` with no attenuation, like every music vanilla plays: it sits
-     * on the listener, so nothing here depends on where the player is standing.
+     * The instance sits on the listener, see [listenerSound].
      */
     fun play(track: ResourceLocation, volume: Float, pitch: Float) {
         // A battle takes ownership even when it requests the preview's current track.
@@ -75,20 +79,7 @@ object ClientBattleMusic {
         client.musicManager.stopPlaying()
         client.soundManager.stop(null, SoundSource.MUSIC)
 
-        val theme = SimpleSoundInstance(
-            track,
-            SoundSource.MUSIC,
-            volume,
-            pitch,
-            SoundInstance.createUnseededRandom(),
-            true,
-            0,
-            SoundInstance.Attenuation.NONE,
-            0.0,
-            0.0,
-            0.0,
-            true
-        )
+        val theme = listenerSound(track, SoundSource.MUSIC, volume, pitch, looping = true)
         playing = theme
         client.soundManager.play(theme)
     }

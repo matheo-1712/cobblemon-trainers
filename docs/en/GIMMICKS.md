@@ -34,7 +34,7 @@ who never uses it. Dynamax is the only one that asks nothing of the Pokémon.
 | `"mega"` | The trainer mega evolves as soon as the battle allows it | Yes, see below |
 | `"zmove"` | The trainer fires its Z-Move on the turn it decides something | Yes, see below |
 | `"max"` | The trainer Dynamaxes on the turn it decides something | Yes, see below |
-| `"terastal"` | The trainer Terastallizes on the turn it decides something | No |
+| `"terastal"` | The trainer Terastallizes on the turn it decides something | Yes, see below |
 
 > Dynamax is written **`max`**, not `dynamax`: these four words are Cobblemon's own ids, taken
 > as they are so that there is only one vocabulary to learn.

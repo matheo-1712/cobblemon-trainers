@@ -1,36 +1,31 @@
 package matheo1712.cobbletrainers.client
 
-import matheo1712.cobbletrainers.client.platform.ClientPlatform
-import matheo1712.cobbletrainers.platform.Platform
-
-import matheo1712.cobbletrainers.client.gui.BattleIntroScreen
+import matheo1712.cobbletrainers.CobblemonTrainers
 import matheo1712.cobbletrainers.client.cache.TrainerSkinCache
 import matheo1712.cobbletrainers.client.cache.TrainerSkinOverrides
+import matheo1712.cobbletrainers.client.gui.BattleIntroScreen
 import matheo1712.cobbletrainers.client.gui.TrainerSpawnerScreen
+import matheo1712.cobbletrainers.client.platform.ClientPlatform
 import matheo1712.cobbletrainers.client.render.TrainerOutfitRenderer
 import matheo1712.cobbletrainers.network.BattleIntroPayload
 import matheo1712.cobbletrainers.network.BattleMusicPayload
 import matheo1712.cobbletrainers.network.OpenTrainerSpawnerPayload
 import matheo1712.cobbletrainers.network.TrainerSkinPayload
-import matheo1712.cobbletrainers.CobblemonTrainers
-import net.minecraft.resources.ResourceLocation
+import matheo1712.cobbletrainers.platform.Platform
 import net.minecraft.server.packs.PackType
-import net.minecraft.server.packs.resources.ResourceManager
 
 /**
  * Client entrypoint.
  *
- * The mod is a server-side affair almost everywhere - trainers come from datapacks and fight
- * on the server. What cannot be: its screens - the trainer spawner's and the versus screen -
- * since a screen only exists on a client. This registers the packets that open them, the one
- * that feeds screens their trainer skins, and the one thing here that is not a screen: the
- * party slot the player has selected, which Cobblemon keeps client-side. The battle phone is a
- * mod of its own now, Cobblemon BattlePhone, built on this one.
+ * Trainers come from datapacks and fight on the server; what lives here is what only a client
+ * can decide. Two screens - the trainer spawner's and the versus screen - and the skins a
+ * screen draws without an entity to read them from. Two reports to the server: the party slot
+ * the player has selected, which Cobblemon keeps client-side, and the trainers this client is
+ * drawing, which catches the ghosts. And the battle theme, played here so that it can loop.
  *
- * Drawing is the other thing only a client can do: a trainer's clothes are hung on Cobblemon's
- * model by [matheo1712.cobbletrainers.client.render.TrainerOutfitRenderer], out of a mixin
- * rather than from here - all this owes it is a chance to drop what it baked when the resource
- * packs change.
+ * A trainer's clothes are drawn too, by [TrainerOutfitRenderer], but out of a mixin rather than
+ * from here - all this owes it is a chance to drop what it baked when the resource packs change.
+ * The battle phone is a mod of its own now, Cobblemon BattlePhone, built on this one.
  */
 object CobblemonTrainersClient {
 
@@ -69,33 +64,18 @@ object CobblemonTrainersClient {
             ClientBattleMusic.clear()
         }
 
-        Platform.current.registerReloadListener(PackType.CLIENT_RESOURCES, CobblemonTrainers.id("outfits"), OutfitReloadListener::onResourceManagerReload)
-        Platform.current.registerReloadListener(PackType.CLIENT_RESOURCES, CobblemonTrainers.id("skins"), SkinReloadListener::onResourceManagerReload)
-    }
-
-    /**
-     * Drops the vanilla armour models the outfit renderer baked. They come out of the resource
-     * packs like any other model, so the ones baked from the old packs are stale the moment the
-     * new ones are in.
-     */
-    private object OutfitReloadListener {
-
-        fun onResourceManagerReload(manager: ResourceManager) {
+        // The vanilla armour models the outfit renderer baked come out of the resource packs
+        // like any other model, so the ones baked from the old packs are stale once the new
+        // ones are in.
+        Platform.current.registerReloadListener(PackType.CLIENT_RESOURCES, CobblemonTrainers.id("outfits")) {
             TrainerOutfitRenderer.clear()
         }
-    }
 
-    /**
-     * Forgets which trainer skins this client's own resource packs can override.
-     *
-     * A reload is the one moment that answer changes, and the skins already built on the old
-     * one are stale with it: dropping them has the phone ask the server again, which is the
-     * only way a freshly added pack can win a trainer it did not hold a moment ago. See
-     * [TrainerSkinOverrides].
-     */
-    private object SkinReloadListener {
-
-        fun onResourceManagerReload(manager: ResourceManager) {
+        // Which skins this client's own resource packs override changes on a reload, and the
+        // skins built on the old answer are stale with it: dropping them has the screens ask the
+        // server again, which is the only way a freshly added pack can win a trainer it did not
+        // hold a moment ago. See TrainerSkinOverrides.
+        Platform.current.registerReloadListener(PackType.CLIENT_RESOURCES, CobblemonTrainers.id("skins")) {
             TrainerSkinOverrides.clear()
             TrainerSkinCache.clear()
         }

@@ -125,8 +125,7 @@ object BattleDamage {
      * with a [power] it did not have, and in every case the question is whether the target stops
      * surviving. A target already going down is no reason to spend a use, and a guard that eats
      * the hit whole - Disguise, Ice Face, Sturdy, a Focus Sash - means there is no knockout to
-     * secure either way. Both are the readings [TrainerBattleAI] already does when it scores a
-     * move.
+     * secure either way. Both are the readings [Situation] already does when it scores a move.
      */
     fun securedKnockout(
         move: MoveTemplate,

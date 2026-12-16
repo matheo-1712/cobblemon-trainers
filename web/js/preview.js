@@ -1,7 +1,8 @@
 /*
  * The versus screen, replayed in a canvas.
  *
- * This is BattleIntroScreen.kt transcribed: the same easing, the same entrances, the same
+ * This is BattleIntroScreen.kt transcribed, with its curves from IntroMotion.kt: the same
+ * easing, the same entrances, the same
  * common fade-out, the same 640 x 360 the mod scales from - so the canvas is drawn at exactly
  * that size and blown up by CSS, which makes uiScale 1 and the anchors land where the game
  * puts them.

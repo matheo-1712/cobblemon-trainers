@@ -13,18 +13,13 @@ import matheo1712.cobbletrainers.platform.Platform
  * `mega` next to a move is all a trainer has to do; Showdown resolves the rest, and the mod
  * providing the Mega Stones turns it into a form on screen by listening to Cobblemon's own event.
  *
- * **Nothing here names that mod, and nothing links against it.** A trainer mega evolves because
- * one of its Pokémon holds a stone the simulator recognises, which only happens when the mod is
- * installed; without it the item never resolves, `canMegaEvo` is never true, and every trainer
- * battles as before. That is the whole of the soft dependency, and Z-Power and Dynamax stand on
- * exactly the same footing: Cobblemon has the instruction, the event and the battle buttons for
- * both, but nothing in a plain install ever offers them.
+ * **Nothing links against that mod**, and the only place it is named is [available], by its mod
+ * id. Without it no trainer spends any gimmick at all, Terastallization included - even though
+ * Cobblemon ships that one whole, the Tera types, the instruction, the event and the Tera Orb.
+ * The choice is to send nothing a plain install might only half resolve, see [available].
  *
- * Terastallization asks for none of that: Cobblemon ships it whole - the Tera types, the
- * instruction, the event, the Tera Orb - so a trainer declaring `terastal` works on a plain
- * install. That is the one difference of nature between them; the difference of *use* is a
- * moment, and three of the four have to wait for theirs - see [BattleTera], [BattleZMove] and
- * [BattleDynamax].
+ * The difference of *use* between the four is a moment, and three of them have to wait for
+ * theirs - see [BattleTera], [BattleZMove] and [BattleDynamax].
  *
  * The words a pack writes are Cobblemon's own gimmick ids, so a pack author reading Cobblemon's
  * vocabulary is reading ours - and the ones the mod does not act on yet are told apart from

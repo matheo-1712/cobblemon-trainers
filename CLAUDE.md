@@ -254,11 +254,16 @@ messages, musique et récompenses de combat.
 - **`intro.TrainerIntros`** - le registre qui les charge, depuis
   `data/<ns>/cobblemontrainers/intro/`. Même section.
 - **`battle.ai.TrainerBattleAI`** - la couche qui refuse les décisions intenables du
-  `StrongBattleAI` de Cobblemon, épaulée par `BattleTypeChart` (efficacité des types, talents
-  compris), `BattleDamage` (dégâts en points de vie), `BattleGuards` (ce qui encaisse un coup
-  qu'on croyait décisif), `BattleSpeed` (qui frappe en premier), `BattleScreens` (les écrans et
-  ce qui les rend utiles) et `TrainerAiDebug` (l'interrupteur de débogage). Voir « L'IA de
-  combat ».
+  `StrongBattleAI` de Cobblemon. Elle ne tient que la mécanique d'une demande : interroger
+  Cobblemon, rendre la même réponse à la même demande (`DecisionKey`), marquer le Pokémon qu'un
+  switch appelle (`reserve`). Les règles sont dans `BattleCorrections`, qui lit le tour dans une
+  `Situation` (chaque capacité notée en `ScoredMove`) et les tours d'avant dans une
+  `BattleMemory` (`struck`, écrans posés, dernier Abri, entrée sur le terrain) ; les gimmicks
+  dans `BattleGimmickPlay` ; le dosage dans `CorrectionLevel`. Épaulée par `BattleTypeChart`
+  (efficacité des types, talents compris), `BattleDamage` (dégâts en points de vie),
+  `BattleGuards` (ce qui encaisse un coup qu'on croyait décisif), `BattleSpeed` (qui frappe en
+  premier), `BattleScreens` (les écrans et ce qui les rend utiles) et `TrainerAiDebug`
+  (l'interrupteur de débogage, et `note`, la seule voie de ses lignes). Voir « L'IA de combat ».
 - **`battle.ai.TrainerGimmicks`** - le vocabulaire de `battle.gimmicks` et ce que le combat
   offre ce tour-ci, épaulé par `BattleZMove`, `BattleDynamax` et `BattleTera` pour les trois
   gimmicks dont le moment se juge. Voir « Les gimmicks de combat ».
@@ -307,11 +312,15 @@ messages, musique et récompenses de combat.
   Phone.
 - **`client.ClientPokemonSelection`** - la sélection de l'overlay, poussée vers le serveur.
 - **`client.ClientBattleMusic`** - le thème de combat, joué et tenu côté client, que lit aussi
-  `client.MusicManagerMixin`.
+  `client.MusicManagerMixin`. Son instance sort de `listenerSound`, comme les sons d'une intro.
 - **`client.gui.TrainerSpawnerScreen`** - l'écran du bloc de dresseur.
 - **`client.gui.BattleIntroScreen`** - le troisième, celui que personne n'ouvre : l'écran de
   versus, levé par le serveur avant le combat. C'est le seul moteur de rendu des intros, et le
-  seul endroit du mod qui pose un modèle d'entité dans un écran.
+  seul endroit du mod qui pose un modèle d'entité dans un écran. L'écran tient l'horloge et
+  l'ordre des calques ; il est épaulé par `IntroMotion` (les courbes, que `web/js/preview.js`
+  transcrit), `IntroModels` (l'entité et le Pokémon posés), `IntroModelOpacity` (le fondu d'un
+  modèle ou de la scène entière), `IntroPokemonBounds` (la mesure d'un modèle) et
+  `IntroDrawing` (couleurs, pose, tailles de texture).
 - **`client.gui.TrainerSkinRenderer` / `client.cache.TrainerSkinCache`** - le dessin d'un skin
   à plat, et les textures reçues par `TrainerSkinNetworking`, que lisent le Battle Phone et
   l'écran de versus.
@@ -533,25 +542,26 @@ Points à ne pas redécouvrir :
   thème de combat occupe déjà cette catégorie, et un impact qui baisserait avec elle
   disparaîtrait pour qui joue musique au minimum. Il part une fois, au tick `at`, d'où le
   tableau de drapeaux plutôt qu'un test sur le temps.
-- **La couleur passe par `GuiGraphics.setColor`**, pas par `RenderSystem` : il règle le lot en
-  cours avant de changer la couleur du shader, donc la teinte tombe sur le calque seul et pas
-  sur ce qui partageait son batch.
-- **Ce qu'un calque est dessiné avec décide si le fondu l'atteint**, et c'est tout le bug #47 :
-  la sortie est commune, mais quatre calques sur sept la manquaient et restaient à pleine force
-  jusqu'à ce que l'écran se coupe. Un `fill` et un `text` se fondent seuls ; une image ne se
-  fond **que si le blending est rallumé autour de son blit** - `GuiGraphics.blit` laisse cet
-  état à son appelant, et le `flush` que `setColor` vient de faire l'a justement éteint, donc
-  l'alpha était écrit et jamais lu (même l'`alpha` d'un calque ne servait à rien, une image à
-  `0.22` s'affichant opaque) ; un objet ne se fond qu'à travers la couleur du shader, `renderItem`
-  n'ayant pas de teinte à lui.
-- **Un modèle posé ne se fond pas du tout, et ne le pourra pas.** Cobblemon dessine ses
-  `PosableModel` sur `RenderType.entityCutout`, dont l'état de transparence est `NO_TRANSPARENCY` :
-  le blending est éteint au moment du dessin, donc l'alpha du shader n'est jamais lu, et le
-  `discard` du fragment porte sur l'alpha de la **texture**, avant modulation - rien à gratter de
-  ce côté non plus. Une figure s'en va donc **en bougeant** : elle ressort par où elle est
-  entrée, ou rétrécit sur place quand son entrée ne bougeait pas. C'est ce que le facteur
-  `leaving` porte, à côté de l'alpha et sur la même courbe, pour que les deux sorties tombent
-  ensemble.
+- **La couleur passe par `GuiGraphics.setColor`** (`tinted`), pas par `RenderSystem` : il règle
+  le lot en cours avant de changer la couleur du shader, donc la teinte tombe sur le calque seul
+  et pas sur ce qui partageait son batch.
+- **Le fondu d'entrée et de sortie est posé sur la scène entière, une fois** (`sceneOpacity`) :
+  la scène est dessinée à pleine force, puis remélangée au fond capturé avant elle. C'est ce qui
+  fait tomber tous les calques sur la même courbe - le bug #47, où quatre calques sur sept
+  manquaient la sortie et restaient à pleine force -, et ce qui empêche deux calques qui se
+  chevauchent de se voir l'un à travers l'autre pendant qu'ils s'en vont. `preview.js` fait la
+  même chose avec un tampon.
+- **Une image ne prend l'`alpha` de son calque que si le blending est rallumé autour de son
+  blit.** `GuiGraphics.blit` laisse cet état à son appelant, et le `flush` que `setColor` vient
+  de faire l'a éteint : une image à `0.22` s'affichait opaque. Un objet ne prend l'alpha qu'à
+  travers la couleur du shader, `renderItem` n'ayant pas de teinte à lui.
+- **Un modèle posé ne lit pas l'alpha du shader, d'où `IntroModelOpacity`.** Cobblemon dessine
+  ses `PosableModel` sur `RenderType.entityCutout`, sans blending, et le `discard` du fragment
+  porte sur l'alpha de la texture. `IntroModelOpacity` capture donc le fond, laisse le modèle se
+  dessiner normalement, puis remélange le fond par-dessus avec un alpha **constant** - celui du
+  framebuffer, les matériaux d'entité peuvent l'écraser. C'est le même outil qui fond la scène
+  entière, et chaque `figure` et chaque `pokemon` en a un à elle (`modelOpacity`) pour l'`alpha`
+  de son calque et son entrée.
 
 ### Revanches et récompenses
 
@@ -1608,12 +1618,12 @@ Points à ne pas redécouvrir :
 - **Chaque substitution est loguée en `debug` avec sa raison**, et envoyée en chat aux joueurs
   qui ont activé `/cobblemontrainers debugai`. Sans ça un seuil est intuable : un changement
   refusé et un changement que personne n'a proposé se ressemblent exactement depuis l'autre côté
-  du combat. `TrainerAiDebug.idle()` évite de formater une ligne que personne ne lira.
+  du combat. `TrainerAiDebug.note` ne construit la ligne de chat que si quelqu'un écoute.
 
 ### Les gimmicks de combat
 
 Un dresseur qui déclare `battle.gimmicks` méga-évolue, sort un Z-Move, dynamaxe ou
-téracristallise en combat. `TrainerGimmicks` tient le vocabulaire, `TrainerBattleAI.withGimmick`
+téracristallise en combat. `TrainerGimmicks` tient le vocabulaire, `BattleGimmickPlay.withGimmick`
 la décision, et `BattleZMove`, `BattleDynamax` et `BattleTera` le moment de chacun des trois qui
 se jugent. Toute la doc joueur est dans `docs/GIMMICKS.md`, jamais dans
 `docs/DATAPACK.md`, qui n'en garde qu'une ligne de tableau et un renvoi.
@@ -1627,12 +1637,15 @@ coup est tout ce qu'il y a à faire - `toShowdownString` écrit l'index du coup 
 `moveset.moves` puis le gimmick, donc le coup reste le coup de base et c'est Showdown qui le
 transforme.
 
-**Le téracristal ne demande aucun mod tiers**, contrairement aux trois autres : `TeraTypes`,
-`TerastallizeInstruction`, `TerastallizationEvent` et l'Orbe Tera sont dans Cobblemon. C'est la
-seule différence de nature entre eux, et elle rend celui-là testable en `runClient` nu.
+**Sans Mega Showdown, aucun gimmick ne part, téracristal compris.** `TrainerGimmicks.available()`
+vide la liste du dresseur quand le mod n'est pas chargé, et `BattleGimmickPlay` la lit une fois.
+Le téracristal pourrait s'en passer sur le papier - `TeraTypes`, `TerastallizeInstruction`,
+`TerastallizationEvent` et l'Orbe Tera sont dans Cobblemon - mais le choix a été fait de ne rien
+envoyer qu'une installation sans le mod d'intégration résoudrait à moitié. Ne pas l'exempter
+sans l'avoir vu marcher en jeu, et sans reprendre `docs/GIMMICKS.md` avec.
 
-**Aucune ligne du mod ne nomme Mega Showdown**, et rien ne compile contre lui. Ce qu'il
-apporte : les gemmes, les cristaux Z, le dynamax, le patch du simulateur qui les lui fait voir,
+**Le seul endroit du mod qui nomme Mega Showdown est ce garde**, par son id de mod ; rien ne
+compile contre lui. Ce qu'il apporte : les gemmes, les cristaux Z, le dynamax, le patch du simulateur qui les lui fait voir,
 et la forme à l'écran - via le `MegaEvolutionEvent` de Cobblemon, qui ne regarde pas à qui
 appartient le Pokémon. Cobblemon a bien les instructions (`ZPowerInstruction`), les événements et
 les boutons de combat des quatre, mais rien dans une installation nue n'offre les trois autres.
@@ -1983,6 +1996,13 @@ chargement sur un serveur dédié.
 seul instant où les os portent encore la pose dessinée ; il est décrit sous « La tenue d'un
 dresseur ». Comme les trois ci-dessus il est déclaré dans le tableau `client` du mixins.json.
 
+`client.PosableStateMixin` fait gagner le gabarit qu'un skin `texture` déclare (aspect
+`trainer_rig:`) sur les `model-*` arrivés avec l'entité, pour qu'un skin fin ne soit jamais
+dessiné sur la géométrie de Steve. `client.BattleMusicHandlerMixin` ignore un `BattleMusicPacket`
+tant qu'un thème de dresseur joue. Cobblemon 1.8.4 n'envoie toujours ce paquet nulle part (voir
+« Musique de combat ») : c'est un garde contre ce qui l'enverrait d'ailleurs. Les deux sont
+déclarés dans le tableau `client`.
+
 `client.NPCRendererMixin` laisse un resource pack du client surcharger le skin d'un dresseur,
 sur `NPCRenderer.getTextureLocation` ; il est décrit sous « Skins ». C'est la seule couture
 nécessaire pour le monde : `NPCRenderer.scale` rappelle cette méthode et pose sa réponse dans
@@ -2070,7 +2090,8 @@ Points à ne pas redécouvrir :
   entrée ici - jamais un formulaire écrit à la main quelque part. Les libellés vivent à côté
   du champ qu'ils décrivent pour la même raison que le `Check` de `TrainerPlace` : un nom
   affiché rangé ailleurs finit par désigner autre chose.
-- **`web/js/preview.js` est `BattleIntroScreen.kt` transcrit**, courbes et entrées comprises,
+- **`web/js/preview.js` est `BattleIntroScreen.kt` transcrit**, courbes (`IntroMotion.kt`) et
+  entrées comprises,
   et dessine sur un canvas de 640 × 360 - la taille de référence, donc `uiScale` vaut 1 et les
   ancres tombent où le jeu les met. Toucher au séquencement de l'écran, c'est toucher aux
   deux. Ce qui ne peut pas suivre est le modèle 3D : une `figure` y est le skin à plat, comme

@@ -13,8 +13,7 @@ import java.util.UUID
  * listen to either - the slot is a plain field that keybinds write - hence the tick, which does
  * nothing but compare a UUID and only speaks when the answer changes.
  *
- * This is the mod's only client code that is not a screen, and it stays deliberately dumb: it
- * states what is selected and decides nothing. `TrainerLead` is what turns that into a battle
+ * It stays deliberately dumb: it states what is selected and decides nothing. `TrainerLead` is what turns that into a battle
  * lead, and it re-checks the Pokémon against the player's real party.
  */
 object ClientPokemonSelection {

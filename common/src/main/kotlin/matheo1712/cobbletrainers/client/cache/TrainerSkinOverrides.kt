@@ -33,21 +33,15 @@ object TrainerSkinOverrides {
     /** Keyed by declared path: present means "we looked", the value means "the client has it". */
     private val present = mutableMapOf<ResourceLocation, Boolean>()
 
-    /** The path a trainer's aspects declare, or null for a trainer whose skin names none. */
-    fun declared(aspects: Set<String>): ResourceLocation? = TrainerAspects.SKIN.read(aspects)
-
     /**
      * That path if this client can draw it, null to leave the server's bytes alone.
      *
-     * @param declared What the pack wrote, from [declared] or from the battle phone's answer.
+     * @param declared What the pack wrote, from the entity's aspects or the listing's answer.
      */
-    fun override(declared: ResourceLocation?): ResourceLocation? {
-        if (declared == null) return null
-        return declared.takeIf { exists(it) }
-    }
+    fun override(declared: ResourceLocation?): ResourceLocation? = declared?.takeIf(::exists)
 
-    /** The override a trainer's aspects point at, if this client has it. */
-    fun overrideFor(aspects: Set<String>): ResourceLocation? = override(declared(aspects))
+    /** The override a trainer's [TrainerAspects.SKIN] aspect points at, if this client has it. */
+    fun overrideFor(aspects: Set<String>): ResourceLocation? = override(TrainerAspects.SKIN.read(aspects))
 
     /** Forgets what the old resource packs held. */
     fun clear() {
