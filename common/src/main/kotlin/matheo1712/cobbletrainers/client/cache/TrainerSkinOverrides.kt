@@ -1,6 +1,7 @@
 package matheo1712.cobbletrainers.client.cache
 
 import matheo1712.cobbletrainers.CobblemonTrainers
+import matheo1712.cobbletrainers.trainers.TrainerAspects
 import net.minecraft.client.Minecraft
 import net.minecraft.resources.ResourceLocation
 
@@ -13,7 +14,7 @@ import net.minecraft.resources.ResourceLocation
  * default, and a client with no pack of its own sees exactly what it saw before.
  *
  * What travels beside those bytes is the **path the pack declared**, as the aspect
- * [CobblemonTrainers.SKIN_ASPECT_PREFIX] on the entity and as `textureResource` in the battle
+ * [TrainerAspects.SKIN] on the entity and as `textureResource` in the battle
  * phone's answer. If this client holds that same path in its own resource packs, that file is
  * drawn instead. So the same `skin.value` means the same thing whether the pack sits in
  * `mods/` or in `resourcepacks/` - only the folder changes.
@@ -33,31 +34,14 @@ object TrainerSkinOverrides {
     private val present = mutableMapOf<ResourceLocation, Boolean>()
 
     /**
-     * The path a trainer's aspects declare, or null for a trainer whose skin names none.
-     *
-     * One pass, like the outfit renderer's: there are a handful of aspects and this runs once a
-     * frame.
-     */
-    fun declared(aspects: Set<String>): ResourceLocation? {
-        for (aspect in aspects) {
-            if (!aspect.startsWith(CobblemonTrainers.SKIN_ASPECT_PREFIX)) continue
-            return ResourceLocation.tryParse(aspect.removePrefix(CobblemonTrainers.SKIN_ASPECT_PREFIX))
-        }
-        return null
-    }
-
-    /**
      * That path if this client can draw it, null to leave the server's bytes alone.
      *
-     * @param declared What the pack wrote, from [declared] or from the battle phone's answer.
+     * @param declared What the pack wrote, from the entity's aspects or the listing's answer.
      */
-    fun override(declared: ResourceLocation?): ResourceLocation? {
-        if (declared == null) return null
-        return declared.takeIf { exists(it) }
-    }
+    fun override(declared: ResourceLocation?): ResourceLocation? = declared?.takeIf(::exists)
 
-    /** The override a trainer's aspects point at, if this client has it. */
-    fun overrideFor(aspects: Set<String>): ResourceLocation? = override(declared(aspects))
+    /** The override a trainer's [TrainerAspects.SKIN] aspect points at, if this client has it. */
+    fun overrideFor(aspects: Set<String>): ResourceLocation? = override(TrainerAspects.SKIN.read(aspects))
 
     /** Forgets what the old resource packs held. */
     fun clear() {

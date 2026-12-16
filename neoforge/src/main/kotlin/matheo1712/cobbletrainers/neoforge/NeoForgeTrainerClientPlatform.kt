@@ -2,7 +2,6 @@ package matheo1712.cobbletrainers.neoforge
 
 import matheo1712.cobbletrainers.client.CobblemonTrainersClient
 import matheo1712.cobbletrainers.client.platform.TrainerClientPlatform
-import matheo1712.cobbletrainers.platform.Platform
 import net.minecraft.client.Minecraft
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
 import net.neoforged.bus.api.IEventBus
@@ -17,7 +16,7 @@ class NeoForgeTrainerClientPlatform : TrainerClientPlatform {
         fun initialize(bus: IEventBus) {
             CobblemonTrainersClient.onInitializeClient()
             bus.addListener { event: RegisterClientReloadListenersEvent ->
-                (Platform.current as NeoForgeTrainerPlatform).clientReloads.forEach(event::registerReloadListener)
+                neoForgePlatform.clientReloads.forEach(event::registerReloadListener)
             }
         }
     }
@@ -29,7 +28,7 @@ class NeoForgeTrainerClientPlatform : TrainerClientPlatform {
     }
     override fun <T : CustomPacketPayload> receive(type: CustomPacketPayload.Type<T>, handler: (T, Minecraft) -> Unit) {
         @Suppress("UNCHECKED_CAST")
-        (Platform.current as NeoForgeTrainerPlatform).clientReceivers[type.id()] = { payload, _ ->
+        neoForgePlatform.clientReceivers[type.id()] = { payload ->
             handler(payload as T, Minecraft.getInstance())
         }
     }

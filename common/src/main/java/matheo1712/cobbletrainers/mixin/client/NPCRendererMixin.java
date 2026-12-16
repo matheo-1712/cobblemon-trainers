@@ -2,8 +2,8 @@ package matheo1712.cobbletrainers.mixin.client;
 
 import com.cobblemon.mod.common.client.render.npc.NPCRenderer;
 import com.cobblemon.mod.common.entity.npc.NPCEntity;
-import matheo1712.cobbletrainers.CobblemonTrainers;
 import matheo1712.cobbletrainers.client.cache.TrainerSkinOverrides;
+import matheo1712.cobbletrainers.trainers.TrainerAspects;
 import net.minecraft.resources.ResourceLocation;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -45,21 +45,12 @@ public abstract class NPCRendererMixin {
             CallbackInfoReturnable<ResourceLocation> cir
     ) {
         Set<String> aspects = entity.getAspects();
-        if (!isTrainer(aspects)) {
+        if (!TrainerAspects.TRAINER.isIn(aspects)) {
             return;
         }
         ResourceLocation override = TrainerSkinOverrides.INSTANCE.overrideFor(aspects);
         if (override != null) {
             cir.setReturnValue(override);
         }
-    }
-
-    private static boolean isTrainer(Set<String> aspects) {
-        for (String aspect : aspects) {
-            if (aspect.startsWith(CobblemonTrainers.TRAINER_ASPECT_PREFIX)) {
-                return true;
-            }
-        }
-        return false;
     }
 }

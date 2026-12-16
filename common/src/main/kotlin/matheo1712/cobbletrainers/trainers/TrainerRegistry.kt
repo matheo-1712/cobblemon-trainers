@@ -1,11 +1,11 @@
 package matheo1712.cobbletrainers.trainers
 
-import com.google.gson.Gson
-import com.google.gson.GsonBuilder
 import matheo1712.cobbletrainers.CobblemonTrainers
+import matheo1712.cobbletrainers.DatapackFiles
+import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.MutableComponent
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.packs.resources.ResourceManager
-import java.io.InputStream
 
 /**
  * In-memory registry of the available trainers and their categories.
@@ -49,10 +49,7 @@ object TrainerRegistry {
     const val CATEGORY_FILE = "category"
     const val PACK_FILE = "pack"
 
-    private const val JSON_EXTENSION = ".json"
     private const val PATH_SEPARATOR = '/'
-
-    private val GSON: Gson = GsonBuilder().setPrettyPrinting().create()
 
     private val trainers = mutableMapOf<ResourceLocation, TrainerDefinition>()
     private val categories = mutableMapOf<ResourceLocation, TrainerCategory>()
@@ -70,36 +67,32 @@ object TrainerRegistry {
         categories.clear()
         packs.clear()
 
-        manager.listResources(DATAPACK_DIRECTORY) { path -> path.path.endsWith(JSON_EXTENSION) }
-            .forEach { (location, resource) ->
-                val relative = location.path
-                    .removePrefix("$DATAPACK_DIRECTORY$PATH_SEPARATOR")
-                    .removeSuffix(JSON_EXTENSION)
+        DatapackFiles.forEach(manager, DATAPACK_DIRECTORY) { id, file, resource ->
+            val name = id.path.substringAfterLast(PATH_SEPARATOR)
+            when {
+                id.path == PACK_FILE ->
+                    DatapackFiles.read(file, resource, TrainerPack::class.java) { packs[id.namespace] = it }
 
-                if (relative == PACK_FILE) {
-                    read(location, resource::open, TrainerPack::class.java) { id, pack ->
-                        packs[id.namespace] = pack
-                    }
-                } else if (relative.substringAfterLast(PATH_SEPARATOR) == CATEGORY_FILE) {
-                    val folder = relative.substringBeforeLast(PATH_SEPARATOR, "")
+                name == CATEGORY_FILE -> {
+                    val folder = id.path.substringBeforeLast(PATH_SEPARATOR, "")
                     if (folder.isEmpty()) {
                         CobblemonTrainers.LOGGER.warn(
                             "Ignoring {}: a {}.json describes the folder it sits in, and this one sits in none",
-                            location, CATEGORY_FILE
+                            file, CATEGORY_FILE
                         )
-                        return@forEach
-                    }
-                    read(location, resource::open, TrainerCategory::class.java) { id, category ->
-                        categories[id.withPath(folder)] = category
-                    }
-                } else {
-                    read(location, resource::open, TrainerDefinition::class.java) { id, definition ->
-                        val trainerId = id.withPath(relative)
-                        definition.validate(trainerId)
-                        trainers[trainerId] = definition
+                    } else {
+                        DatapackFiles.read(file, resource, TrainerCategory::class.java) {
+                            categories[ResourceLocation.fromNamespaceAndPath(id.namespace, folder)] = it
+                        }
                     }
                 }
+
+                else -> DatapackFiles.read(file, resource, TrainerDefinition::class.java) { definition ->
+                    definition.validate(id)
+                    trainers[id] = definition
+                }
             }
+        }
 
         listedOrder = sortForDisplay(trainers.filterValues { it.progress.listed }.toList())
 
@@ -110,32 +103,6 @@ object TrainerRegistry {
             trainers.keys.joinToString(", ")
         )
     }
-
-    /**
-     * Reads one JSON file. The ID handed to [accept] is the file's own location, which the
-     * caller narrows down to what it is registering. A parse error costs its file, not the
-     * whole reload.
-     */
-    private fun <T> read(
-        location: ResourceLocation,
-        openStream: () -> InputStream,
-        type: Class<T>,
-        accept: (ResourceLocation, T) -> Unit
-    ) {
-        try {
-            openStream().use { stream ->
-                stream.bufferedReader().use { reader ->
-                    accept(location, GSON.fromJson(reader, type))
-                }
-            }
-        } catch (e: Exception) {
-            CobblemonTrainers.LOGGER.error("Failed to load {}", location, e)
-        }
-    }
-
-    /** Same namespace, another path. Returns the location unchanged if the path is illegal. */
-    private fun ResourceLocation.withPath(path: String): ResourceLocation =
-        ResourceLocation.tryBuild(namespace, path) ?: this
 
     /**
      * Resolves the ID typed in the command.
@@ -165,18 +132,22 @@ object TrainerRegistry {
      * The ID is returned whether or not a definition still carries it: a trainer dropped from
      * the datapacks keeps its identity, which is what [TrainerProgress] is keyed on.
      */
-    fun idFromAspects(aspects: Collection<String>): ResourceLocation? {
-        val aspect = aspects.find { it.startsWith(CobblemonTrainers.TRAINER_ASPECT_PREFIX) } ?: return null
-        return ResourceLocation.tryParse(aspect.removePrefix(CobblemonTrainers.TRAINER_ASPECT_PREFIX))
-    }
+    fun idFromAspects(aspects: Collection<String>): ResourceLocation? = TrainerAspects.TRAINER.read(aspects)
 
     /** Finds the trainer tagged on an NPC entity, or null if it is not one of ours. */
     fun findByAspects(aspects: Collection<String>): TrainerDefinition? =
         idFromAspects(aspects)?.let { trainers[it] }
 
     fun get(id: ResourceLocation): TrainerDefinition? = trainers[id]
+
+    /**
+     * The trainer's name as a player reads it, or its ID for one that no pack provides any more
+     * or that has no name - a message naming nobody would say less than the ID does.
+     */
+    fun displayName(id: ResourceLocation): MutableComponent =
+        get(id)?.name?.takeIf { it.isNotBlank() }?.let { Component.translatable(it) }
+            ?: Component.literal(id.toString())
     fun allIds(): Set<ResourceLocation> = trainers.keys.toSet()
-    fun all(): Map<ResourceLocation, TrainerDefinition> = trainers.toMap()
 
     /**
      * The category a trainer belongs to, which is the folder it sits in, or null for one at
@@ -199,7 +170,7 @@ object TrainerRegistry {
      * The trainers a progress listing should show - the battle phone and `/listtrainers` - in
      * the order they are meant to be read: by datapack rank, then category, then ID.
      *
-     * Everything that presents progress to a player goes through here rather than [all]: the
+     * Everything that presents progress to a player goes through here rather than [allIds]: the
      * demo trainers shipped by this mod and by others are loaded in every world, and a player
      * has no reason to see them among the trainers they are meant to hunt down. See
      * [TrainerProgressRules.listed].

@@ -4,7 +4,7 @@ import com.cobblemon.mod.common.client.render.models.blockbench.PosableModel
 import com.cobblemon.mod.common.entity.npc.NPCEntity
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.math.Axis
-import matheo1712.cobbletrainers.CobblemonTrainers
+import matheo1712.cobbletrainers.trainers.TrainerAspects
 import matheo1712.cobbletrainers.trainers.TrainerOutfit
 import matheo1712.cobbletrainers.trainers.TrainerTrinketSlot
 import net.minecraft.client.Minecraft
@@ -96,7 +96,7 @@ object TrainerOutfitRenderer {
         var ours = false
         var trinkets: MutableList<Pair<TrainerTrinketSlot, ItemStack>>? = null
         for (aspect in npc.aspects) {
-            if (aspect.startsWith(CobblemonTrainers.TRAINER_ASPECT_PREFIX)) {
+            if (TrainerAspects.TRAINER.matches(aspect)) {
                 ours = true
                 continue
             }
@@ -114,18 +114,17 @@ object TrainerOutfitRenderer {
 
         if (!TrainerRig.pose(model)) return
 
-        val buffer = Minecraft.getInstance().renderBuffers().bufferSource()
+        val dressing = Dressing(npc, poseStack, Minecraft.getInstance().renderBuffers().bufferSource(), light)
 
         if (wearsSomething) {
-            armourLayer(npc).render(poseStack, buffer, light, npc, 0f, 0f, 0f, 0f, 0f, 0f)
+            armourLayer(npc).render(poseStack, dressing.buffer, light, npc, 0f, 0f, 0f, 0f, 0f, 0f)
         }
 
-        renderHand(npc, main, npc.mainArm, poseStack, buffer, light, model)
-        renderHand(npc, off, npc.mainArm.opposite, poseStack, buffer, light, model)
+        // Cobblemon draws the main hand itself as soon as the model offers it somewhere to draw.
+        if (!model.hasItemLocator()) dressing.hand(main, npc.mainArm)
+        dressing.hand(off, npc.mainArm.opposite)
 
-        trinkets?.forEach { (slot, stack) ->
-            renderTrinket(slot, npc, stack, poseStack, buffer, light)
-        }
+        trinkets?.forEach { (slot, stack) -> dressing.trinket(slot, stack) }
     }
 
     private fun armourLayer(
@@ -144,147 +143,135 @@ object TrainerOutfitRenderer {
         }
     }
 
-    /**
-     * One hand - vanilla's own `ItemInHandLayer` written out, because the hand it draws is ours
-     * to choose and because Cobblemon may already have drawn the main one.
-     *
-     * @param arm Which arm holds it. The off hand is the other one, so a left-handed trainer -
-     *   were Cobblemon ever to make one - keeps its ball on the right side.
-     */
-    private fun renderHand(
-        npc: NPCEntity,
-        stack: ItemStack,
-        arm: HumanoidArm,
-        poseStack: PoseStack,
-        buffer: MultiBufferSource,
-        light: Int,
-        model: PosableModel
-    ) {
-        if (stack.isEmpty) return
-        // Cobblemon draws the main hand itself as soon as the model offers it somewhere to draw.
-        if (arm == npc.mainArm && model.hasItemLocator()) return
-
-        val left = arm == HumanoidArm.LEFT
-        poseStack.pushPose()
-        TrainerRig.parent.model.translateToHand(arm, poseStack)
-        poseStack.mulPose(Axis.XP.rotationDegrees(-90f))
-        poseStack.mulPose(Axis.YP.rotationDegrees(180f))
-        poseStack.translate((if (left) -1f else 1f) / 16f, 0.125f, -0.625f)
-        renderItem(npc, stack, handContext(arm), left, poseStack, buffer, light)
-        poseStack.popPose()
-    }
-
-    /**
-     * Draws one trinket where it is worn.
-     *
-     * The transforms are the ones Mega Showdown uses for the same seven places, copied so that a
-     * trainer and a player wearing the same thing wear it the same way. No two of them share a
-     * spot, which is what lets a trainer wear the lot.
-     *
-     * Two of the seven - [TrainerTrinketSlot.CHEST] and [TrainerTrinketSlot.BELT] - are placed
-     * in plain body coordinates rather than off a bone, which is how that mod places them too.
-     * They therefore ignore whatever a bedrock animation is doing to the torso; the other five
-     * follow their limb.
-     */
-    private fun renderTrinket(
-        slot: TrainerTrinketSlot,
-        npc: NPCEntity,
-        stack: ItemStack,
-        poseStack: PoseStack,
-        buffer: MultiBufferSource,
-        light: Int
-    ) {
-        poseStack.pushPose()
-        when (slot) {
-            // On the head, nudged forward a hair when a helmet is already taking up the room.
-            TrainerTrinketSlot.FACE -> {
-                val depth = if (npc.getItemBySlot(EquipmentSlot.HEAD).isEmpty) 0f else -0.05f
-                TrainerRig.parent.model.head.translateAndRotate(poseStack)
-                poseStack.translate(0f, -0.25f, depth)
-                poseStack.scale(0.625f, 0.625f, 0.625f)
-                poseStack.mulPose(Axis.YP.rotationDegrees(180f))
-                poseStack.mulPose(Axis.XP.rotationDegrees(180f))
-                renderItem(npc, stack, ItemDisplayContext.HEAD, false, poseStack, buffer, light)
-            }
-
-            // Hung on the chest. Body coordinates, so it climbs back out of Cobblemon's space.
-            TrainerTrinketSlot.CHEST -> {
-                poseStack.translate(0f, -1.5f, 0f)
-                poseStack.translate(0f, -0.25f, 0f)
-                poseStack.mulPose(Axis.YP.rotationDegrees(180f))
-                poseStack.mulPose(Axis.XP.rotationDegrees(180f))
-                poseStack.scale(0.58f, 0.58f, 0.58f)
-                renderItem(npc, stack, ItemDisplayContext.HEAD, false, poseStack, buffer, light)
-            }
-
-            // The free arm, twice over: the bracelet at the wrist, the ring a notch above it.
-            TrainerTrinketSlot.WRIST, TrainerTrinketSlot.FOREARM -> {
-                val arm = npc.mainArm.opposite
-                val left = arm == HumanoidArm.LEFT
-                TrainerRig.parent.model.translateToHand(arm, poseStack)
-                poseStack.mulPose(Axis.XP.rotationDegrees(-90f))
-                poseStack.mulPose(Axis.YP.rotationDegrees(180f))
-                val depth = if (slot == TrainerTrinketSlot.WRIST) -0.625f else -0.5f
-                poseStack.translate(if (left) -0.0625f else 0.0625f, 0.125f, depth)
-                renderItem(npc, stack, handContext(arm), left, poseStack, buffer, light)
-            }
-
-            // Across the back of the main hand, over whatever that hand is holding.
-            TrainerTrinketSlot.HAND -> {
-                val arm = npc.mainArm
-                val left = arm == HumanoidArm.LEFT
-                TrainerRig.parent.model.translateToHand(arm, poseStack)
-                poseStack.mulPose(Axis.XP.rotationDegrees(-90f))
-                poseStack.translate(if (left) 0.0625f else -0.0625f, 0.125f, 0.1875f)
-                renderItem(npc, stack, handContext(arm), left, poseStack, buffer, light)
-            }
-
-            // On the belt, pushed out a little when armour is in the way. Body coordinates again.
-            TrainerTrinketSlot.BELT -> {
-                poseStack.translate(0f, -1.5f, 0f)
-                val depth = if (npc.getItemBySlot(EquipmentSlot.CHEST).isEmpty &&
-                    npc.getItemBySlot(EquipmentSlot.LEGS).isEmpty
-                ) -0.2f else -0.27f
-                poseStack.translate(-0.15f, 0.55f, depth)
-                poseStack.mulPose(Axis.YP.rotationDegrees(180f))
-                poseStack.mulPose(Axis.XP.rotationDegrees(180f))
-                poseStack.scale(0.18f, 0.18f, 0.18f)
-                renderItem(npc, stack, ItemDisplayContext.HEAD, false, poseStack, buffer, light)
-            }
-
-            // The right ankle, grown a touch to clear a pair of leggings.
-            TrainerTrinketSlot.ANKLE -> {
-                TrainerRig.parent.model.rightLeg.translateAndRotate(poseStack)
-                poseStack.mulPose(Axis.ZP.rotationDegrees(180f))
-                if (!npc.getItemBySlot(EquipmentSlot.LEGS).isEmpty) {
-                    poseStack.scale(1.2f, 1.2f, 1.2f)
-                }
-                renderItem(npc, stack, ItemDisplayContext.NONE, false, poseStack, buffer, light)
-            }
-        }
-        poseStack.popPose()
-    }
-
-    private fun handContext(arm: HumanoidArm): ItemDisplayContext =
-        if (arm == HumanoidArm.LEFT) ItemDisplayContext.THIRD_PERSON_LEFT_HAND
-        else ItemDisplayContext.THIRD_PERSON_RIGHT_HAND
-
-    private fun renderItem(
-        npc: NPCEntity,
-        stack: ItemStack,
-        context: ItemDisplayContext,
-        left: Boolean,
-        poseStack: PoseStack,
-        buffer: MultiBufferSource,
-        light: Int
-    ) {
-        Minecraft.getInstance().itemRenderer.renderStatic(
-            npc, stack, context, left, poseStack, buffer, npc.level(),
-            light, OverlayTexture.NO_OVERLAY, npc.id
-        )
-    }
-
     /** Whether Cobblemon's own held-item call has somewhere to draw on this model. */
     private fun PosableModel.hasItemLocator(): Boolean =
         currentState?.locatorStates?.containsKey(COBBLEMON_ITEM_LOCATOR) == true
+
+    /** One trainer being dressed this frame: what every item drawn on it needs. */
+    private class Dressing(
+        val npc: NPCEntity,
+        val pose: PoseStack,
+        val buffer: MultiBufferSource,
+        val light: Int
+    ) {
+
+        /**
+         * One hand - vanilla's own `ItemInHandLayer` written out, because the hand it draws is
+         * ours to choose and because Cobblemon may already have drawn the main one.
+         *
+         * @param arm Which arm holds it. The off hand is the other one, so a left-handed trainer -
+         *   were Cobblemon ever to make one - keeps its ball on the right side.
+         */
+        fun hand(stack: ItemStack, arm: HumanoidArm) {
+            if (stack.isEmpty) return
+            pose.pushPose()
+            onArm(stack, arm, HAND_DEPTH)
+            pose.popPose()
+        }
+
+        /**
+         * Draws one trinket where it is worn.
+         *
+         * The transforms are the ones Mega Showdown uses for the same seven places, copied so that
+         * a trainer and a player wearing the same thing wear it the same way. No two of them share
+         * a spot, which is what lets a trainer wear the lot.
+         *
+         * Two of the seven - [TrainerTrinketSlot.CHEST] and [TrainerTrinketSlot.BELT] - are placed
+         * in plain body coordinates rather than off a bone, which is how that mod places them too.
+         * They therefore ignore whatever a bedrock animation is doing to the torso; the other five
+         * follow their limb.
+         */
+        fun trinket(slot: TrainerTrinketSlot, stack: ItemStack) {
+            pose.pushPose()
+            when (slot) {
+                // On the head, nudged forward a hair when a helmet is already taking up the room.
+                TrainerTrinketSlot.FACE -> {
+                    TrainerRig.parent.model.head.translateAndRotate(pose)
+                    pose.translate(0f, -0.25f, if (wears(EquipmentSlot.HEAD)) -0.05f else 0f)
+                    pose.scale(0.625f, 0.625f, 0.625f)
+                    turnOutwards()
+                    item(stack, ItemDisplayContext.HEAD, false)
+                }
+
+                // Hung on the chest. Body coordinates, so it climbs back out of Cobblemon's space.
+                TrainerTrinketSlot.CHEST -> {
+                    pose.translate(0f, -1.5f, 0f)
+                    pose.translate(0f, -0.25f, 0f)
+                    turnOutwards()
+                    pose.scale(0.58f, 0.58f, 0.58f)
+                    item(stack, ItemDisplayContext.HEAD, false)
+                }
+
+                // The free arm, twice over: the bracelet at the wrist, the ring a notch above it.
+                TrainerTrinketSlot.WRIST -> onArm(stack, npc.mainArm.opposite, HAND_DEPTH)
+                TrainerTrinketSlot.FOREARM -> onArm(stack, npc.mainArm.opposite, FOREARM_DEPTH)
+
+                // Across the back of the main hand, over whatever that hand is holding.
+                TrainerTrinketSlot.HAND -> {
+                    val arm = npc.mainArm
+                    val left = arm == HumanoidArm.LEFT
+                    TrainerRig.parent.model.translateToHand(arm, pose)
+                    pose.mulPose(Axis.XP.rotationDegrees(-90f))
+                    pose.translate(if (left) 0.0625f else -0.0625f, 0.125f, 0.1875f)
+                    item(stack, handContext(arm), left)
+                }
+
+                // On the belt, pushed out a little when armour is in the way. Body coordinates again.
+                TrainerTrinketSlot.BELT -> {
+                    pose.translate(0f, -1.5f, 0f)
+                    val bare = !wears(EquipmentSlot.CHEST) && !wears(EquipmentSlot.LEGS)
+                    pose.translate(-0.15f, 0.55f, if (bare) -0.2f else -0.27f)
+                    turnOutwards()
+                    pose.scale(0.18f, 0.18f, 0.18f)
+                    item(stack, ItemDisplayContext.HEAD, false)
+                }
+
+                // The right ankle, grown a touch to clear a pair of leggings.
+                TrainerTrinketSlot.ANKLE -> {
+                    TrainerRig.parent.model.rightLeg.translateAndRotate(pose)
+                    pose.mulPose(Axis.ZP.rotationDegrees(180f))
+                    if (wears(EquipmentSlot.LEGS)) pose.scale(1.2f, 1.2f, 1.2f)
+                    item(stack, ItemDisplayContext.NONE, false)
+                }
+            }
+            pose.popPose()
+        }
+
+        /** Held in [arm]'s hand, [depth] along the forearm: the hand itself, or a notch above it. */
+        private fun onArm(stack: ItemStack, arm: HumanoidArm, depth: Float) {
+            val left = arm == HumanoidArm.LEFT
+            TrainerRig.parent.model.translateToHand(arm, pose)
+            pose.mulPose(Axis.XP.rotationDegrees(-90f))
+            pose.mulPose(Axis.YP.rotationDegrees(180f))
+            pose.translate(if (left) -0.0625f else 0.0625f, 0.125f, depth)
+            item(stack, handContext(arm), left)
+        }
+
+        /** Turns an item drawn in a head context to face away from the body. */
+        private fun turnOutwards() {
+            pose.mulPose(Axis.YP.rotationDegrees(180f))
+            pose.mulPose(Axis.XP.rotationDegrees(180f))
+        }
+
+        private fun wears(slot: EquipmentSlot): Boolean = !npc.getItemBySlot(slot).isEmpty
+
+        private fun handContext(arm: HumanoidArm): ItemDisplayContext =
+            if (arm == HumanoidArm.LEFT) ItemDisplayContext.THIRD_PERSON_LEFT_HAND
+            else ItemDisplayContext.THIRD_PERSON_RIGHT_HAND
+
+        private fun item(stack: ItemStack, context: ItemDisplayContext, left: Boolean) {
+            Minecraft.getInstance().itemRenderer.renderStatic(
+                npc, stack, context, left, pose, buffer, npc.level(),
+                light, OverlayTexture.NO_OVERLAY, npc.id
+            )
+        }
+
+        private companion object {
+            /** How far along the forearm a held item - and a bracelet - sits. */
+            const val HAND_DEPTH = -0.625f
+
+            /** A notch above the wrist, for a second thing worn on the same arm. */
+            const val FOREARM_DEPTH = -0.5f
+        }
+    }
 }

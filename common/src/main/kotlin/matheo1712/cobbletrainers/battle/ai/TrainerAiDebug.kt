@@ -31,23 +31,16 @@ object TrainerAiDebug {
             false
         }
 
-    fun isWatching(player: ServerPlayer): Boolean = player.uuid in watchers
-
     /**
-     * True when nobody is listening, so a caller can skip building its message. Every correction
-     * would otherwise format a line and throw it away, on every turn of every battle.
+     * Logs what the AI did to [pokemon] and why, at debug level, and sends it to the players of
+     * [battle] who have the switch on. The chat line is only built when someone is listening:
+     * every correction of every battle comes through here.
      */
-    fun idle(): Boolean = watchers.isEmpty()
-
-    /** Sends [detail] to the players of [battle] who have the switch on. */
-    fun report(battle: PokemonBattle, detail: String) {
+    fun note(battle: PokemonBattle, pokemon: String, detail: String) {
+        CobblemonTrainers.LOGGER.debug("Trainer AI: {}", detail)
         if (watchers.isEmpty()) return
-        battle.players
-            .filter { it.uuid in watchers }
-            .forEach {
-                it.sendSystemMessage(
-                    CobblemonTrainers.lang("chat.ai_debug", detail).withStyle(ChatFormatting.DARK_GRAY)
-                )
-            }
+
+        val line = CobblemonTrainers.lang("chat.ai_debug", "$pokemon: $detail").withStyle(ChatFormatting.DARK_GRAY)
+        battle.players.filter { it.uuid in watchers }.forEach { it.sendSystemMessage(line) }
     }
 }

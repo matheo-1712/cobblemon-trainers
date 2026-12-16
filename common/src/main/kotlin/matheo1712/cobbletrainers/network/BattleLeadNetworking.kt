@@ -1,10 +1,10 @@
 package matheo1712.cobbletrainers.network
 
-import matheo1712.cobbletrainers.platform.Platform
-
+import io.netty.buffer.ByteBuf
 import matheo1712.cobbletrainers.CobblemonTrainers
 import matheo1712.cobbletrainers.battle.TrainerLead
-import net.minecraft.network.RegistryFriendlyByteBuf
+import matheo1712.cobbletrainers.platform.Platform
+import net.minecraft.core.UUIDUtil
 import net.minecraft.network.codec.StreamCodec
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
 import java.util.UUID
@@ -50,15 +50,9 @@ data class SelectedPokemonPayload(val pokemon: UUID?) : CustomPacketPayload {
         val TYPE: CustomPacketPayload.Type<SelectedPokemonPayload> =
             CustomPacketPayload.Type(CobblemonTrainers.id("selected_pokemon"))
 
-        val CODEC: StreamCodec<RegistryFriendlyByteBuf, SelectedPokemonPayload> =
-            CustomPacketPayload.codec(
-                { payload, buf ->
-                    buf.writeBoolean(payload.pokemon != null)
-                    payload.pokemon?.let { buf.writeUUID(it) }
-                },
-                { buf ->
-                    SelectedPokemonPayload(if (buf.readBoolean()) buf.readUUID() else null)
-                }
-            )
+        val CODEC: StreamCodec<ByteBuf, SelectedPokemonPayload> = StreamCodec.composite(
+            UUIDUtil.STREAM_CODEC.nullable(), SelectedPokemonPayload::pokemon,
+            ::SelectedPokemonPayload
+        )
     }
 }

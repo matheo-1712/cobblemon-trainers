@@ -2,7 +2,6 @@ package matheo1712.cobbletrainers.command
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import com.mojang.brigadier.context.CommandContext
-import com.mojang.brigadier.exceptions.SimpleCommandExceptionType
 import matheo1712.cobbletrainers.CobblemonTrainers
 import matheo1712.cobbletrainers.trainers.TrainerRegistry
 import matheo1712.cobbletrainers.trainers.TrainerDefinition
@@ -37,16 +36,13 @@ import net.minecraft.server.level.ServerPlayer
  */
 object ListTrainersCommand {
 
-    private const val NAME = "list"
     private const val ARG_TARGET = "player"
 
-    private val NO_TRAINERS =
-        SimpleCommandExceptionType(CobblemonTrainers.lang("command.list_trainers.empty"))
-    private val NONE_LISTED =
-        SimpleCommandExceptionType(CobblemonTrainers.lang("command.list_trainers.none_listed"))
+    private val NO_TRAINERS = failure("command.list_trainers.empty")
+    private val NONE_LISTED = failure("command.list_trainers.none_listed")
 
     fun node(): LiteralArgumentBuilder<CommandSourceStack> =
-        Commands.literal(NAME)
+        Commands.literal("list")
             .then(
                 Commands.argument(ARG_TARGET, EntityArgument.player())
                     .executes { ctx -> execute(ctx, EntityArgument.getPlayer(ctx, ARG_TARGET)) }
@@ -63,14 +59,14 @@ object ListTrainersCommand {
         if (sorted.isEmpty()) throw NONE_LISTED.create()
 
         val progress = TrainerProgress.of(source.server)
-        val defeated = sorted.count { (id, _) -> progress.hasDefeated(id, target.uuid) }
+        val beaten = sorted.map { it.first }.filterTo(HashSet()) { progress.hasDefeated(it, target.uuid) }
 
         source.sendSuccess(
             {
                 CobblemonTrainers.lang(
                     "command.list_trainers.header",
                     target.displayName ?: target.name,
-                    Component.literal(defeated.toString()),
+                    Component.literal(beaten.size.toString()),
                     Component.literal(sorted.size.toString())
                 ).withStyle(ChatFormatting.GOLD)
             },
@@ -81,16 +77,16 @@ object ListTrainersCommand {
         // headings go - the order the battle phone shows is preserved.
         sorted.groupBy { (id, _) -> TrainerRegistry.categoryOf(id) }
             .forEach { (category, group) ->
-                val beaten = group.count { (id, _) -> progress.hasDefeated(id, target.uuid) }
-                source.sendSuccess({ categoryLine(category, beaten, group.size) }, false)
+                val heading = categoryLine(category, group.count { (id, _) -> id in beaten }, group.size)
+                source.sendSuccess({ heading }, false)
 
                 group.forEach { (id, definition) ->
-                    val line = entryLine(id, definition, target, progress.hasDefeated(id, target.uuid))
+                    val line = entryLine(id, definition, target, id in beaten)
                     source.sendSuccess({ line }, false)
                 }
             }
 
-        return defeated
+        return beaten.size
     }
 
     private fun categoryLine(category: ResourceLocation?, defeated: Int, total: Int): Component {
@@ -111,8 +107,12 @@ object ListTrainersCommand {
         target: ServerPlayer,
         defeated: Boolean
     ): Component {
-        val key = if (defeated) "command.list_trainers.entry.defeated" else "command.list_trainers.entry.pending"
-        val line = CobblemonTrainers.lang(key, Component.literal(id.toString()), Component.translatable(definition.name))
+        val key = if (defeated) "defeated" else "pending"
+        val line = CobblemonTrainers.lang(
+            "command.list_trainers.entry.$key",
+            Component.literal(id.toString()),
+            Component.translatable(definition.name)
+        )
             .withStyle(if (defeated) ChatFormatting.GREEN else ChatFormatting.GRAY)
 
         if (defeated && !definition.progress.allowsRematch) {

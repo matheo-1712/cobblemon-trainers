@@ -1,9 +1,8 @@
 package matheo1712.cobbletrainers.client.gui
 
-import matheo1712.cobbletrainers.client.platform.ClientPlatform
-
 import matheo1712.cobbletrainers.CobblemonTrainers
 import matheo1712.cobbletrainers.block.TrainerSpawnerBlockEntity
+import matheo1712.cobbletrainers.client.platform.ClientPlatform
 import matheo1712.cobbletrainers.network.ConfigureTrainerSpawnerPayload
 import matheo1712.cobbletrainers.network.OpenTrainerSpawnerPayload
 import matheo1712.cobbletrainers.network.RespawnTrainerSpawnerPayload
@@ -67,24 +66,23 @@ class TrainerSpawnerScreen(private val data: OpenTrainerSpawnerPayload) :
         radiusBox = numberBox(panelLeft, height - 56, radiusValue) { radiusValue = it }
         delayBox = numberBox(panelLeft + HALF_WIDTH + GAP, height - 56, delayValue) { delayValue = it }
 
-        addRenderableWidget(
-            Button.builder(CommonComponents.GUI_DONE) { commit() }
-                .bounds(panelLeft, height - 28, ACTION_WIDTH, 20)
-                .build()
-        )
-        addRenderableWidget(
-            Button.builder(CobblemonTrainers.lang("screen.trainer_spawner.respawn")) {
-                ClientPlatform.current.send(RespawnTrainerSpawnerPayload(data.pos))
-            }.bounds(panelLeft + ACTION_WIDTH + GAP, height - 28, ACTION_WIDTH, 20).build()
-        )
-        addRenderableWidget(
-            Button.builder(CommonComponents.GUI_CANCEL) { onClose() }
-                .bounds(panelLeft + 2 * (ACTION_WIDTH + GAP), height - 28, ACTION_WIDTH, 20)
-                .build()
-        )
+        action(0, CommonComponents.GUI_DONE) { commit() }
+        action(1, CobblemonTrainers.lang("screen.trainer_spawner.respawn")) {
+            ClientPlatform.current.send(RespawnTrainerSpawnerPayload(data.pos))
+        }
+        action(2, CommonComponents.GUI_CANCEL) { onClose() }
 
         trainerList.refresh(trainerValue)
         trainerList.selectExactly(trainerValue)
+    }
+
+    /** One of the three buttons along the bottom, [column] counted from the left. */
+    private fun action(column: Int, label: Component, onPress: () -> Unit) {
+        addRenderableWidget(
+            Button.builder(label) { onPress() }
+                .bounds(panelLeft + column * (ACTION_WIDTH + GAP), height - 28, ACTION_WIDTH, 20)
+                .build()
+        )
     }
 
     private fun numberBox(x: Int, y: Int, initial: String, onChange: (String) -> Unit): EditBox {

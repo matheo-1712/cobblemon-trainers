@@ -13,30 +13,25 @@ import matheo1712.cobbletrainers.advancement.LeagueCompletedTrigger
 import matheo1712.cobbletrainers.battle.TrainerBattleInteraction
 import matheo1712.cobbletrainers.battle.TrainerBattleIntro
 import matheo1712.cobbletrainers.platform.Platform
-import matheo1712.cobbletrainers.trainers.TrainerCalls
+import matheo1712.cobbletrainers.trainers.OrphanSweeper
+import matheo1712.cobbletrainers.trainers.TrainerAspects
 import matheo1712.cobbletrainers.trainers.TrainerProgress
 import matheo1712.cobbletrainers.trainers.TrainerRegistry
 import matheo1712.cobbletrainers.trainers.TrainerRewards
-import matheo1712.cobbletrainers.trainers.TrainerSpawner
+import matheo1712.cobbletrainers.trainers.TrainerSummons
 import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.MutableComponent
-import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.MinecraftServer
-import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
-import net.minecraft.world.entity.Entity
 import net.minecraft.world.phys.Vec3
 import java.util.UUID
-import kotlin.math.abs
 import kotlin.math.atan2
-import kotlin.math.cos
-import kotlin.math.roundToInt
-import kotlin.math.sin
 
 /**
- * The tournaments being played: one per player and one per league, from the moment they sign up with a league's
- * host to the last trainer beaten - or to the first battle that does not end in a win.
+ * The tournaments being played: one per player and one per league, from the moment they sign
+ * up with a league's host to the last trainer beaten - or to the first battle that does not
+ * end in a win.
  *
  * A run is a small state machine, and [tick] is what moves it:
  *
@@ -57,7 +52,7 @@ import kotlin.math.sin
  * that no victory came to claim, is over.
  *
  * Runs live in memory. The trainer a run spawned carries the player in an aspect, like a
- * called trainer does, which is what lets [discardOrphans] take away one that a restart left
+ * called trainer does, which is what lets [orphans] take away one that a restart left
  * standing with no run behind it.
  */
 object LeagueRuns {
@@ -110,13 +105,13 @@ object LeagueRuns {
 
     private val runs = mutableMapOf<UUID, Run>()
 
-    /** Tournament trainers read back from the save, judged on the next tick. See [TrainerCalls]. */
-    private val pendingOrphans = mutableListOf<NPCEntity>()
+    /** Tournament trainers a restart left standing with no run behind them. */
+    private val orphans = OrphanSweeper(TrainerAspects.LEAGUE_RUN) { runs[it]?.opponent }
 
     fun register() {
         // Leaving is forfeiting, and it takes the trainer out of the world before the save.
         Platform.current.onDisconnect { player -> runs[player.uuid]?.let(::end) }
-        Platform.current.onEntityLoad { entity, _ -> queueOrphan(entity) }
+        orphans.register()
     }
 
     // ---------------------------------------------------------------- signing up
@@ -154,7 +149,7 @@ object LeagueRuns {
     }
 
     /** Whether that NPC is a trainer a tournament spawned, which only its own run may start. */
-    fun isOpponent(npc: NPCEntity): Boolean = ownerOf(npc) != null
+    fun isOpponent(npc: NPCEntity): Boolean = TrainerAspects.LEAGUE_RUN.isIn(npc.aspects)
 
     // ---------------------------------------------------------------- the machine
 
@@ -168,19 +163,11 @@ object LeagueRuns {
             return fail(run, player, CobblemonTrainers.lang("chat.league.team_changed"))
         }
 
-        val level = player.serverLevel()
-        val spot = arenaSpot(run, player) ?: findSpot(level, player, run.host)
+        val spot = arenaSpot(run, player) ?: findSpot(player, run.host)
             ?: return fail(run, player, CobblemonTrainers.lang("chat.league.no_room"))
 
-        val opponent = TrainerSpawner.spawn(
-            server = player.server,
-            level = level,
-            position = spot,
-            definition = definition,
-            trainerId = trainerId,
-            yRot = facing(spot, player.position()),
-            extraAspects = listOf(CobblemonTrainers.LEAGUE_RUN_ASPECT_PREFIX + player.uuid)
-        ) ?: return fail(run, player, CobblemonTrainers.lang("chat.league.spawn_failed"))
+        val opponent = TrainerSummons.spawnFor(player, spot, definition, trainerId, TrainerAspects.LEAGUE_RUN)
+            ?: return fail(run, player, CobblemonTrainers.lang("chat.league.spawn_failed"))
 
         run.opponent = opponent
         run.battle = null
@@ -194,7 +181,6 @@ object LeagueRuns {
     }
 
     fun tick(server: MinecraftServer) {
-        discardOrphans()
         if (runs.isEmpty()) return
 
         val now = server.tickCount
@@ -242,7 +228,7 @@ object LeagueRuns {
         val league = run.league
         if (run.step >= league.members.size) return complete(run, player)
 
-        val next = trainerName(league.members[run.step])
+        val next = TrainerRegistry.displayName(league.members[run.step])
         if (run.host.isRemoved) {
             // Nobody left to ask the question: the tournament simply goes on.
             player.sendSystemMessage(
@@ -255,14 +241,17 @@ object LeagueRuns {
         }
 
         enter(run, Phase.TALKING, player.server)
+        // A button answers only the pause it was drawn for: not a run that ended meanwhile,
+        // nor one that already moved on.
+        val current = { runs[player.uuid] === run && run.phase == Phase.TALKING }
         LeagueDialogue.between(
             host = run.host,
             player = player,
             league = league,
             won = run.step,
             next = next,
-            onContinue = { if (runs[player.uuid] === run && run.phase == Phase.TALKING) advance(run, player) },
-            onForfeit = { if (runs[player.uuid] === run && run.phase == Phase.TALKING) fail(run, player) }
+            onContinue = { if (current()) advance(run, player) },
+            onForfeit = { if (current()) fail(run, player) }
         )
     }
 
@@ -291,7 +280,11 @@ object LeagueRuns {
         val league = run.league
         val own = league.definition.host.messages.lose.takeIf { it.isNotBlank() }
         val line = if (own != null) {
-            CobblemonTrainers.lang("chat.trainer_message", Component.translatable(league.hostName), Component.translatable(own))
+            CobblemonTrainers.lang(
+                "chat.trainer_message",
+                Component.translatable(league.hostName),
+                Component.translatable(own)
+            )
         } else {
             CobblemonTrainers.lang("chat.league.failed", Component.translatable(league.displayName))
         }
@@ -354,12 +347,8 @@ object LeagueRuns {
         val party = player.party().toList()
         if (party.any { it.uuid !in team }) return false
 
-        var lowered = false
-        for (pokemon in party) {
-            if (lower(pokemon, team.getValue(pokemon.uuid))) lowered = true
-        }
-
-        if (lowered) {
+        // Every Pokémon is lowered, so no short-circuit: `count` rather than `any`.
+        if (party.count { lower(it, team.getValue(it.uuid)) } > 0) {
             player.sendSystemMessage(CobblemonTrainers.lang("chat.league.carried").withStyle(ChatFormatting.GRAY))
         }
         return true
@@ -426,7 +415,8 @@ object LeagueRuns {
      * The search starts on the side of the player facing away from the host and fans out from
      * there, so the trainer does not land on the character the player is talking to.
      */
-    private fun findSpot(level: ServerLevel, player: ServerPlayer, host: NPCEntity): Vec3? {
+    private fun findSpot(player: ServerPlayer, host: NPCEntity): Vec3? {
+        val level = player.serverLevel()
         val origin = player.blockPosition()
         val away = atan2(player.z - host.z, player.x - host.x)
 
@@ -435,56 +425,12 @@ object LeagueRuns {
                 // 0, +1, -1, +2, -2... sixteenths of a turn either side of `away`.
                 val turn = ((step + 1) / 2) * (if (step % 2 == 1) 1 else -1)
                 val angle = away + turn * 2 * Math.PI / SPAWN_ANGLES
-                val x = origin.x + (cos(angle) * radius).roundToInt()
-                val z = origin.z + (sin(angle) * radius).roundToInt()
-
-                val standing = TrainerCalls.standingSpot(level, x, z, origin.y) ?: continue
-                if (abs(standing.y - origin.y) > SPAWN_MAX_RISE) continue
-                return Vec3(x + 0.5, standing.y.toDouble(), z + 0.5)
+                TrainerSummons.spotAt(level, origin, radius.toDouble(), angle, SPAWN_MAX_RISE)?.let { return it }
             }
         }
         return null
     }
 
-    /** Degrees a trainer turns to look from [from] towards [to]. */
-    private fun facing(from: Vec3, to: Vec3): Float =
-        (Math.toDegrees(atan2(to.z - from.z, to.x - from.x)) - 90.0).toFloat()
-
-    // ---------------------------------------------------------------- leftovers
-
-    private fun queueOrphan(entity: Entity) {
-        if (entity is NPCEntity && ownerOf(entity) != null) pendingOrphans += entity
-    }
-
-    /**
-     * Removes the tournament trainers no run is waiting on any more. A run lives in memory, an
-     * entity on disk: quit a world mid-tournament and the two disagree. Judged a tick after the
-     * entity joined, by which time a trainer spawned for a live run has been written down.
-     */
-    private fun discardOrphans() {
-        if (pendingOrphans.isEmpty()) return
-
-        pendingOrphans.forEach { entity ->
-            if (entity.isRemoved) return@forEach
-            val owner = ownerOf(entity) ?: return@forEach
-            if (runs[owner]?.opponent === entity) return@forEach
-            entity.discard()
-        }
-        pendingOrphans.clear()
-    }
-
-    private fun ownerOf(npc: NPCEntity): UUID? =
-        npc.aspects.firstOrNull { it.startsWith(CobblemonTrainers.LEAGUE_RUN_ASPECT_PREFIX) }
-            ?.removePrefix(CobblemonTrainers.LEAGUE_RUN_ASPECT_PREFIX)
-            ?.let { runCatching { UUID.fromString(it) }.getOrNull() }
-
-    private fun trainerName(trainerId: ResourceLocation): Component =
-        TrainerRegistry.get(trainerId)?.name?.takeIf { it.isNotBlank() }?.let { Component.translatable(it) }
-            ?: Component.literal(trainerId.toString())
-
     /** A world that closed takes its runs with it: the next one may hold other leagues. */
-    fun clear() {
-        runs.clear()
-        pendingOrphans.clear()
-    }
+    fun clear() = runs.clear()
 }

@@ -1,7 +1,6 @@
 package matheo1712.cobbletrainers.trainers
 
 import com.cobblemon.mod.common.entity.npc.NPCEntity
-import matheo1712.cobbletrainers.CobblemonTrainers
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.world.entity.EquipmentSlot
@@ -74,8 +73,6 @@ enum class TrainerTrinketSlot(val id: String) {
  */
 object TrainerOutfit {
 
-    private val LOGGER = CobblemonTrainers.LOGGER
-
     /**
      * The slots, paired with the field of [TrainerCosmetics] that fills each. Iterating this is
      * what keeps [dress] and [validate] from ever disagreeing about which fields exist.
@@ -130,28 +127,20 @@ object TrainerOutfit {
             // Checked here rather than left to the client: an aspect naming an item nothing
             // provides would be dead weight in the entity's NBT for as long as it lives.
             if (!BuiltInRegistries.ITEM.containsKey(id)) continue
-            npc.appliedAspects.add(trinketAspect(slot, id))
+            npc.appliedAspects.add(TrainerAspects.TRINKET.of(slot to id))
         }
     }
 
-    /** The aspect a trainer carries for one trinket. */
-    fun trinketAspect(slot: TrainerTrinketSlot, item: ResourceLocation): String =
-        "${CobblemonTrainers.TRINKET_ASPECT_PREFIX}${slot.id}:$item"
-
     /**
-     * Reads one back, as a slot and the item it names, or null when the aspect is not one of
-     * ours or names an item nothing provides.
+     * Reads a [trinket aspect][TrainerAspects.TRINKET] back, as a slot and the item it names, or
+     * null when the aspect is not one or names an item nothing provides.
      *
      * This is the client's only way in: it has no trainer registry to ask, so what the entity
      * carries is all it knows.
      */
     fun readTrinketAspect(aspect: String): Pair<TrainerTrinketSlot, ItemStack>? {
-        if (!aspect.startsWith(CobblemonTrainers.TRINKET_ASPECT_PREFIX)) return null
-
-        val body = aspect.removePrefix(CobblemonTrainers.TRINKET_ASPECT_PREFIX)
-        val slot = TrainerTrinketSlot.of(body.substringBefore(':')) ?: return null
-        val stack = resolve(body.substringAfter(':', "")) ?: return null
-        return slot to stack
+        val (slot, item) = TrainerAspects.TRINKET.parse(aspect) ?: return null
+        return slot to (resolve(item.toString()) ?: return null)
     }
 
     /**
@@ -171,10 +160,10 @@ object TrainerOutfit {
 
     private fun complain(id: ResourceLocation, slot: String, declared: String?) {
         if (declared == null || resolve(declared) != null) return
-        LOGGER.warn(
-            "Trainer {}: cosmetics slot '{}' names '{}', which no item provides. The trainer " +
+        warnTrainer(
+            id, "cosmetics slot '{}' names '{}', which no item provides. The trainer " +
                 "wears nothing there. Is the mod that provides it installed?",
-            id, slot, declared
+            slot, declared
         )
     }
 

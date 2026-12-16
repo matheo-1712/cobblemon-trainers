@@ -1,9 +1,9 @@
 package matheo1712.cobbletrainers.network
 
-import matheo1712.cobbletrainers.platform.Platform
-
+import io.netty.buffer.ByteBuf
 import matheo1712.cobbletrainers.CobblemonTrainers
-import net.minecraft.network.RegistryFriendlyByteBuf
+import matheo1712.cobbletrainers.platform.Platform
+import net.minecraft.network.codec.ByteBufCodecs
 import net.minecraft.network.codec.StreamCodec
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
 import net.minecraft.resources.ResourceLocation
@@ -74,21 +74,11 @@ data class BattleMusicPayload(
         val TYPE: CustomPacketPayload.Type<BattleMusicPayload> =
             CustomPacketPayload.Type(CobblemonTrainers.id("battle_music"))
 
-        val CODEC: StreamCodec<RegistryFriendlyByteBuf, BattleMusicPayload> =
-            CustomPacketPayload.codec(
-                { payload, buf ->
-                    buf.writeBoolean(payload.track != null)
-                    payload.track?.let { buf.writeResourceLocation(it) }
-                    buf.writeFloat(payload.volume)
-                    buf.writeFloat(payload.pitch)
-                },
-                { buf ->
-                    BattleMusicPayload(
-                        if (buf.readBoolean()) buf.readResourceLocation() else null,
-                        buf.readFloat(),
-                        buf.readFloat()
-                    )
-                }
-            )
+        val CODEC: StreamCodec<ByteBuf, BattleMusicPayload> = StreamCodec.composite(
+            ResourceLocation.STREAM_CODEC.nullable(), BattleMusicPayload::track,
+            ByteBufCodecs.FLOAT, BattleMusicPayload::volume,
+            ByteBufCodecs.FLOAT, BattleMusicPayload::pitch,
+            ::BattleMusicPayload
+        )
     }
 }

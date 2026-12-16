@@ -10,7 +10,6 @@ import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.MutableComponent
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.level.ServerPlayer
-import net.minecraft.world.item.Item
 import java.util.Locale
 
 /**
@@ -61,129 +60,107 @@ object TrainerLock {
     ): List<Component> {
         val requirements = definition.requirements() ?: return emptyList()
         val progress = TrainerProgress.of(player.server)
-        val missing = mutableListOf<Component>()
-
-        requirements.defeated.forEach { raw ->
-            val required = resolve(raw, trainerId) ?: run {
-                CobblemonTrainers.LOGGER.warn(
-                    "Trainer {} requires an unreadable trainer ID '{}'", trainerId, raw
-                )
-                return@forEach
-            }
-            if (progress.hasDefeated(required, player.uuid)) return@forEach
-
-            val name = TrainerRegistry.get(required)?.name?.let { Component.translatable(it) }
-                ?: Component.literal(required.toString())
-            missing += CobblemonTrainers.lang("requirement.defeated", name)
-        }
-
-        requirements.victories?.let { victories ->
-            val category = victories.category?.let { resolve(it, trainerId) }
-            // A champion may ask for every champion: they never count towards themselves.
-            val pool = TrainerRegistry.listedIds(victories.pack, category) - trainerId
-            val count = victories.count?.takeIf { it.isJsonPrimitive }?.asString
-            val required = when {
-                count.equals("all", ignoreCase = true) -> pool.size
-                count == null -> 1
-                count.toIntOrNull() != null && count.toInt() > 0 -> count.toInt()
-                else -> {
-                    CobblemonTrainers.LOGGER.warn(
-                        "Trainer {} has invalid victories count '{}' (use a positive number or 'all')",
-                        trainerId, count
-                    )
-                    Int.MAX_VALUE
-                }
-            }
-            val won = pool.count { progress.hasDefeated(it, player.uuid) }
-
-            if (won < required) {
-                missing += if (category != null) {
-                    CobblemonTrainers.lang(
-                        "requirement.victories_category",
-                        Component.translatable(TrainerRegistry.categoryName(category)),
-                        won, required
-                    )
-                } else {
-                    CobblemonTrainers.lang("requirement.victories", won, required)
-                }
-            }
-        }
-
-        requirements.items.forEach { requirement ->
-            val itemId = ResourceLocation.tryParse(requirement.item)
-            val item = itemId?.let { BuiltInRegistries.ITEM.getOptional(it).orElse(null) }
-            if (item == null) {
-                // Counting it as met would open the trainer to everyone, which is the wrong way
-                // to fail: an item that does not exist is a typo in the pack.
-                CobblemonTrainers.LOGGER.warn(
-                    "Trainer {} requires an unknown item '{}'", trainerId, requirement.item
-                )
-                missing += CobblemonTrainers.lang(
-                    "requirement.item",
-                    Component.literal(requirement.item),
-                    0, requirement.count.coerceAtLeast(1)
-                )
-                return@forEach
-            }
-
-            val needed = requirement.count.coerceAtLeast(1)
-            val held = countInInventory(player, item)
-            if (held < needed) {
-                missing += CobblemonTrainers.lang(
-                    "requirement.item",
-                    Component.translatable(item.descriptionId),
-                    held, needed
-                )
-            }
-        }
-
-        requirements.party.forEach { requirement ->
-            val needed = requirement.count.coerceAtLeast(1)
-            val query = query(requirement.pokemon, trainerId)
-            if (query == null) {
-                // Same failure as an unknown item: a typo closes the trainer rather than
-                // opening it, and the player is told what the pack asked for.
-                missing += CobblemonTrainers.lang(
-                    "requirement.party",
-                    Component.literal(requirement.pokemon),
-                    0, needed
-                )
-                return@forEach
-            }
-
-            val held = player.party().count { query.properties.matches(it) }
-            if (held < needed) {
-                missing += CobblemonTrainers.lang("requirement.party", query.label, held, needed)
-            }
-        }
-
-        requirements.advancement?.takeIf { it.isNotBlank() }?.let { raw ->
-            val id = ResourceLocation.tryParse(raw)
-            val holder = id?.let { player.server.advancements.get(it) }
-            if (holder == null) {
-                CobblemonTrainers.LOGGER.warn(
-                    "Trainer {} requires an unknown advancement '{}'", trainerId, raw
-                )
-                missing += CobblemonTrainers.lang("requirement.advancement", Component.literal(raw))
-                return@let
-            }
-            if (player.advancements.getOrStartProgress(holder).isDone) return@let
-
-            val title = holder.value().display.map { it.title }.orElse(Component.literal(raw))
-            missing += CobblemonTrainers.lang("requirement.advancement", title)
-        }
-
-        requirements.scores.forEach { requirement ->
-            scoreRefusal(player, trainerId, requirement)?.let { missing += it }
-        }
-
-        return missing
+        val advancement = requirements.advancement?.takeIf { it.isNotBlank() }
+        return requirements.defeated.mapNotNull { defeatedRefusal(player, progress, trainerId, it) } +
+            listOfNotNull(requirements.victories?.let { victoriesRefusal(player, progress, trainerId, it) }) +
+            requirements.items.mapNotNull { itemRefusal(player, trainerId, it) } +
+            requirements.party.mapNotNull { partyRefusal(player, trainerId, it) } +
+            listOfNotNull(advancement?.let { advancementRefusal(player, trainerId, it) }) +
+            requirements.scores.mapNotNull { scoreRefusal(player, trainerId, it) }
     }
 
-    /**
-     * What a score requirement is shown as when the player does not meet it, or null when they
-     * do. An objective that does not exist closes the trainer, like an unknown item.
+    /*
+     * One function per kind of requirement, each answering the same question: what the player
+     * is shown when they do not meet it, or null when they do. Anything the pack named that
+     * does not exist - a trainer ID, an item, a species, an advancement, an objective - closes
+     * the trainer rather than opening it: counting a typo as met would open it to everyone.
      */
+
+    private fun defeatedRefusal(
+        player: ServerPlayer,
+        progress: TrainerProgress,
+        trainerId: ResourceLocation,
+        raw: String
+    ): Component? {
+        val required = resolve(raw, trainerId) ?: run {
+            warnTrainer(trainerId, "requires an unreadable trainer ID '{}'", raw)
+            return null
+        }
+        if (progress.hasDefeated(required, player.uuid)) return null
+
+        return CobblemonTrainers.lang("requirement.defeated", TrainerRegistry.displayName(required))
+    }
+
+    private fun victoriesRefusal(
+        player: ServerPlayer,
+        progress: TrainerProgress,
+        trainerId: ResourceLocation,
+        victories: TrainerVictoriesRequirement
+    ): Component? {
+        val category = victories.category?.let { resolve(it, trainerId) }
+        // A champion may ask for every champion: they never count towards themselves.
+        val pool = TrainerRegistry.listedIds(victories.pack, category) - trainerId
+        val count = victories.count?.takeIf { it.isJsonPrimitive }?.asString
+        val required = when {
+            count.equals("all", ignoreCase = true) -> pool.size
+            count == null -> 1
+            (count.toIntOrNull() ?: 0) > 0 -> count.toInt()
+            else -> {
+                warnTrainer(trainerId, "has invalid victories count '{}' (use a positive number or 'all')", count)
+                Int.MAX_VALUE
+            }
+        }
+        val won = pool.count { progress.hasDefeated(it, player.uuid) }
+        if (won >= required) return null
+
+        return if (category != null) {
+            CobblemonTrainers.lang(
+                "requirement.victories_category",
+                Component.translatable(TrainerRegistry.categoryName(category)),
+                won, required
+            )
+        } else {
+            CobblemonTrainers.lang("requirement.victories", won, required)
+        }
+    }
+
+    private fun itemRefusal(player: ServerPlayer, trainerId: ResourceLocation, requirement: TrainerItemRequirement): Component? {
+        val needed = requirement.count.coerceAtLeast(1)
+        val item = ResourceLocation.tryParse(requirement.item)?.let { BuiltInRegistries.ITEM.getOptional(it).orElse(null) }
+        if (item == null) {
+            warnTrainer(trainerId, "requires an unknown item '{}'", requirement.item)
+            return CobblemonTrainers.lang("requirement.item", Component.literal(requirement.item), 0, needed)
+        }
+
+        val held = player.inventory.countItem(item)
+        if (held >= needed) return null
+        return CobblemonTrainers.lang("requirement.item", Component.translatable(item.descriptionId), held, needed)
+    }
+
+    private fun partyRefusal(player: ServerPlayer, trainerId: ResourceLocation, requirement: TrainerPartyRequirement): Component? {
+        val needed = requirement.count.coerceAtLeast(1)
+        // An unreadable requirement shows what the pack asked for, as an unknown item does.
+        val query = query(requirement.pokemon, trainerId)
+            ?: return CobblemonTrainers.lang("requirement.party", Component.literal(requirement.pokemon), 0, needed)
+
+        val held = player.party().count { query.properties.matches(it) }
+        if (held >= needed) return null
+        return CobblemonTrainers.lang("requirement.party", query.label, held, needed)
+    }
+
+    private fun advancementRefusal(player: ServerPlayer, trainerId: ResourceLocation, raw: String): Component? {
+        val holder = ResourceLocation.tryParse(raw)?.let { player.server.advancements.get(it) }
+        if (holder == null) {
+            warnTrainer(trainerId, "requires an unknown advancement '{}'", raw)
+            return CobblemonTrainers.lang("requirement.advancement", Component.literal(raw))
+        }
+        if (player.advancements.getOrStartProgress(holder).isDone) return null
+
+        val title = holder.value().display.map { it.title }.orElse(Component.literal(raw))
+        return CobblemonTrainers.lang("requirement.advancement", title)
+    }
+
+    /** A score requirement, as the player reads it. No score at all is not zero. */
     private fun scoreRefusal(
         player: ServerPlayer,
         trainerId: ResourceLocation,
@@ -192,9 +169,7 @@ object TrainerLock {
         val scoreboard = player.server.scoreboard
         val objective = requirement.objective.takeIf { it.isNotBlank() }?.let { scoreboard.getObjective(it) }
         if (objective == null) {
-            CobblemonTrainers.LOGGER.warn(
-                "Trainer {} requires a score on an unknown objective '{}'", trainerId, requirement.objective
-            )
+            warnTrainer(trainerId, "requires a score on an unknown objective '{}'", requirement.objective)
         }
 
         val score = objective?.let { scoreboard.getPlayerScoreInfo(player, it)?.value() }
@@ -203,7 +178,7 @@ object TrainerLock {
         val label = requirement.label?.takeIf { it.isNotBlank() }?.let { Component.translatable(it) }
             ?: objective?.displayName
             ?: Component.literal(requirement.objective)
-        // No score at all is not zero, and the line says so rather than inventing a number.
+        // The line says so rather than inventing a number.
         val held: Any = score ?: "-"
         val min = requirement.lowest()
         val max = requirement.max
@@ -237,6 +212,17 @@ object TrainerLock {
      * for chat, so the two can never end up wording a refusal differently.
      */
     fun refusalLines(definition: TrainerDefinition, missing: List<Component>): List<Component> {
+        val (header, items) = refusalParts(definition, missing)
+        return listOf(header) + items.map { CobblemonTrainers.lang("requirement.line", it) }
+    }
+
+    /** [refusalLines] as the single greyed component chat takes. */
+    fun refusal(definition: TrainerDefinition, missing: List<Component>): Component {
+        val (header, items) = refusalParts(definition, missing)
+        return chatList(header, items)
+    }
+
+    private fun refusalParts(definition: TrainerDefinition, missing: List<Component>): Pair<Component, List<Component>> {
         val requirements = definition.requirements()
         val header = requirements?.message?.takeIf { it.isNotBlank() }
             ?.let { Component.translatable(it) }
@@ -245,19 +231,21 @@ object TrainerLock {
         // With the details hidden and no hint of the pack's, the one line left would only repeat
         // the header's "not yet": the header says it alone.
         if (requirements != null && !requirements.details && requirements.hintLine() == null) {
-            return listOf(header)
+            return header to emptyList()
         }
-        return listOf(header) + missing.map { CobblemonTrainers.lang("requirement.line", it) }
+        return header to missing
     }
 
-    /** [refusalLines] as the single greyed component chat takes. */
-    fun refusal(definition: TrainerDefinition, missing: List<Component>): Component {
-        val lines = refusalLines(definition, missing)
-
-        val message: MutableComponent = lines.first().copy().withStyle(ChatFormatting.GRAY)
-        lines.drop(1).forEach { line ->
+    /**
+     * A header and what it lists, as chat shows a refusal: the header in grey, then one darker
+     * line per item. Shared by every refusal that names what is missing - a locked trainer, a
+     * trainer called from the wrong place - so they all read alike.
+     */
+    internal fun chatList(header: Component, items: List<Component>): Component {
+        val message: MutableComponent = header.copy().withStyle(ChatFormatting.GRAY)
+        items.forEach { item ->
             message.append(Component.literal("\n"))
-            message.append(line.copy().withStyle(ChatFormatting.DARK_GRAY))
+            message.append(CobblemonTrainers.lang("requirement.line", item).withStyle(ChatFormatting.DARK_GRAY))
         }
         return message
     }
@@ -294,7 +282,7 @@ object TrainerLock {
     private fun query(raw: String, requiredBy: ResourceLocation): PartyQuery? {
         val trimmed = raw.trim().lowercase(Locale.ROOT)
         if (trimmed.isEmpty()) {
-            CobblemonTrainers.LOGGER.warn("Trainer {} has a party requirement with no 'pokemon'", requiredBy)
+            warnTrainer(requiredBy, "has a party requirement with no 'pokemon'")
             return null
         }
 
@@ -306,9 +294,7 @@ object TrainerLock {
             // identifier and is turned down here, where the log can say so.
             val id = ResourceLocation.tryParse(if (name.contains(':')) name else "cobblemon:$name")
             id?.let { PokemonSpecies.getByIdentifier(it) } ?: run {
-                CobblemonTrainers.LOGGER.warn(
-                    "Trainer {} requires an unknown species '{}'", requiredBy, name
-                )
+                warnTrainer(requiredBy, "requires an unknown species '{}'", name)
                 return null
             }
         }
@@ -316,9 +302,7 @@ object TrainerLock {
         // Unknown keys are dropped by Cobblemon's parser without a word, so a requirement that
         // asked for nothing at all is a typo that would otherwise open the trainer to everyone.
         if (properties.asString(" ").isBlank()) {
-            CobblemonTrainers.LOGGER.warn(
-                "Trainer {} has a party requirement Cobblemon reads as empty: '{}'", requiredBy, raw
-            )
+            warnTrainer(requiredBy, "has a party requirement Cobblemon reads as empty: '{}'", raw)
             return null
         }
 
@@ -328,16 +312,5 @@ object TrainerLock {
             Component.literal(raw.trim())
         }
         return PartyQuery(properties, label)
-    }
-
-    /** How many of an item the player is carrying, across every slot and every stack. */
-    private fun countInInventory(player: ServerPlayer, item: Item): Int {
-        var total = 0
-        val inventory = player.inventory
-        for (slot in 0 until inventory.containerSize) {
-            val stack = inventory.getItem(slot)
-            if (stack.item == item) total += stack.count
-        }
-        return total
     }
 }

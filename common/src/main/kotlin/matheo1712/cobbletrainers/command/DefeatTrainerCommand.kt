@@ -3,7 +3,6 @@ package matheo1712.cobbletrainers.command
 import com.mojang.brigadier.builder.ArgumentBuilder
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import com.mojang.brigadier.context.CommandContext
-import com.mojang.brigadier.exceptions.SimpleCommandExceptionType
 import matheo1712.cobbletrainers.CobblemonTrainers
 import matheo1712.cobbletrainers.advancement.TrainerDefeatedTrigger
 import matheo1712.cobbletrainers.trainers.TrainerRegistry
@@ -11,7 +10,6 @@ import matheo1712.cobbletrainers.trainers.TrainerProgress
 import net.minecraft.ChatFormatting
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
-import net.minecraft.commands.SharedSuggestionProvider
 import net.minecraft.commands.arguments.EntityArgument
 import net.minecraft.commands.arguments.ResourceLocationArgument
 import net.minecraft.network.chat.Component
@@ -47,33 +45,25 @@ import net.minecraft.server.level.ServerPlayer
  */
 object DefeatTrainerCommand {
 
-    private const val NAME = "defeat"
     private const val ARG_ID = "trainer_id"
     private const val ARG_TARGETS = "players"
     private const val LITERAL_ALL = "all"
     private const val LITERAL_RESET = "reset"
 
-    private val TRAINER_NOT_FOUND =
-        SimpleCommandExceptionType(CobblemonTrainers.lang("command.defeat_trainer.unknown_trainer"))
-    private val NO_TRAINERS =
-        SimpleCommandExceptionType(CobblemonTrainers.lang("command.defeat_trainer.empty"))
+    private val TRAINER_NOT_FOUND = failure("command.defeat_trainer.unknown_trainer")
+    private val NO_TRAINERS = failure("command.defeat_trainer.empty")
 
     fun node(): LiteralArgumentBuilder<CommandSourceStack> =
-        Commands.literal(NAME)
+        Commands.literal("defeat")
             // Brigadier tries literal children before argument ones, so `all` is read as the
             // keyword rather than as a trainer named that way.
             .then(targets(Commands.literal(LITERAL_ALL)) { ctx, players, reset ->
                 execute(ctx, TrainerRegistry.allIds().sortedBy { it.toString() }, players, reset)
             })
             .then(
-                targets(
-                    // ResourceLocationArgument rather than a string: Brigadier rejects colons
-                    // in an unquoted word, which breaks `namespace:name`.
-                    Commands.argument(ARG_ID, ResourceLocationArgument.id())
-                        .suggests { _, builder ->
-                            SharedSuggestionProvider.suggestResource(TrainerRegistry.allIds(), builder)
-                        }
-                ) { ctx, players, reset -> execute(ctx, listOf(resolve(ctx)), players, reset) }
+                targets(idArgument(ARG_ID, TrainerRegistry::allIds)) { ctx, players, reset ->
+                    execute(ctx, listOf(resolve(ctx)), players, reset)
+                }
             )
 
     /**
@@ -146,11 +136,9 @@ object DefeatTrainerCommand {
 
         val single = trainers.singleOrNull()
         return if (single != null) {
-            val name = TrainerRegistry.get(single)?.name?.let { Component.translatable(it) }
-                ?: Component.literal(single.toString())
             CobblemonTrainers.lang(
                 if (reset) "command.defeat_trainer.reset" else "command.defeat_trainer.recorded",
-                name.withStyle(ChatFormatting.GOLD),
+                TrainerRegistry.displayName(single).withStyle(ChatFormatting.GOLD),
                 who
             )
         } else {

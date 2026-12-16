@@ -3,19 +3,14 @@ package matheo1712.cobbletrainers.command
 import com.mojang.brigadier.Command
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import com.mojang.brigadier.context.CommandContext
-import com.mojang.brigadier.exceptions.SimpleCommandExceptionType
 import matheo1712.cobbletrainers.CobblemonTrainers
 import matheo1712.cobbletrainers.trainers.TrainerRegistry
 import matheo1712.cobbletrainers.trainers.TrainerSpawner
 import net.minecraft.ChatFormatting
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
-import net.minecraft.commands.SharedSuggestionProvider
 import net.minecraft.commands.arguments.ResourceLocationArgument
 import net.minecraft.commands.arguments.coordinates.Vec3Argument
-import net.minecraft.core.BlockPos
-import net.minecraft.network.chat.Component
-import net.minecraft.world.level.Level
 import net.minecraft.world.phys.Vec3
 
 /**
@@ -25,41 +20,23 @@ import net.minecraft.world.phys.Vec3
  * - `/cobblemontrainers spawn <trainer_id>` - spawns at the caller's position
  * - `/cobblemontrainers spawn <trainer_id> <x> <y> <z>` - spawns at explicit coordinates
  *
- * The ID accepts either the full `namespace:name` form or the bare name.
+ * The ID accepts either the full `namespace:name` form or the bare name, see
+ * [TrainerRegistry.resolveId].
  *
  * Permission is checked once on the root, see [TrainerCommands].
  */
 object SpawnTrainerCommand {
 
-    private const val NAME = "spawn"
     private const val ARG_ID = "trainer_id"
     private const val ARG_POS = "pos"
 
-    private val TRAINER_NOT_FOUND =
-        SimpleCommandExceptionType(CobblemonTrainers.lang("command.spawn_trainer.unknown_trainer"))
-    private val INVALID_POS =
-        SimpleCommandExceptionType(CobblemonTrainers.lang("command.spawn_trainer.invalid_position"))
-    private val SPAWN_FAILED =
-        SimpleCommandExceptionType(CobblemonTrainers.lang("command.spawn_trainer.spawn_failed"))
+    private val TRAINER_NOT_FOUND = failure("command.spawn_trainer.unknown_trainer")
+    private val SPAWN_FAILED = failure("command.spawn_trainer.spawn_failed")
 
     fun node(): LiteralArgumentBuilder<CommandSourceStack> =
-        Commands.literal(NAME)
+        Commands.literal("spawn")
             .then(
-                // ResourceLocationArgument rather than a string: Brigadier rejects colons
-                // in an unquoted word, which breaks `namespace:name`.
-                Commands.argument(ARG_ID, ResourceLocationArgument.id())
-                    .suggests { _, builder ->
-                        // Always the full `namespace:name`. The namespace *is* the pack a
-                        // trainer comes from, so it is the only thing that tells apart two
-                        // packs shipping the same file name - and it shows at a glance which
-                        // pack provides what. Typing the bare name still works: `resolveId`
-                        // falls back to it.
-                        //
-                        // suggestResource also filters on what has been typed, matching the
-                        // path as well as the namespace, so `jac` still finds
-                        // `mon_pack:jacinthe`.
-                        SharedSuggestionProvider.suggestResource(TrainerRegistry.allIds(), builder)
-                    }
+                idArgument(ARG_ID, TrainerRegistry::allIds)
                     .then(
                         Commands.argument(ARG_POS, Vec3Argument.vec3())
                             .executes { ctx -> execute(ctx, Vec3Argument.getVec3(ctx, ARG_POS)) }
@@ -69,42 +46,21 @@ object SpawnTrainerCommand {
 
     private fun execute(context: CommandContext<CommandSourceStack>, pos: Vec3): Int {
         val source = context.source
-        val input = ResourceLocationArgument.getId(context, ARG_ID)
-
-        val trainerId = TrainerRegistry.resolveId(input) ?: throw TRAINER_NOT_FOUND.create()
+        val trainerId = TrainerRegistry.resolveId(ResourceLocationArgument.getId(context, ARG_ID))
+            ?: throw TRAINER_NOT_FOUND.create()
         val definition = TrainerRegistry.get(trainerId) ?: throw TRAINER_NOT_FOUND.create()
-
-        val level = source.level
-
-        if (!Level.isInSpawnableBounds(pos.toBlockPos())) {
-            throw INVALID_POS.create()
-        }
+        requireSpawnable(pos)
 
         TrainerSpawner.spawn(
             server = source.server,
-            level = level,
+            level = source.level,
             position = pos,
             definition = definition,
             trainerId = trainerId
         ) ?: throw SPAWN_FAILED.create()
 
-        val name = Component.translatable(definition.name).withStyle(ChatFormatting.GOLD)
-        source.sendSuccess(
-            {
-                CobblemonTrainers.lang(
-                    "command.spawn_trainer.success",
-                    name,
-                    Component.literal(pos.x.toInt().toString()).withStyle(ChatFormatting.GREEN),
-                    Component.literal(pos.y.toInt().toString()).withStyle(ChatFormatting.GREEN),
-                    Component.literal(pos.z.toInt().toString()).withStyle(ChatFormatting.GREEN)
-                )
-            },
-            true
-        )
-
+        val name = TrainerRegistry.displayName(trainerId).withStyle(ChatFormatting.GOLD)
+        source.sendSuccess({ CobblemonTrainers.lang("command.spawn_trainer.success", name, *coordinates(pos)) }, true)
         return Command.SINGLE_SUCCESS
     }
 }
-
-// Small helper to turn a Vec3 into a BlockPos
-private fun Vec3.toBlockPos() = BlockPos(this.x.toInt(), this.y.toInt(), this.z.toInt())

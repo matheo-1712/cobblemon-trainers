@@ -26,7 +26,8 @@ public abstract class MinecraftMixin {
             method = "<init>",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/server/packs/repository/PackRepository;<init>([Lnet/minecraft/server/packs/repository/RepositorySource;)V"
+                    target = "Lnet/minecraft/server/packs/repository/PackRepository;"
+                            + "<init>([Lnet/minecraft/server/packs/repository/RepositorySource;)V"
             ),
             index = 0
     )

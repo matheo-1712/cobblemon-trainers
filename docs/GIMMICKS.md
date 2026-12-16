@@ -34,7 +34,7 @@ s'en sert jamais. Le dynamax est le seul qui ne demande rien au Pokémon.
 | `"mega"` | Le dresseur méga-évolue dès que le combat le lui permet | Oui, voir plus bas |
 | `"zmove"` | Le dresseur sort son Z-Move au tour où ça décide quelque chose | Oui, voir plus bas |
 | `"max"` | Le dresseur dynamaxe au tour où ça décide quelque chose | Oui, voir plus bas |
-| `"terastal"` | Le dresseur téracristallise au tour où ça décide quelque chose | Non |
+| `"terastal"` | Le dresseur téracristallise au tour où ça décide quelque chose | Oui, voir plus bas |
 
 > Le dynamax s'écrit **`max`**, pas `dynamax` : ces quatre mots sont les identifiants de
 > Cobblemon, repris tels quels pour qu'il n'y ait qu'un vocabulaire à connaître.

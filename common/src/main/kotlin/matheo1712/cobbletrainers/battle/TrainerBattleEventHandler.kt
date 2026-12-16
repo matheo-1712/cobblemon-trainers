@@ -1,25 +1,22 @@
 package matheo1712.cobbletrainers.battle
 
-import matheo1712.cobbletrainers.platform.Platform
-
 import com.cobblemon.mod.common.api.battles.model.PokemonBattle
-import com.cobblemon.mod.common.api.battles.model.actor.BattleActor
 import com.cobblemon.mod.common.api.events.CobblemonEvents
 import com.cobblemon.mod.common.battles.BattleRegistry
-import com.cobblemon.mod.common.battles.actor.PlayerBattleActor
 import com.cobblemon.mod.common.entity.npc.NPCBattleActor
 import com.cobblemon.mod.common.entity.npc.NPCEntity
 import matheo1712.cobbletrainers.CobblemonTrainers
 import matheo1712.cobbletrainers.advancement.TrainerDefeatedTrigger
 import matheo1712.cobbletrainers.dialogue.TrainerDialogue
 import matheo1712.cobbletrainers.league.LeagueRuns
+import matheo1712.cobbletrainers.platform.Platform
 import matheo1712.cobbletrainers.trainers.TrainerCalls
 import matheo1712.cobbletrainers.trainers.TrainerDefinition
 import matheo1712.cobbletrainers.trainers.TrainerProgress
 import matheo1712.cobbletrainers.trainers.TrainerRegistry
 import matheo1712.cobbletrainers.trainers.TrainerRewards
-import net.minecraft.ChatFormatting
 import net.minecraft.resources.ResourceLocation
+import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.entity.Entity
 
 /**
@@ -27,9 +24,9 @@ import net.minecraft.world.entity.Entity
  * rewards and the record of who beat whom, and the fate of a battle whose trainer leaves the
  * world - or whose players walk away from it, which is [TrainerBattleRange]'s half.
  *
- * The battle actor of an NPC is an [com.cobblemon.mod.common.entity.npc.NPCBattleActor], which exposes the entity directly - no
- * need to look it up by UUID. Note that [com.cobblemon.mod.common.entity.npc.NPCBattleActor] does not extend `TrainerBattleActor`;
- * both derive separately from `AIBattleActor`.
+ * The battle actor of an NPC is an [NPCBattleActor], which exposes the entity directly - no need
+ * to look it up by UUID. Note that [NPCBattleActor] does not extend `TrainerBattleActor`; both
+ * derive separately from `AIBattleActor`.
  */
 object TrainerBattleEventHandler {
 
@@ -40,7 +37,7 @@ object TrainerBattleEventHandler {
         }
 
         CobblemonEvents.BATTLE_VICTORY.subscribe { event ->
-            handleBattleVictory(event.battle, event.winners.toList())
+            handleBattleVictory(event.battle, event.winners.onlinePlayers().toSet())
         }
 
         Platform.current.onLivingDeath { entity, _ -> endBattlesOf(entity) }
@@ -114,7 +111,7 @@ object TrainerBattleEventHandler {
         // dialogue box, on the way in. See TrainerDialogue.
     }
 
-    private fun handleBattleVictory(battle: PokemonBattle, winners: List<BattleActor>) {
+    private fun handleBattleVictory(battle: PokemonBattle, winningPlayers: Set<ServerPlayer>) {
         val npc = resolveNpc(battle) ?: return
         val trainerId = TrainerRegistry.idFromAspects(npc.aspects) ?: return
         val definition = TrainerRegistry.get(trainerId) ?: return
@@ -124,12 +121,11 @@ object TrainerBattleEventHandler {
         // Said to each player rather than broadcast: a box belongs to whoever is looking at it,
         // so in a battle with more than one player on the losing side nobody is congratulated
         // for someone else's win.
-        val winningPlayers = winners.filterIsInstance<PlayerBattleActor>().mapNotNull { it.entity }.toSet()
         players.forEach { player ->
             TrainerDialogue.farewell(npc, player, definition, won = player in winningPlayers)
         }
 
-        if (winningPlayers.isNotEmpty()) recordVictory(trainerId, definition, winners)
+        recordVictory(trainerId, definition, winningPlayers)
 
         // Every loss pays, so there is nothing to record and no first time to tell apart: the
         // `firstWin` passed is what makes each entry due, `firstWinOnly` included (warned at load).
@@ -150,18 +146,13 @@ object TrainerBattleEventHandler {
     }
 
     /**
-     * Marks the trainer as beaten by every winning player, and hands out its rewards.
+     * Marks the trainer as beaten by every winning player, and hands out its rewards. A winner who
+     * disconnected is not among [winners]: nothing is given nor recorded, so the trainer still
+     * waits for them.
      */
-    private fun recordVictory(
-        trainerId: ResourceLocation,
-        definition: TrainerDefinition,
-        winners: List<BattleActor>
-    ) {
-        val players = winners.filterIsInstance<PlayerBattleActor>().mapNotNull { it.entity }
-        if (players.isEmpty()) return
-
-        val progress = TrainerProgress.of(players.first().server)
-        players.forEach { player ->
+    private fun recordVictory(trainerId: ResourceLocation, definition: TrainerDefinition, winners: Set<ServerPlayer>) {
+        val progress = TrainerProgress.of(winners.firstOrNull()?.server ?: return)
+        winners.forEach { player ->
             val firstWin = progress.recordVictory(trainerId, player.uuid)
             // After the record, never before: a `count` condition scores itself on it.
             TrainerDefeatedTrigger.trigger(player, trainerId)
@@ -173,8 +164,9 @@ object TrainerBattleEventHandler {
     }
 
     /**
-     * Ends the battles an entity was taking part in, when that entity is one of our trainers.
-     * `stop()` is what Cobblemon's own `/stopbattle`
+     * Ends the battles an entity was taking part in, when that entity is one of our trainers -
+     * through `stop()`, as Cobblemon's own `/stopbattle` does. Dying and being removed both land
+     * here for one trainer; the second finds the battle already closed.
      */
     private fun endBattlesOf(entity: Entity) {
         if (entity !is NPCEntity) return
@@ -182,11 +174,7 @@ object TrainerBattleEventHandler {
 
         entity.battleIds.toList().forEach { battleId ->
             val battle = BattleRegistry.getBattle(battleId) ?: return@forEach
-            if (battle.ended) return@forEach
-
-            val notice = CobblemonTrainers.lang("chat.trainer_gone").withStyle(ChatFormatting.GRAY)
-            battle.players.forEach { it.sendSystemMessage(notice) }
-            battle.stop()
+            if (!battle.ended) battle.stopWith("chat.trainer_gone")
         }
     }
 

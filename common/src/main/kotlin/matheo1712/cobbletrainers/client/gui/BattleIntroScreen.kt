@@ -1,24 +1,19 @@
 package matheo1712.cobbletrainers.client.gui
 
-import matheo1712.cobbletrainers.client.platform.ClientPlatform
-
 import com.cobblemon.mod.common.api.pokemon.PokemonSpecies
 import com.cobblemon.mod.common.client.CobblemonClient
-import com.cobblemon.mod.common.client.gui.drawProfilePokemon
-import com.cobblemon.mod.common.client.gui.ProfileTransformType
 import com.cobblemon.mod.common.client.render.SpriteType
-import com.cobblemon.mod.common.client.render.models.blockbench.repository.VaryingModelRepository
-import com.cobblemon.mod.common.client.render.models.blockbench.repository.RenderContext
-import com.cobblemon.mod.common.entity.PoseType
-import com.mojang.blaze3d.vertex.PoseStack
 import com.cobblemon.mod.common.client.render.models.blockbench.FloatingState
+import com.cobblemon.mod.common.client.render.models.blockbench.repository.VaryingModelRepository
 import com.cobblemon.mod.common.entity.npc.NPCEntity
+import com.cobblemon.mod.common.pokemon.Pokemon
 import com.cobblemon.mod.common.pokemon.RenderablePokemon
 import com.cobblemon.mod.common.util.math.fromEulerXYZDegrees
-import com.mojang.blaze3d.platform.NativeImage
 import com.mojang.blaze3d.systems.RenderSystem
 import matheo1712.cobbletrainers.CobblemonTrainers
 import matheo1712.cobbletrainers.client.cache.TrainerSkinCache
+import matheo1712.cobbletrainers.client.listenerSound
+import matheo1712.cobbletrainers.client.platform.ClientPlatform
 import matheo1712.cobbletrainers.intro.IntroLayer
 import matheo1712.cobbletrainers.intro.TrainerIntro
 import matheo1712.cobbletrainers.network.BattleIntroPayload
@@ -27,9 +22,7 @@ import net.minecraft.Util
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.client.gui.screens.Screen
-import net.minecraft.client.gui.screens.inventory.InventoryScreen
 import net.minecraft.client.resources.PlayerSkin
-import net.minecraft.client.resources.sounds.SimpleSoundInstance
 import net.minecraft.client.resources.sounds.SoundInstance
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
@@ -68,9 +61,11 @@ import org.lwjgl.opengl.GL11
  *   silhouette.
  * - **The entity is posed, then put back.** `renderEntityInInventory` draws whatever rotation
  *   the entity carries, so the yaw a layer asks for is written onto it for the length of one
- *   call - the name tag included, which would otherwise float in the middle of the screen.
- * - **Model opacity is applied after rendering.** Cutout materials ignore shader alpha,
- *   so [IntroModelOpacity] blends the completed figure with its background.
+ *   call - the name tag included, which would otherwise float in the middle of the screen. See
+ *   [IntroModels].
+ * - **Opacity is applied after rendering.** Cutout materials ignore shader alpha, so
+ *   [IntroModelOpacity] blends a completed model with its background - and the whole scene
+ *   once more on its way out, so overlapping layers do not show through each other.
  * - **Skipping only starts once the last entrance has landed.** A held key repeats, so a player
  *   walking up to a trainer with a finger on their movement key would otherwise skip the screen
  *   on the very frame it opened.
@@ -84,6 +79,7 @@ class BattleIntroScreen(private val intro: BattleIntroPayload) :
     private val scene: TrainerIntro = intro.scene
     private val ticks = scene.ticks()
     private val length = (ticks * MS_PER_TICK).toFloat()
+    private val fadeOut = scene.fadeOut.coerceAtLeast(1)
     private val opened = Util.getMillis()
 
     /** The tick the last entrance lands on: nothing may be skipped before it. */
@@ -112,9 +108,11 @@ class BattleIntroScreen(private val intro: BattleIntroPayload) :
     /** One animation state per `pokemon` layer, posed for the model it belongs to. */
     private val states = mutableMapOf<Int, FloatingState>()
 
+    /** What a `pokemon` layer shows in a preview when the slot it names is empty. */
     private val previewPlaceholder: RenderablePokemon? by lazy {
-        if (intro.preview) PokemonSpecies.getByIdentifier(ResourceLocation.fromNamespaceAndPath("cobblemon", "dewott"))
-            ?.let { RenderablePokemon(it, emptySet()) } else null
+        if (!intro.preview) return@lazy null
+        PokemonSpecies.getByIdentifier(ResourceLocation.fromNamespaceAndPath("cobblemon", "dewott"))
+            ?.let { RenderablePokemon(it, emptySet()) }
     }
 
     /** The team, when the scene draws it. Resolved once rather than on every frame. */
@@ -124,8 +122,7 @@ class BattleIntroScreen(private val intro: BattleIntroPayload) :
             ?.let { RenderablePokemon(it, member.aspects.toSet()) }
     }
 
-    /** Sizes of the images a scene names, read once: a blit has to know what it is cutting. */
-    private val imageSizes = mutableMapOf<String, Pair<Int, Int>>()
+    private val textureSizes = IntroTextureSizes(intro.introId)
 
     /** What one reference pixel is worth on this window. */
     private var uiScale = 1f
@@ -146,39 +143,37 @@ class BattleIntroScreen(private val intro: BattleIntroPayload) :
     override fun isPauseScreen(): Boolean = false
 
     override fun render(guiGraphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float) {
-        val progress = progress()
-        if (progress >= 1f) {
-            if (skippedAt != null && !done && !intro.preview) ClientPlatform.current.send(SkipBattleIntroPayload())
+        val elapsed = elapsed()
+        if (elapsed >= ticks) {
+            if (skippedAt != null && !done && !intro.preview) ClientPlatform.current.send(SkipBattleIntroPayload)
             done = true
             minecraft?.setScreen(null)
             return
         }
 
-        val elapsed = progress * ticks
         // Fading in at one end and out at the other, so the screen arrives over the world and
         // hands it back rather than cutting to it twice.
         val fadeIn = scene.fadeIn.coerceAtLeast(1).toFloat()
-        val fadeOut = scene.fadeOut.coerceAtLeast(1).toFloat()
-        // Fade the completed scene once: overlapping layers must not reveal each other
-        // during the exit, and cutout models must follow the exact same curve as images.
-        val leaving = 1f - eased((elapsed - (ticks - fadeOut)) / fadeOut)
-        val alpha = eased(elapsed / fadeIn) * leaving
+        val leaving = 1f - IntroMotion.eased((elapsed - (ticks - fadeOut)) / fadeOut)
+        val alpha = IntroMotion.eased(elapsed / fadeIn) * leaving
         if (alpha <= 0f) return
 
+        // Fade the completed scene once: overlapping layers must not reveal each other
+        // during the exit, and cutout models must follow the exact same curve as images.
         sceneOpacity.draw(guiGraphics, alpha) {
             orderedLayers.forEach { (index, layer) ->
                 if (elapsed < layer.at) return@forEach
                 // Inventory models use their own depth offsets. Flush and clear between
                 // layers so those offsets cannot override the pack's stacking order.
                 clearLayerDepth(guiGraphics)
-                playSound(index, layer, elapsed)
-                drawLayer(guiGraphics, index, layer, entranceOf(layer, elapsed), 1f, partialTick)
+                playSound(index, layer)
+                drawLayer(guiGraphics, index, layer, IntroMotion.entrance(layer, elapsed), partialTick)
             }
             clearLayerDepth(guiGraphics)
             if (elapsed >= skipAt) {
                 guiGraphics.drawCenteredString(
                     font, SKIP_HINT, width / 2,
-                    height - (HINT_MARGIN * uiScale).toInt(), argb(HINT_ALPHA, HINT)
+                    height - (HINT_MARGIN * uiScale).toInt(), argb(HINT_ALPHA, WHITE)
                 )
             }
         }
@@ -194,24 +189,12 @@ class BattleIntroScreen(private val intro: BattleIntroPayload) :
     // THE SCENE
     /////////////////////////////////////
 
-    /** How far into its entrance a layer is, 0 as it starts and 1 once it has landed. */
-    private fun entranceOf(layer: IntroLayer, elapsed: Float): Float {
-        val since = elapsed - layer.at
-        if (since < 0f) return 0f
-
-        val over = layer.length.coerceAtLeast(1).toFloat()
-        return ease(layer.ease, (since / over).coerceIn(0f, 1f))
-    }
-
-    /**
-     * One layer, where its entrance has got it to and under what is left of the screen.
-     */
+    /** One layer, where its entrance has got it to. */
     private fun drawLayer(
         guiGraphics: GuiGraphics,
         index: Int,
         layer: IntroLayer,
         entrance: Float,
-        screenAlpha: Float,
         partialTick: Float
     ) {
         val restX = anchorX(layer.anchor) + layer.offsetX * uiScale
@@ -220,17 +203,17 @@ class BattleIntroScreen(private val intro: BattleIntroPayload) :
 
         var x = restX
         var y = restY
-        var alpha = screenAlpha * layer.alpha
+        var alpha = layer.alpha
         var scale = 1f
 
         when (layer.from) {
-            "left" -> x = lerp(-span, restX, entrance)
-            "right" -> x = lerp(width + span, restX, entrance)
-            "top" -> y = lerp(-span, restY, entrance)
-            "bottom" -> y = lerp(height + span, restY, entrance)
+            "left" -> x = IntroMotion.lerp(-span, restX, entrance)
+            "right" -> x = IntroMotion.lerp(width + span, restX, entrance)
+            "top" -> y = IntroMotion.lerp(-span, restY, entrance)
+            "bottom" -> y = IntroMotion.lerp(height + span, restY, entrance)
             "pop" -> {
                 alpha *= (entrance * 2f).coerceAtMost(1f)
-                scale = popped(entrance)
+                scale = IntroMotion.popped(entrance)
             }
             PLAIN -> Unit
             // `fade`, and whatever a pack wrote that we warned about at load.
@@ -241,15 +224,13 @@ class BattleIntroScreen(private val intro: BattleIntroPayload) :
 
         when (layer.type) {
             IntroLayer.FILL -> fill(guiGraphics, layer, x, y, scale, alpha)
-            IntroLayer.FIGURE -> modelOpacity.draw(guiGraphics, alpha) {
-                figure(guiGraphics, layer, x, y, scale, 1f)
-            }
+            IntroLayer.FIGURE -> modelOpacity.draw(guiGraphics, alpha) { figure(guiGraphics, layer, x, y, scale) }
             IntroLayer.TEXT -> text(guiGraphics, layer, x, y, scale, alpha)
             IntroLayer.VS -> versus(guiGraphics, layer, x, y, scale, alpha)
             IntroLayer.IMAGE -> image(guiGraphics, layer, x, y, scale, alpha)
             IntroLayer.TEAM_BALLS -> teamBalls(guiGraphics, layer, x, y, scale, alpha)
             IntroLayer.POKEMON -> modelOpacity.draw(guiGraphics, alpha) {
-                pokemon(guiGraphics, index, layer, x, y, scale, 1f, partialTick)
+                pokemon(guiGraphics, index, layer, x, y, scale, partialTick)
             }
         }
     }
@@ -278,17 +259,16 @@ class BattleIntroScreen(private val intro: BattleIntroPayload) :
         }
     }
 
-    /** A trainer or the player, as the model they are in the world. */
-    private fun figure(guiGraphics: GuiGraphics, layer: IntroLayer, x: Float, y: Float, scale: Float, alpha: Float) {
+    /** A trainer or the player, as the model they are in the world. Its fade is [modelOpacity]'s. */
+    private fun figure(guiGraphics: GuiGraphics, layer: IntroLayer, x: Float, y: Float, scale: Float) {
         val tall = (layer.height ?: FIGURE_HEIGHT) * uiScale * scale
         val entity = if (layer.isPlayer) minecraft?.player else trainerEntity()
 
         if (entity != null) {
-            renderEntity(guiGraphics, entity, x, y, tall, layer.yaw, layer.tilt, alpha)
-            return
+            IntroModels.drawEntity(guiGraphics, entity, x, y, tall, layer.yaw, layer.tilt)
+        } else {
+            flatFigure(guiGraphics, layer, x, y, tall)
         }
-
-        flatFigure(guiGraphics, layer, x, y, tall, alpha)
     }
 
     /**
@@ -300,7 +280,7 @@ class BattleIntroScreen(private val intro: BattleIntroPayload) :
      * that entity gone missing or an id that never matched, and neither is visible from the
      * outside - the two drawings look like the same trainer.
      */
-    private fun flatFigure(guiGraphics: GuiGraphics, layer: IntroLayer, x: Float, y: Float, tall: Float, alpha: Float) {
+    private fun flatFigure(guiGraphics: GuiGraphics, layer: IntroLayer, x: Float, y: Float, tall: Float) {
         if (!flatWarned) {
             flatWarned = true
             CobblemonTrainers.LOGGER.warn(
@@ -317,170 +297,85 @@ class BattleIntroScreen(private val intro: BattleIntroPayload) :
 
         if (skin?.texture == null) {
             guiGraphics.fill(
-                (x - figureWidth / 2f).toInt(),
-                top,
-                (x + figureWidth / 2f).toInt(),
-                top + figureHeight,
-                argb(alpha * SILHOUETTE_ALPHA, SILHOUETTE)
+                (x - figureWidth / 2f).toInt(), top,
+                (x + figureWidth / 2f).toInt(), top + figureHeight,
+                argb(SILHOUETTE_ALPHA, SILHOUETTE)
             )
             return
         }
 
-        // setColor settles the batch in hand before the shader colour changes, so the fade
-        // lands on the figure alone.
-        guiGraphics.setColor(1f, 1f, 1f, alpha)
         TrainerSkinRenderer.drawFigure(guiGraphics, skin, x.toInt(), top, pixels)
-        guiGraphics.setColor(1f, 1f, 1f, 1f)
-    }
-
-    /**
-     * Poses a living entity in the screen, then puts it back the way it was.
-     *
-     * This is vanilla's own inventory rendering, minus the mouse: the rotations belong to the
-     * entity, so they are written onto it for the length of one call. The name tag goes with
-     * them - a trainer's floating name would otherwise land in the middle of the screen.
-     */
-    private fun renderEntity(
-        guiGraphics: GuiGraphics,
-        entity: LivingEntity,
-        x: Float,
-        y: Float,
-        tall: Float,
-        yaw: Float,
-        tilt: Float,
-        alpha: Float
-    ) {
-        val scale = tall / entity.bbHeight.coerceAtLeast(MIN_HEIGHT)
-
-        val rotation = Quaternionf().rotateZ(Math.PI.toFloat())
-        val camera = Quaternionf().rotateX(tilt * DEGREES)
-        rotation.mul(camera)
-
-        val bodyRot = entity.yBodyRot
-        val yRot = entity.yRot
-        val xRot = entity.xRot
-        val headRot = entity.yHeadRot
-        val headRotO = entity.yHeadRotO
-        val named = entity.isCustomNameVisible
-
-        entity.yBodyRot = FACING + yaw
-        entity.yRot = FACING + yaw
-        entity.xRot = 0f
-        entity.yHeadRot = entity.yRot
-        entity.yHeadRotO = entity.yRot
-        entity.isCustomNameVisible = false
-
-        guiGraphics.setColor(1f, 1f, 1f, alpha)
-        InventoryScreen.renderEntityInInventory(
-            guiGraphics,
-            x,
-            y,
-            scale,
-            Vector3f(0f, entity.bbHeight / 2f, 0f),
-            rotation,
-            camera,
-            entity
-        )
-        guiGraphics.setColor(1f, 1f, 1f, 1f)
-
-        entity.yBodyRot = bodyRot
-        entity.yRot = yRot
-        entity.xRot = xRot
-        entity.yHeadRot = headRot
-        entity.yHeadRotO = headRotO
-        entity.isCustomNameVisible = named
     }
 
     private fun text(guiGraphics: GuiGraphics, layer: IntroLayer, x: Float, y: Float, scale: Float, alpha: Float) {
         val label = resolve(layer.value ?: return)
-        val size = layer.fittedTextSize(font.width(label)) * uiScale * scale
-        val pose = guiGraphics.pose()
+        val labelWidth = font.width(label)
+        val size = layer.fittedTextSize(labelWidth) * uiScale * scale
 
-        pose.pushPose()
-        pose.translate(x, y, 0f)
-        pose.scale(size, size, 1f)
-        // Keep half-pixel precision so odd-width names share the same centre as even-width ones.
-        pose.translate(-font.width(label) / 2f, -font.lineHeight / 2f, 0f)
-        guiGraphics.drawString(
-            font,
-            label,
-            0,
-            0,
-            argb(alpha, rgb(layer.color, WHITE)),
-            layer.shadow
-        )
-        pose.popPose()
+        guiGraphics.withPose {
+            translate(x, y, 0f)
+            scale(size, size, 1f)
+            // Keep half-pixel precision so odd-width names share the same centre as even-width ones.
+            translate(-labelWidth / 2f, -font.lineHeight / 2f, 0f)
+            guiGraphics.drawString(font, label, 0, 0, argb(alpha, rgb(layer.color, WHITE)), layer.shadow)
+        }
     }
 
     /** The VS itself: the mod draws it, so a pack only ever places and colours it. */
     private fun versus(guiGraphics: GuiGraphics, layer: IntroLayer, x: Float, y: Float, scale: Float, alpha: Float) {
         val size = layer.size * uiScale * scale
-        val pose = guiGraphics.pose()
 
-        pose.pushPose()
-        pose.translate(x, y, 0f)
-        pose.scale(size, size, 1f)
-        val half = font.width(VS) / 2
-        val top = -font.lineHeight / 2
-        // Its own outline, a pixel out on every side, so it holds against a bright band.
-        for (dx in -1..1) {
-            for (dy in -1..1) {
-                if (dx == 0 && dy == 0) continue
-                guiGraphics.drawString(font, VS, -half + dx, top + dy, argb(alpha, BLACK), false)
+        guiGraphics.withPose {
+            translate(x, y, 0f)
+            scale(size, size, 1f)
+            val half = font.width(VS) / 2
+            val top = -font.lineHeight / 2
+            // Its own outline, a pixel out on every side, so it holds against a bright band.
+            for (dx in -1..1) {
+                for (dy in -1..1) {
+                    if (dx == 0 && dy == 0) continue
+                    guiGraphics.drawString(font, VS, -half + dx, top + dy, argb(alpha, BLACK), false)
+                }
             }
+            guiGraphics.drawString(font, VS, -half, top, argb(alpha, rgb(layer.color, VS_COLOR)), false)
         }
-        guiGraphics.drawString(font, VS, -half, top, argb(alpha, rgb(layer.color, VS_COLOR)), false)
-        pose.popPose()
     }
 
     private fun image(guiGraphics: GuiGraphics, layer: IntroLayer, x: Float, y: Float, scale: Float, alpha: Float) {
         val texture = ResourceLocation.tryParse(layer.texture ?: return) ?: return
-        val size = sizeOf(texture) ?: return
-        val (fileWidth, fileHeight) = size
+        val (fileWidth, fileHeight) = textureSizes[texture] ?: return
 
         val drawWidth = (layer.width ?: fileWidth) * uiScale * scale
         val drawHeight = (layer.height ?: fileHeight) * uiScale * scale
-        val tint = rgb(layer.color, WHITE)
-        val pose = guiGraphics.pose()
-        pose.pushPose()
-        pose.translate(x, y, 0f)
-        pose.mulPose(Quaternionf().rotateZ(Math.toRadians(
-            (layer.rotation.takeIf { it.isFinite() } ?: 0f).toDouble()
-        ).toFloat()))
+        val rotation = layer.rotation.takeIf { it.isFinite() } ?: 0f
 
-        guiGraphics.setColor(
-            ((tint shr 16) and 0xFF) / 255f,
-            ((tint shr 8) and 0xFF) / 255f,
-            (tint and 0xFF) / 255f,
-            alpha
-        )
-        // With blending off, that alpha is written and never read: the image draws at full
-        // strength whatever a layer asked for, and stays there while the rest of the screen
-        // fades away. `GuiGraphics.blit` leaves the state to its caller and the flush
-        // `setColor` just did turned it off, so it is turned back on here, per blit.
-        RenderSystem.enableBlend()
-        RenderSystem.defaultBlendFunc()
-        guiGraphics.blit(
-            texture,
-            (-drawWidth / 2f).toInt(),
-            (-drawHeight / 2f).toInt(),
-            drawWidth.toInt(),
-            drawHeight.toInt(),
-            0f,
-            0f,
-            fileWidth,
-            fileHeight,
-            fileWidth,
-            fileHeight
-        )
-        pose.popPose()
-        guiGraphics.setColor(1f, 1f, 1f, 1f)
+        guiGraphics.tinted(rgb(layer.color, WHITE), alpha) {
+            guiGraphics.withPose {
+                translate(x, y, 0f)
+                mulPose(Quaternionf().rotateZ(Math.toRadians(rotation.toDouble()).toFloat()))
+                // With blending off, that alpha is written and never read: the image draws at full
+                // strength whatever a layer asked for, and stays there while the rest of the screen
+                // fades away. `GuiGraphics.blit` leaves the state to its caller and the flush
+                // `setColor` just did turned it off, so it is turned back on here, per blit.
+                RenderSystem.enableBlend()
+                RenderSystem.defaultBlendFunc()
+                guiGraphics.blit(
+                    texture,
+                    (-drawWidth / 2f).toInt(), (-drawHeight / 2f).toInt(),
+                    drawWidth.toInt(), drawHeight.toInt(),
+                    0f, 0f,
+                    fileWidth, fileHeight,
+                    fileWidth, fileHeight
+                )
+            }
+        }
     }
 
     /** The row of Poké Balls: how many Pokémon, never which. */
     private fun teamBalls(guiGraphics: GuiGraphics, layer: IntroLayer, x: Float, y: Float, scale: Float, alpha: Float) {
         val slots = layer.slots.coerceIn(1, PARTY_SLOTS)
-        val filled = (if (intro.preview && intro.teamSize >= 0) intro.teamSize else if (layer.isPlayer || intro.preview) playerParty() else intro.teamSize).coerceIn(0, slots)
+        val count = if (layer.isPlayer && !intro.preview) playerPartySize() else trainerTeamSize()
+        val filled = count.coerceIn(0, slots)
 
         val size = BALL_SIZE * layer.size * uiScale * scale
         val gap = layer.gap * uiScale * scale
@@ -491,22 +386,15 @@ class BattleIntroScreen(private val intro: BattleIntroPayload) :
         for (slot in 0 until slots) {
             if (slot >= filled && !layer.empty) continue
 
-            val ballX = left + slot * step
-            val pose = guiGraphics.pose()
-            pose.pushPose()
-            pose.translate(ballX, top, 0f)
-            pose.scale(size / ITEM_PIXELS, size / ITEM_PIXELS, 1f)
-
-            // Une ball vide est la même ball assombrie via le shader, pas un rectangle
-            // par-dessus - un fill carré déborderait du contour rond de l'icône.
-            if (slot >= filled) {
-                guiGraphics.setColor(EMPTY_TINT, EMPTY_TINT, EMPTY_TINT, alpha)
-            } else {
-                guiGraphics.setColor(1f, 1f, 1f, alpha)
+            guiGraphics.withPose {
+                translate(left + slot * step, top, 0f)
+                scale(size / ITEM_PIXELS, size / ITEM_PIXELS, 1f)
+                // An empty slot is the same ball darkened through the shader, not a rectangle on
+                // top of it - a square fill would spill over the round outline of the icon.
+                guiGraphics.tinted(if (slot >= filled) EMPTY_TINT else WHITE, alpha) {
+                    guiGraphics.renderItem(POKE_BALL, 0, 0)
+                }
             }
-            guiGraphics.renderItem(POKE_BALL, 0, 0)
-            guiGraphics.setColor(1f, 1f, 1f, 1f)
-            pose.popPose()
         }
     }
 
@@ -518,68 +406,31 @@ class BattleIntroScreen(private val intro: BattleIntroPayload) :
         x: Float,
         y: Float,
         scale: Float,
-        alpha: Float,
         partialTick: Float
     ) {
         if (layer.slot !in 1..PARTY_SLOTS) return
         val member = (if (layer.isPlayer || intro.preview) {
-            runCatching {
-                CobblemonClient.storage.party.get(layer.slot - 1)?.let {
-                    RenderablePokemon(it.species, it.aspects)
-                }
-            }.getOrNull()
-        } else party.getOrNull(layer.slot - 1)) ?: previewPlaceholder
-        if (member == null) return
-        val tall = (layer.height ?: POKEMON_HEIGHT) * uiScale * scale
+            playerPokemon(layer.slot - 1)?.let { RenderablePokemon(it.species, it.aspects) }
+        } else {
+            party.getOrNull(layer.slot - 1)
+        }) ?: previewPlaceholder ?: return
+
+        val box = layer.height ?: POKEMON_HEIGHT
+        val tall = box * uiScale * scale
         if (tall <= 0f) return
+
         val state = states.getOrPut(index) { FloatingState() }
-        val rotation = Quaternionf().fromEulerXYZDegrees(Vector3f(MODEL_TILT + layer.tilt, layer.yaw, 0f))
         state.currentAspects = member.aspects
+
+        // A species that ships a profile sprite is drawn as that image, in the same box.
         val sprite = VaryingModelRepository.getSprite(member.species.resourceIdentifier, state, SpriteType.PROFILE)
         if (sprite != null) {
-            image(guiGraphics, layer.copy(texture = sprite.toString(), width = layer.height ?: POKEMON_HEIGHT,
-                height = layer.height ?: POKEMON_HEIGHT),
-                x, y, scale, alpha)
+            image(guiGraphics, layer.copy(texture = sprite.toString(), width = box, height = box), x, y, scale, 1f)
             return
         }
-        val model = VaryingModelRepository.getPoser(member.species.resourceIdentifier, state)
-        state.currentModel = model
-        state.setPoseToFirstSuitable(PoseType.PROFILE)
-        state.updatePartialTicks(partialTick)
-        val bounds = IntroPokemonBounds()
-        val measuringPose = PoseStack()
-        measuringPose.scale(1f, 1f, -1f)
-        measuringPose.mulPose(rotation)
-        val context = RenderContext()
-        context.put(RenderContext.RENDER_STATE, RenderContext.RenderState.PROFILE)
-        context.put(RenderContext.POSABLE_STATE, state)
-        context.put(RenderContext.DO_QUIRKS, false)
-        model.context = context
-        try {
-            model.applyAnimations(null, state, 0f, 0f, 0f, 0f, 0f)
-            model.rootPart.render(context, measuringPose, bounds, 0, 0, -1)
-        } finally {
-            model.setDefault()
-        }
-        if (!bounds.extent.isFinite() || bounds.extent <= 0f) return
-        val modelScale = tall / bounds.extent
 
-        val pose = guiGraphics.pose()
-        pose.pushPose()
-        // Fit the rotated geometry into the same centred square the web editor displays.
-        pose.translate(x - bounds.centerX * modelScale, y - bounds.centerY * modelScale, 0f)
-        guiGraphics.setColor(1f, 1f, 1f, alpha)
-        drawProfilePokemon(
-            renderablePokemon = member,
-            matrixStack = pose,
-            rotation = rotation,
-            state = state,
-            partialTicks = partialTick,
-            scale = modelScale,
-            profileTransformType = ProfileTransformType.NONE
-        )
-        guiGraphics.setColor(1f, 1f, 1f, 1f)
-        pose.popPose()
+        val rotation = Quaternionf().fromEulerXYZDegrees(Vector3f(MODEL_TILT + layer.tilt, layer.yaw, 0f))
+        IntroModels.drawPokemon(guiGraphics, member, state, rotation, x, y, tall, partialTick)
     }
 
     /////////////////////////////////////
@@ -620,19 +471,26 @@ class BattleIntroScreen(private val intro: BattleIntroPayload) :
 
     private fun playerSkin(): TrainerSkinCache.Skin? {
         val skin = minecraft?.player?.skin ?: return null
-
         return TrainerSkinCache.Skin(skin.texture(), skin.model() == PlayerSkin.Model.SLIM, 64, 64, null)
     }
 
     /**
-     * How many Pokémon the player is carrying, read from Cobblemon's own client storage - the
-     * same guarded read [matheo1712.cobbletrainers.client.ClientPokemonSelection] makes, for the
-     * same reason: a frame that lands before the party is there answers zero rather than
-     * throwing into the render loop.
+     * One Pokémon of the player's party, read from Cobblemon's own client storage - the same
+     * guarded read [matheo1712.cobbletrainers.client.ClientPokemonSelection] makes, for the same
+     * reason: a frame that lands before the party is there answers nothing rather than throwing
+     * into the render loop.
      */
-    private fun playerParty(): Int = runCatching {
-        (0 until PARTY_SLOTS).count { CobblemonClient.storage.party.get(it) != null }
-    }.getOrDefault(0)
+    private fun playerPokemon(slot: Int): Pokemon? =
+        runCatching { CobblemonClient.storage.party.get(slot) }.getOrNull()
+
+    private fun playerPartySize(): Int = (0 until PARTY_SLOTS).count { playerPokemon(it) != null }
+
+    /**
+     * How many Pokémon the trainer brings. A preview with no trainer behind it - a pack author
+     * trying a scene - borrows the player's own count rather than showing an empty row.
+     */
+    private fun trainerTeamSize(): Int =
+        if (intro.preview && intro.teamSize < 0) playerPartySize() else intro.teamSize
 
     /**
      * The text of a layer, placeholders filled in.
@@ -644,73 +502,32 @@ class BattleIntroScreen(private val intro: BattleIntroPayload) :
     private fun resolve(value: String): Component {
         if (!value.contains('%')) return Component.translatable(value)
 
+        val category = intro.category.takeIf { it.isNotEmpty() }?.let { Component.translatable(it).string }
         val filled = value
             .replace("%name%", Component.translatable(intro.trainerName).string)
-            .replace("%category%", intro.category.takeIf { it.isNotEmpty() }
-                ?.let { Component.translatable(it).string }
-                .orEmpty())
+            .replace("%category%", category.orEmpty())
             .replace("%level%", intro.level.toString())
-            .replace("%team%", (if (intro.preview && intro.teamSize < 0) playerParty() else intro.teamSize).toString())
+            .replace("%team%", trainerTeamSize().toString())
             .replace("%player%", minecraft?.player?.gameProfile?.name.orEmpty())
 
         return Component.translatable(filled)
     }
 
-    /** The size of an image, read once - a blit has to know what it is cutting out of. */
-    private fun sizeOf(texture: ResourceLocation): Pair<Int, Int>? {
-        imageSizes[texture.toString()]?.let { return it.takeIf { size -> size != MISSING } }
-
-        val resource = minecraft?.resourceManager?.getResource(texture)?.orElse(null)
-        if (resource == null) {
-            CobblemonTrainers.LOGGER.warn(
-                "Intro {}: no texture {} on this client. It has to ship under assets/, in a pack the client loads.",
-                intro.introId, texture
-            )
-            imageSizes[texture.toString()] = MISSING
-            return null
-        }
-
-        return try {
-            val size = resource.open().use { stream ->
-                NativeImage.read(stream).use { it.width to it.height }
-            }
-            imageSizes[texture.toString()] = size
-            size
-        } catch (e: Exception) {
-            CobblemonTrainers.LOGGER.warn("Intro {}: unreadable texture {}: {}", intro.introId, texture, e.message)
-            imageSizes[texture.toString()] = MISSING
-            null
-        }
-    }
-
-    /** A layer's sound goes off once, when its entrance starts. */
-    private fun playSound(index: Int, layer: IntroLayer, elapsed: Float) {
-        if (soundsPlayed[index] || elapsed < layer.at) return
+    /** A layer's sound goes off once, when its entrance starts. Only called once it has. */
+    private fun playSound(index: Int, layer: IntroLayer) {
+        if (soundsPlayed[index]) return
 
         soundsPlayed[index] = true
         val location = layer.sound?.takeIf { it.isNotBlank() }?.let { ResourceLocation.tryParse(it) } ?: return
-
         val soundManager = minecraft?.soundManager ?: return
-        val sound = SimpleSoundInstance(
-            location,
-            SoundSource.MASTER,
-            layer.volume,
-            layer.pitch,
-            SoundInstance.createUnseededRandom(),
-            false,
-            0,
-            SoundInstance.Attenuation.NONE,
-            0.0,
-            0.0,
-            0.0,
-            true
-        )
+
+        val sound = listenerSound(location, SoundSource.MASTER, layer.volume, layer.pitch, looping = false)
         introSounds.add(sound)
         soundManager.play(sound)
     }
 
     /////////////////////////////////////
-    // PLACING AND TIMING
+    // PLACING
     /////////////////////////////////////
 
     private fun anchorX(anchor: String): Float = when {
@@ -739,30 +556,8 @@ class BattleIntroScreen(private val intro: BattleIntroPayload) :
         else -> font.width(VS) * layer.size * uiScale / 2f + PADDING
     }
 
-    private fun ease(name: String, t: Float): Float = when (name) {
-        "linear" -> t
-        "in" -> t * t * t
-        else -> eased(t)
-    }
-
-    /** Ease-out cubic, so everything arrives without stopping dead. */
-    private fun eased(progress: Float): Float {
-        val remaining = 1f - progress.coerceIn(0f, 1f)
-
-        return 1f - remaining * remaining * remaining
-    }
-
-    /** Ease-out-back: grows past its size and settles, which is what makes a pop a pop. */
-    private fun popped(t: Float): Float {
-        val back = t - 1f
-
-        return 1f + BACK_C3 * back * back * back + BACK_C1 * back * back
-    }
-
-    private fun lerp(from: Float, to: Float, t: Float): Float = from + (to - from) * t
-
     /////////////////////////////////////
-    // LEAVING
+    // THE CLOCK, AND LEAVING
     /////////////////////////////////////
 
     /**
@@ -786,28 +581,21 @@ class BattleIntroScreen(private val intro: BattleIntroPayload) :
 
     /** Finish the common fade before telling the server to open the battle. */
     private fun skip() {
-        if (done || skippedAt != null || progress() * ticks < skipAt) return
-        if (progress() * ticks >= ticks - scene.fadeOut.coerceAtLeast(1)) return
+        if (done || skippedAt != null) return
+        val elapsed = elapsed()
+        if (elapsed < skipAt || elapsed >= ticks - fadeOut) return
 
         skippedAt = Util.getMillis()
     }
 
-    private fun progress(): Float {
+    /**
+     * Ticks since the screen opened, as a fraction-carrying float, never past the end. A skip
+     * jumps the clock to the start of the exit fade and runs on from there.
+     */
+    private fun elapsed(): Float {
         val now = Util.getMillis()
-        val elapsed = skippedAt?.let {
-            length - scene.fadeOut.coerceAtLeast(1) * MS_PER_TICK + (now - it)
-        } ?: (now - opened).toFloat()
-        return (elapsed / length).coerceIn(0f, 1f)
-    }
-
-    private fun argb(alpha: Float, rgb: Int): Int =
-        ((alpha.coerceIn(0f, 1f) * 255f).toInt() shl 24) or rgb
-
-    /** A `#RRGGBB` a pack wrote, or the mod's own when it wrote none - or nonsense. */
-    private fun rgb(color: String?, fallback: Int): Int {
-        val text = color?.trim()?.removePrefix("#") ?: return fallback
-
-        return text.toIntOrNull(16)?.and(0xFFFFFF) ?: fallback
+        val millis = skippedAt?.let { length - fadeOut * MS_PER_TICK + (now - it) } ?: (now - opened).toFloat()
+        return (millis / length).coerceIn(0f, 1f) * ticks
     }
 
     private companion object {
@@ -826,28 +614,19 @@ class BattleIntroScreen(private val intro: BattleIntroPayload) :
         const val PARTY_SLOTS = 6
         const val BAND_STEP = 2
         const val ITEM_PIXELS = 16f
-        const val EMPTY_TINT = 0.4f
         const val SILHOUETTE_ALPHA = 0.8f
         const val HINT_ALPHA = 0.45f
-        const val MIN_HEIGHT = 0.1f
 
-        /** Degrees to radians, and the yaw at which a model faces the player. */
-        const val DEGREES = (Math.PI / 180.0).toFloat()
-        const val FACING = 180f
-
-        /** Ease-out-back, the standard pair. */
-        const val BACK_C1 = 1.70158f
-        const val BACK_C3 = BACK_C1 + 1f
-
+        /** Degrees a Pokémon model leans back by, so its face is turned up towards the camera. */
         const val MODEL_TILT = 13f
 
         const val BLACK = 0x000000
         const val WHITE = 0xFFFFFF
         const val VS_COLOR = 0xFFF0C0
         const val SILHOUETTE = 0x101018
-        const val HINT = 0xFFFFFF
 
-        val MISSING = 0 to 0
+        /** An empty ball's tint: 40% of each channel, the same darkening on any ball. */
+        const val EMPTY_TINT = 0x666666
 
         val VS: Component = Component.literal("VS")
         val SKIP_HINT: Component = CobblemonTrainers.lang("screen.battle_intro.skip")

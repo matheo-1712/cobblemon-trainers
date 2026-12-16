@@ -1,6 +1,5 @@
 package matheo1712.cobbletrainers.neoforge
 
-import matheo1712.cobbletrainers.platform.Platform
 import net.neoforged.api.distmarker.Dist
 import net.neoforged.bus.api.IEventBus
 import net.neoforged.fml.common.Mod
@@ -9,7 +8,7 @@ import net.neoforged.fml.common.Mod
 @Mod("cobblemon_trainers")
 class CobblemonTrainersNeoForge(bus: IEventBus) {
     init {
-        (Platform.current as NeoForgeTrainerPlatform).attach(bus)
+        neoForgePlatform.attach(bus)
     }
 }
 

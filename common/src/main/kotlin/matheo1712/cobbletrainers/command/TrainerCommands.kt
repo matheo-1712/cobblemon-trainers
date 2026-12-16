@@ -10,13 +10,17 @@ import net.minecraft.commands.Commands
  * Everything the mod does from chat hangs here rather than from three top-level names: a
  * player typing `/cobblemontrainers` sees the whole feature at once, and the mod occupies one
  * word of the command namespace instead of three - which matters on a server running a dozen
- * mods.
+ * mods. Each verb exposes a `node()` this root assembles; what they share is in
+ * `CommandSupport.kt`.
  *
  * ```
  * /cobblemontrainers spawn <id> [<x> <y> <z>]
  * /cobblemontrainers list [<player>]
  * /cobblemontrainers defeat <id|all> [<players>] [reset]
  * /cobblemontrainers league <league_id> [<x> <y> <z>]
+ * /cobblemontrainers league <league_id> arena (set [<x> <y> <z>] | clear)
+ * /cobblemontrainers debugai
+ * /cobblemontrainers testintro <intro> [<pokemon_count>] [<level>]
  * ```
  *
  * **The permission check lives here, on the root**, and covers every verb: level 2, operators.

@@ -46,16 +46,8 @@ object LeagueCompletedTrigger : SimpleCriterionTrigger<LeagueCompletedTrigger.In
 
         override fun player(): Optional<ContextAwarePredicate> = playerPredicate
 
-        fun matches(completed: ResourceLocation): Boolean {
-            if (pack.isPresent && pack.get() != completed.namespace) return false
-            if (league.isPresent) {
-                val pattern = league.get()
-                // A pattern with a namespace is the whole ID; without one it is just the path.
-                val matches = if (pattern.contains(':')) pattern == completed.toString() else pattern == completed.path
-                if (!matches) return false
-            }
-            return true
-        }
+        fun matches(completed: ResourceLocation): Boolean =
+            pack.matchesPack(completed) && league.matchesId(completed)
 
         companion object {
             val CODEC: Codec<Instance> = RecordCodecBuilder.create { instance ->

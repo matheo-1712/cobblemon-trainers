@@ -1,3 +1,5 @@
-WEB BATTLE INTRO :
-- Fix le bug qui fait qu'une intro est hors champ quand notre timeur est en fin d'animation
-- Rendre + ergo le site web
+COBBLEMON TRAINERS
+- Combat en duo avec un autre joueur
+- IA retravaillé
+- NPC retravailés pour être plus vivants
+- Nouvelle méthode de lancement de combat après vision d'un joueur par exemple

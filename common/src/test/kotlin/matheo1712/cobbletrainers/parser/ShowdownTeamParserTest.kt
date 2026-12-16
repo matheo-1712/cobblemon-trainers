@@ -1,5 +1,7 @@
 package matheo1712.cobbletrainers.parser
 
+import matheo1712.cobbletrainers.parser.ShowdownTeamParser.Name
+import matheo1712.cobbletrainers.parser.ShowdownTeamParser.readName
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -22,6 +24,17 @@ class ShowdownTeamParserTest {
     }
 
     @Test fun `large listings count blocks without parsing species or moves`() {
-        assertEquals(6000, ShowdownTeamParser.countPokemon(List(1000) { List(6) { "Unknown\n- Unknown" }.joinToString("\n\n") }))
+        val listing = List(1000) { List(6) { "Unknown\n- Unknown" }.joinToString("\n\n") }
+        assertEquals(6000, ShowdownTeamParser.countPokemon(listing))
+    }
+
+    @Test fun `first line reads nickname, species and gender`() {
+        assertEquals(Name("Sparky", "Pikachu", "M"), readName("Sparky (Pikachu) (M)"))
+        assertEquals(Name("Sparky", "Pikachu", null), readName("Sparky (Pikachu)"))
+        assertEquals(Name("", "Pikachu", null), readName("Pikachu"))
+    }
+
+    @Test fun `a lone letter in brackets is a gender, not a species`() {
+        assertEquals(Name("", "Pikachu", "F"), readName("Pikachu (F)"))
     }
 }

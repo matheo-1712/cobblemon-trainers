@@ -26,7 +26,7 @@ object TrainerLevelScaling {
      */
     fun levelFor(player: ServerPlayer, definition: TrainerDefinition): Int? {
         val auto = definition.battle.level.takeIf { it.auto } ?: return null
-        if (TrainerBattleInteraction.battleFormatOf(definition.battle.format).adjustLevel > 0) return null
+        if (TrainerBattleFormats.isLevelAdjusting(definition.battle.format)) return null
 
         val strongest = player.party().maxOfOrNull { it.level } ?: return null
 

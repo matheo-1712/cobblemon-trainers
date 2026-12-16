@@ -1,14 +1,11 @@
 package matheo1712.cobbletrainers.trainers
 
-import matheo1712.cobbletrainers.platform.Platform
-
 import com.cobblemon.mod.common.entity.npc.NPCEntity
 import matheo1712.cobbletrainers.CobblemonTrainers
 import matheo1712.cobbletrainers.dialogue.TrainerDialogue
+import matheo1712.cobbletrainers.platform.Platform
 import net.minecraft.ChatFormatting
 import net.minecraft.core.BlockPos
-import net.minecraft.core.Direction
-import net.minecraft.core.SectionPos
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.MutableComponent
 import net.minecraft.resources.ResourceLocation
@@ -19,9 +16,6 @@ import net.minecraft.world.entity.Entity
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
 import java.util.UUID
-import kotlin.math.cos
-import kotlin.math.roundToInt
-import kotlin.math.sin
 
 /**
  * Summoning a trainer from the battle phone, and everything that follows from it.
@@ -44,7 +38,7 @@ import kotlin.math.sin
  *   trainer standing there.
  * - **Nothing here is saved.** A call is a few minutes of a session, so the record lives in
  *   memory and a restart forgets it. What that leaves behind - a trainer standing in a chunk
- *   whose call nobody remembers - is swept up by [discardOrphans].
+ *   whose call nobody remembers - is swept up by [orphans].
  * - **A call ends when its caller leaves**, which is what keeps a called trainer out of the
  *   world save: `PlayerList.removeAll` runs before the world is written, so quitting a solo
  *   world takes the trainer along instead of leaving it standing there forever. See [sendHome].
@@ -56,16 +50,13 @@ import kotlin.math.sin
 object TrainerCalls {
 
     /**
-     * A trainer standing in the world because a player asked for them.
+     * A trainer standing in the world because a player asked for them. The caller is the key
+     * of [calls].
      *
      * The entity is held directly rather than by UUID: a lookup by UUID cannot tell a trainer
      * that died from one whose chunk unloaded, and those two want opposite answers.
      */
-    private class Call(
-        val playerId: UUID,
-        val trainerId: ResourceLocation,
-        val entity: NPCEntity
-    ) {
+    private class Call(val entity: NPCEntity) {
         /** Game time the trainer leaves at, set once their battle is over. Null while they wait. */
         var dismissAt: Long? = null
     }
@@ -76,28 +67,18 @@ object TrainerCalls {
     /** Game time a trainer starts answering that player again, after being killed by someone. */
     private val sulking = mutableMapOf<Pair<UUID, ResourceLocation>, Long>()
 
-    /**
-     * Called trainers read back from the save, waiting for the next tick to be looked at.
-     *
-     * The load event fires from inside the entity's own tracking setup - `addFreshEntity` and
-     * a chunk coming back both go through it - so nothing is removed there. Waiting a tick
-     * costs nothing visible and answers both halves at once: the entity is by then a normal
-     * entity of the world, and a trainer being called has had its call written down.
-     */
-    private val pendingOrphans = mutableListOf<NPCEntity>()
-
-    private val LOGGER = CobblemonTrainers.LOGGER
+    /** Called trainers a restart left standing with no call behind them. */
+    private val orphans = OrphanSweeper(TrainerAspects.CALL) { calls[it]?.entity }
 
     fun register() {
         Platform.current.onServerTick { server -> tick(server) }
         Platform.current.onLivingDeath { entity, _ -> onDeath(entity) }
-        Platform.current.onEntityLoad { entity, _ -> queueOrphan(entity) }
         Platform.current.onDisconnect { player -> sendHome(player.uuid) }
         Platform.current.onServerStopped {
             calls.clear()
             sulking.clear()
-            pendingOrphans.clear()
         }
+        orphans.register()
     }
 
     /**
@@ -136,7 +117,7 @@ object TrainerCalls {
             // `arrival`; the mod's default already names them inside the sentence.
             val line = definition.messages.alreadyDefeatedLine()
             if (line != null) {
-                player.sendSystemMessage(CobblemonTrainers.lang("chat.trainer_message", name, line))
+                speak(player, name, line)
             } else {
                 deny(player, CobblemonTrainers.lang("chat.already_defeated", name))
             }
@@ -159,7 +140,10 @@ object TrainerCalls {
 
         val wrongPlace = TrainerPlace.unmet(level, player.blockPosition(), definition.location)
         if (wrongPlace.isNotEmpty()) {
-            player.sendSystemMessage(wrongPlaceMessage(name, wrongPlace))
+            // Built like a locked trainer's refusal: the lines are the conditions themselves,
+            // so the message never says anything other than what was tested.
+            val header = CobblemonTrainers.lang("chat.call.wrong_place", name)
+            player.sendSystemMessage(TrainerLock.chatList(header, wrongPlace))
             return
         }
 
@@ -167,7 +151,7 @@ object TrainerCalls {
             val line = definition.location?.busy?.takeIf { it.isNotBlank() }
                 ?.let { Component.translatable(it) }
                 ?: CobblemonTrainers.lang("chat.call.busy")
-            player.sendSystemMessage(CobblemonTrainers.lang("chat.trainer_message", name, line))
+            speak(player, name, line)
             return
         }
 
@@ -180,25 +164,21 @@ object TrainerCalls {
         // Only now: a refused call must leave the trainer already standing there alone.
         dismiss(player.uuid)
 
-        val npc = spawnFor(player, level, spot, definition, trainerId)
+        val npc = TrainerSummons.spawnFor(player, spot, definition, trainerId, TrainerAspects.CALL)
         if (npc == null) {
             deny(player, CobblemonTrainers.lang("chat.call.failed", name))
             return
         }
 
-        calls[player.uuid] = Call(player.uuid, trainerId, npc)
+        calls[player.uuid] = Call(npc)
 
+        val (x, y, z) = Triple(spot.x.toInt(), spot.y.toInt(), spot.z.toInt())
         val arrival = definition.location?.arrival?.takeIf { it.isNotBlank() }
-            ?.let { Component.translatable(it, spot.x.toInt(), spot.y.toInt(), spot.z.toInt()) }
-            ?: CobblemonTrainers.lang(
-                "chat.call.arrival", spot.x.toInt(), spot.y.toInt(), spot.z.toInt()
-            )
-        player.sendSystemMessage(CobblemonTrainers.lang("chat.trainer_message", name, arrival))
+            ?.let { Component.translatable(it, x, y, z) }
+            ?: CobblemonTrainers.lang("chat.call.arrival", x, y, z)
+        speak(player, name, arrival)
 
-        LOGGER.debug(
-            "{} called trainer {} to {}, {}, {}",
-            player.gameProfile.name, trainerId, spot.x.toInt(), spot.y.toInt(), spot.z.toInt()
-        )
+        CobblemonTrainers.LOGGER.debug("{} called trainer {} to {}, {}, {}", player.gameProfile.name, trainerId, x, y, z)
     }
 
     /**
@@ -214,11 +194,8 @@ object TrainerCalls {
 
     /** Sends a player's called trainer home, if they have one and it is not mid-battle. */
     private fun dismiss(playerId: UUID) {
-        val call = calls[playerId] ?: return
-        if (call.entity.battleIds.isNotEmpty()) return
-
-        calls.remove(playerId)
-        if (!call.entity.isRemoved) call.entity.discard()
+        if (calls[playerId]?.entity?.battleIds?.isNotEmpty() == true) return
+        sendHome(playerId)
     }
 
     /**
@@ -238,38 +215,6 @@ object TrainerCalls {
         val call = calls.remove(playerId) ?: return
         if (!call.entity.isRemoved) call.entity.discard()
     }
-
-    /**
-     * Spawns the trainer, marked with the caller so the entity itself says who it belongs to.
-     *
-     * The aspect is saved to NBT like every other one, which is what lets [discardOrphans]
-     * recognise a called trainer whose call was forgotten by a restart.
-     */
-    private fun spawnFor(
-        player: ServerPlayer,
-        level: ServerLevel,
-        spot: Vec3,
-        definition: TrainerDefinition,
-        trainerId: ResourceLocation
-    ): NPCEntity? {
-        // Facing the caller, so the first thing a player sees is a trainer looking at them.
-        val yRot = facing(spot, player.position())
-        val marker = CobblemonTrainers.CALL_ASPECT_PREFIX + player.uuid
-
-        return TrainerSpawner.spawn(
-            server = player.server,
-            level = level,
-            position = spot,
-            definition = definition,
-            trainerId = trainerId,
-            yRot = yRot,
-            extraAspects = listOf(marker)
-        )
-    }
-
-    /** Degrees the trainer turns to look from [from] towards [to]. */
-    private fun facing(from: Vec3, to: Vec3): Float =
-        (Math.toDegrees(Math.atan2(to.z - from.z, to.x - from.x)) - 90.0).toFloat()
 
     /**
      * Whether that trainer is already standing somewhere around, called or placed by a block.
@@ -305,7 +250,7 @@ object TrainerCalls {
         repeat(SCATTER_ATTEMPTS) {
             val radius = MIN_DISTANCE + random.nextInt(MAX_DISTANCE - MIN_DISTANCE + 1)
             val angle = random.nextDouble() * 2 * Math.PI
-            spotAt(level, origin, radius.toDouble(), angle)?.let { return it }
+            TrainerSummons.spotAt(level, origin, radius.toDouble(), angle)?.let { return it }
         }
 
         // Inwards first, and nearest last: the closest ring that works wins, but the trainer is
@@ -329,66 +274,9 @@ object TrainerCalls {
         val offset = level.random.nextInt(RING_ANGLES)
         for (step in 0 until RING_ANGLES) {
             val angle = 2 * Math.PI * ((offset + step) % RING_ANGLES) / RING_ANGLES
-            spotAt(level, origin, radius.toDouble(), angle)?.let { return it }
+            TrainerSummons.spotAt(level, origin, radius.toDouble(), angle)?.let { return it }
         }
         return null
-    }
-
-    private fun spotAt(level: ServerLevel, origin: BlockPos, radius: Double, angle: Double): Vec3? {
-        val x = origin.x + (cos(angle) * radius).roundToInt()
-        val z = origin.z + (sin(angle) * radius).roundToInt()
-        val standing = standingSpot(level, x, z, origin.y) ?: return null
-        return Vec3(x + 0.5, standing.y.toDouble(), z + 0.5)
-    }
-
-    /**
-     * The nearest spot in that column a trainer could stand on, measured from the caller's own
-     * altitude outwards.
-     *
-     * Not the surface height: a player in a cave would get a trainer waiting on the roof above
-     * them, several dozen blocks and a wall away. Searching around the caller's own Y answers
-     * the cave and the open field with one rule.
-     */
-    internal fun standingSpot(level: ServerLevel, x: Int, z: Int, aroundY: Int): BlockPos? {
-        // Never generate or load a chunk to answer a button press. Asked in chunk coordinates:
-        // both hasChunkAt overloads are deprecated, hasChunk is the one that is not.
-        if (!level.hasChunk(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z))) return null
-
-        for (offset in 0..VERTICAL_SEARCH) {
-            val candidates = if (offset == 0) listOf(aroundY) else listOf(aroundY + offset, aroundY - offset)
-            candidates.forEach { y ->
-                if (y > level.minBuildHeight && y < level.maxBuildHeight - 1) {
-                    val pos = BlockPos(x, y, z)
-                    if (canStand(level, pos)) return pos
-                }
-            }
-        }
-        return null
-    }
-
-    /**
-     * Solid dry ground underfoot, and room for a body above it.
-     *
-     * **Never in a fluid**, and that takes three tests rather than one. The feet and the head
-     * are the obvious two. The third is the ground itself: a waterlogged slab, a stair under the
-     * surface, a block of ice sitting in a lake are all sturdy enough to stand on and all put
-     * the trainer in the water. Testing only the two blocks above would have left the trainer
-     * standing on the sea, which is what this rules out.
-     */
-    private fun canStand(level: ServerLevel, pos: BlockPos): Boolean {
-        val ground = pos.below()
-        val groundState = level.getBlockState(ground)
-        if (!groundState.isFaceSturdy(level, ground, Direction.UP)) return false
-        if (!groundState.fluidState.isEmpty) return false
-        if (!level.getFluidState(pos).isEmpty || !level.getFluidState(pos.above()).isEmpty) return false
-
-        // A collision test rather than an air test: grass, flowers and snow are not obstacles,
-        // and demanding air would push the trainer out of every meadow.
-        val body = AABB(
-            pos.x + 0.5 - BODY_HALF_WIDTH, pos.y.toDouble(), pos.z + 0.5 - BODY_HALF_WIDTH,
-            pos.x + 0.5 + BODY_HALF_WIDTH, pos.y + BODY_HEIGHT, pos.z + 0.5 + BODY_HALF_WIDTH
-        )
-        return level.noCollision(body)
     }
 
     /**
@@ -396,7 +284,6 @@ object TrainerCalls {
      * they came for has finished.
      */
     private fun tick(server: MinecraftServer) {
-        discardOrphans()
         if (calls.isEmpty()) return
 
         val time = server.overworld().gameTime
@@ -405,7 +292,7 @@ object TrainerCalls {
         calls.entries.removeIf { (playerId, call) ->
             val entity = call.entity
             // Removed covers a chunk unload as well as a discard. Either way the record is
-            // stale; a leftover entity is caught by discardOrphans when its chunk comes back.
+            // stale; a leftover entity is caught by the orphan sweep when its chunk comes back.
             if (entity.isRemoved) return@removeIf true
 
             // Asked before the battle: a battle only outranks the rest while someone is still
@@ -447,51 +334,11 @@ object TrainerCalls {
     private fun onDeath(entity: Entity) {
         if (entity !is NPCEntity) return
         val trainerId = TrainerRegistry.idFromAspects(entity.aspects) ?: return
-        val callerId = callerOf(entity) ?: return
+        val callerId = TrainerAspects.CALL.read(entity.aspects) ?: return
 
         calls.remove(callerId)
         sulking[callerId to trainerId] = entity.level().gameTime + SULK_TICKS
     }
-
-    /** Notes a called trainer that has just joined the world, for [discardOrphans] to judge. */
-    private fun queueOrphan(entity: Entity) {
-        if (entity !is NPCEntity) return
-        if (callerOf(entity) == null) return
-        pendingOrphans += entity
-    }
-
-    /**
-     * Removes the called trainers nobody is waiting for any more.
-     *
-     * A call lives in memory, an entity lives on disk: quit a world while a trainer stands in a
-     * loaded chunk and the two disagree. The entity carries the caller in its aspects, so the
-     * rule is simply that a marked trainer with no matching call is a leftover - which is also
-     * what clears the ones left behind by a version that let them reach the save file.
-     *
-     * Judged a tick after the entity joined rather than from inside the load event: taking an
-     * entity back out of the world while it is half-way through being tracked is delicate, and
-     * a trainer spawned for a fresh call has by then had its call written down - which is what
-     * used to need a flag saying "one is being spawned right now".
-     */
-    private fun discardOrphans() {
-        if (pendingOrphans.isEmpty()) return
-
-        pendingOrphans.forEach { entity ->
-            if (entity.isRemoved) return@forEach
-            val callerId = callerOf(entity) ?: return@forEach
-            if (calls[callerId]?.entity === entity) return@forEach
-
-            LOGGER.debug("Removing a called trainer no call remembers: {}", entity.uuid)
-            entity.discard()
-        }
-        pendingOrphans.clear()
-    }
-
-    /** The player a trainer was called by, read from the aspect applied at spawn time. */
-    private fun callerOf(npc: NPCEntity): UUID? =
-        npc.aspects.firstOrNull { it.startsWith(CobblemonTrainers.CALL_ASPECT_PREFIX) }
-            ?.removePrefix(CobblemonTrainers.CALL_ASPECT_PREFIX)
-            ?.let { runCatching { UUID.fromString(it) }.getOrNull() }
 
     /** Seconds left before that trainer answers this player again, or null when they already do. */
     private fun remainingSulk(playerId: UUID, trainerId: ResourceLocation, level: ServerLevel): Int? {
@@ -504,23 +351,13 @@ object TrainerCalls {
         return ((left + TICKS_PER_SECOND - 1) / TICKS_PER_SECOND).toInt()
     }
 
-    /**
-     * The trainer is elsewhere, and here is where. Built like a locked trainer's refusal, and
-     * for the same reason: the lines are the conditions themselves, so the message never says
-     * anything other than what was tested.
-     */
-    private fun wrongPlaceMessage(name: Component, missing: List<Component>): Component {
-        val message: MutableComponent = CobblemonTrainers.lang("chat.call.wrong_place", name)
-            .withStyle(ChatFormatting.GRAY)
-        missing.forEach { line ->
-            message.append(Component.literal("\n"))
-            message.append(CobblemonTrainers.lang("requirement.line", line).withStyle(ChatFormatting.DARK_GRAY))
-        }
-        return message
-    }
-
     private fun deny(player: ServerPlayer, message: MutableComponent) {
         player.sendSystemMessage(message.withStyle(ChatFormatting.GRAY))
+    }
+
+    /** A line the trainer says, named like every other: `busy`, `arrival`, `alreadyDefeated`. */
+    private fun speak(player: ServerPlayer, name: Component, line: Component) {
+        player.sendSystemMessage(CobblemonTrainers.lang("chat.trainer_message", name, line))
     }
 
     private const val TICKS_PER_SECOND = 20L
@@ -540,12 +377,6 @@ object TrainerCalls {
     private const val RING_STEP = 2
     private const val RING_ANGLES = 12
     private const val SCATTER_ATTEMPTS = 24
-
-    /** How far above and below the caller a column is searched, which is what answers a cave. */
-    private const val VERTICAL_SEARCH = 8
-
-    private const val BODY_HALF_WIDTH = 0.4
-    private const val BODY_HEIGHT = 1.9
 
     /** No second copy of one trainer within this many blocks of a call. */
     private const val CROWD_RADIUS = 100.0

@@ -1,8 +1,7 @@
 package matheo1712.cobbletrainers.intro
 
-import com.google.gson.Gson
-import com.google.gson.GsonBuilder
 import matheo1712.cobbletrainers.CobblemonTrainers
+import matheo1712.cobbletrainers.DatapackFiles
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.packs.resources.ResourceManager
 
@@ -34,35 +33,14 @@ object TrainerIntros {
      */
     const val LEGACY_DIRECTORY = "cobblemontrainers_intros"
 
-    private const val JSON_EXTENSION = ".json"
-
-    private val GSON: Gson = GsonBuilder().create()
-
     private val intros = mutableMapOf<ResourceLocation, TrainerIntro>()
 
     fun reload(manager: ResourceManager) {
         intros.clear()
 
-        manager.listResources(DATAPACK_DIRECTORY) { path -> path.path.endsWith(JSON_EXTENSION) }
-            .forEach { (location, resource) ->
-                val id = ResourceLocation.fromNamespaceAndPath(
-                    location.namespace,
-                    location.path
-                        .removePrefix("$DATAPACK_DIRECTORY/")
-                        .removeSuffix(JSON_EXTENSION)
-                )
-
-                try {
-                    resource.open().use { stream ->
-                        stream.bufferedReader().use { reader ->
-                            val intro = GSON.fromJson(reader, TrainerIntro::class.java)
-                            intros[id] = intro.validated(id)
-                        }
-                    }
-                } catch (e: Exception) {
-                    CobblemonTrainers.LOGGER.error("Failed to load intro {}", location, e)
-                }
-            }
+        DatapackFiles.load(manager, DATAPACK_DIRECTORY, TrainerIntro::class.java) { id, intro ->
+            intros[id] = intro.validated(id)
+        }
 
         CobblemonTrainers.LOGGER.info(
             "Loaded {} intro(s): {}",
@@ -80,16 +58,7 @@ object TrainerIntros {
      * A bare name is one of ours, so `"bw"` keeps meaning `cobblemon-trainers:bw` - the mod's
      * own screen is the one nobody should have to spell out.
      */
-    fun idOf(declared: String): ResourceLocation? {
-        val trimmed = declared.trim().lowercase()
-        if (trimmed.isEmpty()) return null
-
-        return if (trimmed.contains(':')) {
-            ResourceLocation.tryParse(trimmed)
-        } else {
-            ResourceLocation.tryParse("${CobblemonTrainers.MOD_ID}:$trimmed")
-        }
-    }
+    fun idOf(declared: String): ResourceLocation? = DatapackFiles.idOf(declared, CobblemonTrainers.MOD_ID)
 
     /** Every ID loaded, for an error message that can name what a pack could have meant. */
     fun ids(): Set<ResourceLocation> = intros.keys

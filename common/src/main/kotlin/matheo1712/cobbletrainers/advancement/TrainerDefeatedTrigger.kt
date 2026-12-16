@@ -1,16 +1,14 @@
 package matheo1712.cobbletrainers.advancement
 
-import matheo1712.cobbletrainers.platform.Platform
-
 import com.mojang.serialization.Codec
 import com.mojang.serialization.codecs.RecordCodecBuilder
 import matheo1712.cobbletrainers.CobblemonTrainers
+import matheo1712.cobbletrainers.platform.Platform
 import matheo1712.cobbletrainers.trainers.TrainerRegistry
 import matheo1712.cobbletrainers.trainers.TrainerProgress
 import net.minecraft.advancements.critereon.ContextAwarePredicate
 import net.minecraft.advancements.critereon.EntityPredicate
 import net.minecraft.advancements.critereon.SimpleCriterionTrigger
-import net.minecraft.core.Registry
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.level.ServerPlayer
@@ -39,12 +37,12 @@ import java.util.Optional
  */
 object TrainerDefeatedTrigger : SimpleCriterionTrigger<TrainerDefeatedTrigger.Instance>() {
 
+    val ID: ResourceLocation = CobblemonTrainers.id("trainer_defeated")
+
     /** Registered from the mod initializer, before any datapack advancement is parsed. */
     fun register() {
         Platform.current.register(BuiltInRegistries.TRIGGER_TYPES, ID, this)
     }
-
-    val ID: ResourceLocation = CobblemonTrainers.id("trainer_defeated")
 
     override fun codec(): Codec<Instance> = Instance.CODEC
 
@@ -70,9 +68,7 @@ object TrainerDefeatedTrigger : SimpleCriterionTrigger<TrainerDefeatedTrigger.In
             if (!matchesFilters(defeated)) return false
 
             val required = count.orElse(0)
-            if (required != null) {
-                if (required <= 1) return true
-            }
+            if (required <= 1) return true
 
             // Counted from the progress file rather than from a counter of our own: it is the
             // record that survives a restart, and it is what the player would call their score.
@@ -83,19 +79,10 @@ object TrainerDefeatedTrigger : SimpleCriterionTrigger<TrainerDefeatedTrigger.In
         }
 
         /** Whether one trainer ID is one this criterion is watching. */
-        private fun matchesFilters(id: ResourceLocation): Boolean {
-            if (pack.isPresent && pack.get() != id.namespace) return false
-            if (trainer.isPresent && !matchesId(trainer.get(), id)) return false
-            if (category.isPresent) {
-                val actual = TrainerRegistry.categoryOf(id) ?: return false
-                if (!matchesId(category.get(), actual)) return false
-            }
-            return true
-        }
-
-        /** A pattern with a namespace is the whole ID; without one it is just the path. */
-        private fun matchesId(pattern: String, id: ResourceLocation): Boolean =
-            if (pattern.contains(':')) pattern == id.toString() else pattern == id.path
+        private fun matchesFilters(id: ResourceLocation): Boolean =
+            pack.matchesPack(id) && trainer.matchesId(id) &&
+                // A trainer filed in no category matches no `category` condition.
+                (category.isEmpty || TrainerRegistry.categoryOf(id)?.let(category::matchesId) == true)
 
         companion object {
             val CODEC: Codec<Instance> = RecordCodecBuilder.create { instance ->

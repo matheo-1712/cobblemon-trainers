@@ -1,9 +1,8 @@
 package matheo1712.cobbletrainers.client.cache
 
-import matheo1712.cobbletrainers.client.platform.ClientPlatform
-
 import com.mojang.blaze3d.platform.NativeImage
 import matheo1712.cobbletrainers.CobblemonTrainers
+import matheo1712.cobbletrainers.client.platform.ClientPlatform
 import matheo1712.cobbletrainers.network.RequestTrainerSkinPayload
 import matheo1712.cobbletrainers.network.TrainerSkinPayload
 import net.minecraft.client.Minecraft
@@ -90,18 +89,16 @@ object TrainerSkinCache {
 
     private fun build(payload: TrainerSkinPayload): Skin {
         val slim = payload.model.equals("slim", ignoreCase = true)
-        val modelResource = payload.modelResource.takeIf { it.isNotEmpty() }?.let(ResourceLocation::tryParse)
-        if (modelResource != null) {
+        payload.modelResource.toLocation()?.let { modelResource ->
             return Skin(null, false, 64, 64, null, modelResource, payload.aspects.toSet())
         }
         // A resource pack on this client wins over the bytes the server sent, so long as it
         // holds the very path the pack declared - see TrainerSkinOverrides.
-        val declared = payload.textureResource.takeIf { it.isNotEmpty() }?.let(ResourceLocation::tryParse)
-        TrainerSkinOverrides.override(declared)?.let { location ->
+        TrainerSkinOverrides.override(payload.textureResource.toLocation())?.let { location ->
             fromResourcePack(payload.trainerId, location, slim)?.let { return it }
         }
 
-        if (payload.texture.isEmpty()) return Skin(null, slim, 64, 64, null)
+        if (payload.texture.isEmpty()) return blank(slim)
 
         return try {
             val image = NativeImage.read(payload.texture)
@@ -112,9 +109,15 @@ object TrainerSkinCache {
             Skin(location, slim, image.width, image.height, payload.texture.copyOf(), owned = true)
         } catch (e: Exception) {
             CobblemonTrainers.LOGGER.warn("Unreadable skin for trainer {}: {}", payload.trainerId, e.message)
-            Skin(null, slim, 64, 64, null)
+            blank(slim)
         }
     }
+
+    /** A skin with nothing to draw, so that a frame does not ask again. */
+    private fun blank(slim: Boolean) = Skin(null, slim, 64, 64, null)
+
+    /** An optional location in a payload, where an empty string means none. */
+    private fun String.toLocation(): ResourceLocation? = takeIf { it.isNotEmpty() }?.let(ResourceLocation::tryParse)
 
     /**
      * The override as a drawable skin, or null when it cannot be read after all.

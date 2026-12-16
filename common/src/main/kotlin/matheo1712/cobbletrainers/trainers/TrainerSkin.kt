@@ -1,6 +1,5 @@
 package matheo1712.cobbletrainers.trainers
 
-import matheo1712.cobbletrainers.CobblemonTrainers
 import net.minecraft.resources.ResourceLocation
 
 /**
@@ -54,16 +53,13 @@ data class TrainerSkin(
     fun validate(id: ResourceLocation) {
         if (!type.equals("model", ignoreCase = true)) return
         if (modelId() == null) {
-            CobblemonTrainers.LOGGER.warn(
-                "Trainer {}: skin model '{}' must be a namespaced NPC resolver ID; using the default skin.",
-                id, value
-            )
+            warnTrainer(id, "skin model '{}' must be a namespaced NPC resolver ID; using the default skin.", value)
         }
         for (aspect in aspects) {
             if (!ASPECT.matches(aspect)) {
-                CobblemonTrainers.LOGGER.warn(
-                    "Trainer {}: ignoring skin aspect '{}'; use lowercase letters, digits, underscores or hyphens.",
-                    id, aspect
+                warnTrainer(
+                    id, "ignoring skin aspect '{}'; use lowercase letters, digits, underscores or hyphens.",
+                    aspect
                 )
             }
         }

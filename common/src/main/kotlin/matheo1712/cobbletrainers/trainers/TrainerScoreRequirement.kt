@@ -1,6 +1,5 @@
 package matheo1712.cobbletrainers.trainers
 
-import matheo1712.cobbletrainers.CobblemonTrainers
 import net.minecraft.resources.ResourceLocation
 
 /**
@@ -30,12 +29,12 @@ data class TrainerScoreRequirement(
 
     fun validate(id: ResourceLocation) {
         if (objective.isBlank()) {
-            CobblemonTrainers.LOGGER.warn("Trainer {}: a requires.scores entry has no 'objective'", id)
+            warnTrainer(id, "a requires.scores entry has no 'objective'")
         }
         if (min != null && max != null && min > max) {
-            CobblemonTrainers.LOGGER.warn(
-                "Trainer {}: requires.scores '{}' asks for min {} above max {}, which no score meets",
-                id, objective, min, max
+            warnTrainer(
+                id, "requires.scores '{}' asks for min {} above max {}, which no score meets",
+                objective, min, max
             )
         }
     }

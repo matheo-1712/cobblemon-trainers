@@ -65,7 +65,7 @@ object TrainerBattleIntro {
      * names none - or names one no pack provides, which the load-time warning of
      * [TrainerBattleSettings.validate] has already spoken about.
      */
-    fun resolve(settings: TrainerBattleSettings): Pair<ResourceLocation, TrainerIntro>? {
+    private fun resolve(settings: TrainerBattleSettings): Pair<ResourceLocation, TrainerIntro>? {
         val declared = settings.intro?.takeIf { it.isNotBlank() } ?: return null
         val id = TrainerIntros.idOf(declared) ?: return null
 
@@ -91,7 +91,7 @@ object TrainerBattleIntro {
         if (!BattleIntroNetworking.canOpen(player)) return false
         // Already counting down for this player: their screen is up, and the battle it holds
         // back is the one about to open. Nothing more to start, and nothing to fall through to.
-        if (pending.containsKey(player.uuid)) return true
+        if (isPending(player)) return true
 
         pending[player.uuid] = Pending(npc, player, definition, intro.ticks())
 
@@ -100,9 +100,10 @@ object TrainerBattleIntro {
         return true
     }
 
-    /** Brings the deadline forward, for a player who has seen enough. */
+    /** Whether [player] is watching an intro, their battle not open yet. */
     fun isPending(player: ServerPlayer): Boolean = pending.containsKey(player.uuid)
 
+    /** Brings the deadline forward, for a player who has seen enough. */
     fun skip(player: ServerPlayer) {
         pending[player.uuid]?.ticksLeft = 1
     }

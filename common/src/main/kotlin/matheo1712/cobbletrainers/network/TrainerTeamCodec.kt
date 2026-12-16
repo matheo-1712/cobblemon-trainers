@@ -1,6 +1,8 @@
 package matheo1712.cobbletrainers.network
 
+import io.netty.buffer.ByteBuf
 import net.minecraft.network.FriendlyByteBuf
+import net.minecraft.network.codec.ByteBufCodecs
 import net.minecraft.network.codec.StreamCodec
 
 /**
@@ -21,24 +23,18 @@ data class TrainerTeamMember(
 
 /** Shared wire format for teams revealed by the phone and by intro layers. */
 object TrainerTeamCodec : StreamCodec<FriendlyByteBuf, List<TrainerTeamMember>> {
-    override fun encode(buf: FriendlyByteBuf, members: List<TrainerTeamMember>) {
-        buf.writeVarInt(members.size)
-        for (member in members) {
-            buf.writeUtf(member.species)
-            buf.writeVarInt(member.aspects.size)
-            member.aspects.forEach { buf.writeUtf(it) }
-            buf.writeVarInt(member.level)
-            buf.writeUtf(member.nickname)
-        }
-    }
 
-    override fun decode(buf: FriendlyByteBuf): List<TrainerTeamMember> =
-        List(buf.readVarInt()) {
-            TrainerTeamMember(
-                species = buf.readUtf(),
-                aspects = List(buf.readVarInt()) { buf.readUtf() },
-                level = buf.readVarInt(),
-                nickname = buf.readUtf()
-            )
-        }
+    private val MEMBER: StreamCodec<ByteBuf, TrainerTeamMember> = StreamCodec.composite(
+        ByteBufCodecs.STRING_UTF8, TrainerTeamMember::species,
+        STRINGS, TrainerTeamMember::aspects,
+        ByteBufCodecs.VAR_INT, TrainerTeamMember::level,
+        ByteBufCodecs.STRING_UTF8, TrainerTeamMember::nickname,
+        ::TrainerTeamMember
+    )
+
+    private val LIST: StreamCodec<ByteBuf, List<TrainerTeamMember>> = MEMBER.apply(ByteBufCodecs.list())
+
+    override fun encode(buf: FriendlyByteBuf, members: List<TrainerTeamMember>) = LIST.encode(buf, members)
+
+    override fun decode(buf: FriendlyByteBuf): List<TrainerTeamMember> = LIST.decode(buf)
 }
