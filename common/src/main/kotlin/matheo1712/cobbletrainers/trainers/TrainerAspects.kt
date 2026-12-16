@@ -129,6 +129,22 @@ object TrainerAspects {
     @JvmField
     val LEAGUE_RUN = uuid("league_run:")
 
+    /**
+     * Where a trainer stands and which way they face when nothing calls them away - see
+     * [TrainerPost]. Saved so that a trainer whose chunk unloads halfway to a healing machine
+     * still knows where to walk back to, and which way to turn once there.
+     */
+    @JvmField
+    val POST = TrainerAspect<TrainerPost>("trainer_post:", TrainerPost::encode, TrainerPost::decode)
+
+    /**
+     * Why a trainer has left their [POST], while they are away from it (`heal`). Its presence is
+     * the whole answer to "is this trainer out on an errand" - see
+     * [matheo1712.cobbletrainers.life.TrainerHealing.isAway].
+     */
+    @JvmField
+    val TRIP = text("trainer_trip:")
+
     private fun text(prefix: String) = TrainerAspect<String>(prefix, { it }, { it })
 
     private fun location(prefix: String) =

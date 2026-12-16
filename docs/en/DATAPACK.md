@@ -221,6 +221,10 @@ impossible mistakes at `3`, entry hazards and screens at `4`, and reading the ba
 wear down over several attempts. Its fainted Pokémon move to the back of the team, so that it
 opens the next battle with one still standing.
 
+With a [healing machine](#entity) near their post, the trainer no longer heals by magic: they
+walk to it after the battle. With `healParty` they go as soon as their team is scratched;
+without it, only once their whole team has fainted.
+
 **➜ `gimmicks` is covered in [GIMMICKS.md](GIMMICKS.md)**: the stone, the Z-Crystal and the Tera
 type to hand the Pokémon, when the trainer uses them, and what has to be installed for each.
 
@@ -240,6 +244,7 @@ in the dialogue box, before the battle, rather than let it lock up.
 | `lose` | If the player loses |
 | `hit` | When a player strikes an [`invulnerable`](#entity) trainer |
 | `alreadyDefeated` | In place of `greeting`, to a player who has beaten a [`"rematch": "never"`](#progress) trainer |
+| `away` | In place of `greeting`, while the trainer is off healing at a [healing machine](#entity) |
 
 All of them go through Cobblemon's dialogue box, never the chat. `hit` is only said by an
 invulnerable trainer, and only to a melee blow; anywhere else it is ignored and the load says so.
@@ -261,10 +266,21 @@ call from the [Battle Phone](SPAWNING.md).
 | --- | --- | --- |
 | `invulnerable` | `false` | No player, mob or the world hurts them, so they are not knocked back either; `/kill` and the void still go through |
 | `pushable` | `true` | `false`: entities that bump into them no longer push them |
+| `healAtMachine` | `true` | Heals their team at a Cobblemon healing machine near their post, then walks back |
+| `healingRange` | `12` | How far (1 to 32 blocks) around their post they look for a machine |
 
 Battles and the right click are unchanged. Vanilla's `Invulnerable` tag does nothing on a
 trainer: this block is what does it. It is applied every time the trainer loads, so it also
 reaches trainers already placed and those a trainer spawner block brings back.
+
+**Healing machine.** Once the battle is over and the dialogue box closed, a trainer whose team
+needs it walks to the nearest free machine, really uses it (Poké Balls on the tray, sound,
+charge spent), then walks back to their post and turns to face their original direction.
+"Needs it" follows [`battle.healParty`](#battle): with it, the slightest scratch; without it,
+the whole team fainted. On the way, they answer with `messages.away` instead of offering a
+battle. With no machine in range nothing changes: `healParty` heals on the spot as before. A busy
+or empty machine is waited for; a blocked path never leaves the trainer stranded away from their
+post. Trainers called from the Battle Phone and league opponents stay put.
 
 ## Categories
 

@@ -2,6 +2,7 @@ package matheo1712.cobbletrainers.block
 
 import com.cobblemon.mod.common.entity.npc.NPCEntity
 import matheo1712.cobbletrainers.CobblemonTrainers
+import matheo1712.cobbletrainers.life.TrainerHealing
 import matheo1712.cobbletrainers.trainers.TrainerAspects
 import matheo1712.cobbletrainers.trainers.TrainerRegistry
 import matheo1712.cobbletrainers.trainers.TrainerSpawner
@@ -224,6 +225,9 @@ class TrainerSpawnerBlockEntity(pos: BlockPos, state: BlockState) :
      */
     private fun keepNear(npc: NPCEntity) {
         if (npc.battleIds.isNotEmpty()) return
+        // Out to a healing machine, which may stand past the leash: the errand brings them back
+        // itself, and puts them on their post if the way home is lost.
+        if (TrainerHealing.isAway(npc)) return
 
         val home = spawnPosition()
         if (npc.position().distanceToSqr(home) <= leashRadius.toDouble() * leashRadius) return

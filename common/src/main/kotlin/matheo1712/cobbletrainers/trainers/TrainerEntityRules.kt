@@ -1,5 +1,6 @@
 package matheo1712.cobbletrainers.trainers
 
+import com.cobblemon.mod.common.api.npc.NPCClasses
 import com.cobblemon.mod.common.entity.npc.NPCEntity
 import matheo1712.cobbletrainers.dialogue.TrainerDialogue
 import matheo1712.cobbletrainers.platform.Platform
@@ -42,8 +43,28 @@ object TrainerEntityRules {
 
     private fun apply(entity: Entity) {
         if (entity !is NPCEntity) return
-        val settings = TrainerRegistry.findByAspects(entity.aspects)?.entity ?: return
+        val definition = TrainerRegistry.findByAspects(entity.aspects) ?: return
+        val settings = definition.entity
         entity.isInvulnerable = settings.invulnerable
         entity.isMovable = settings.pushable
+        reconcileClass(entity, definition)
+    }
+
+    /**
+     * Moves a trainer onto the NPC class its definition asks for today - see
+     * [TrainerSpawner.npcClassFor]. The class is saved with the entity, so without this a
+     * trainer placed before `entity.healAtMachine` existed, or before a pack changed
+     * `battle.healParty`, would keep healing the old way until respawned.
+     *
+     * The class setter draws a random name from the class: the trainer's own is put back.
+     */
+    private fun reconcileClass(npc: NPCEntity, definition: TrainerDefinition) {
+        val wanted = TrainerSpawner.npcClassFor(definition)
+        if (npc.npc.id == wanted) return
+        val npcClass = NPCClasses.getByIdentifier(wanted) ?: return
+
+        val name = npc.customName
+        npc.npc = npcClass
+        npc.customName = name
     }
 }

@@ -49,6 +49,7 @@
   "cobblemon-trainers.chat.trainer_message": "[%s] %s",
 
   "cobblemon-trainers.dialogue.greeting": "So, do you want to battle me?",
+  "cobblemon-trainers.dialogue.away": "Not now, I'm healing my Pokémon! Come back in a moment.",
   "cobblemon-trainers.dialogue.option.battle": "Battle",
   "cobblemon-trainers.dialogue.option.cancel": "Cancel",
 

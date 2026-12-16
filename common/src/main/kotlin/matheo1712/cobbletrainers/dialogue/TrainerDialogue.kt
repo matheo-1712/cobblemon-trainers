@@ -44,7 +44,8 @@ import net.minecraft.server.level.ServerPlayer
  * - `messages.start`, said after accepting and just before the battle opens;
  * - `messages.decline`, said to whoever presses Cancel;
  * - `messages.win` / `messages.lose`, said once the battle is over;
- * - `messages.hit`, said by an invulnerable trainer to whoever strikes them.
+ * - `messages.hit`, said by an invulnerable trainer to whoever strikes them;
+ * - `messages.away`, said in place of the greeting while the trainer is off at a healing machine.
  */
 object TrainerDialogue {
 
@@ -54,6 +55,7 @@ object TrainerDialogue {
     private const val PAGE_DECLINE = "decline"
     private const val PAGE_FAREWELL = "farewell"
     private const val PAGE_HIT = "hit"
+    private const val PAGE_AWAY = "away"
 
     /**
      * Seconds between a battle ending and the trainer's closing words.
@@ -118,6 +120,16 @@ object TrainerDialogue {
         if (player.isInBattle() || player.activeDialogue != null) return
 
         DialogueBox.open(npc, player, definition.name, listOf(said(PAGE_HIT, listOf(message))))
+    }
+
+    /**
+     * Opens the box a trainer answers with while they are off healing their team - see
+     * [matheo1712.cobbletrainers.life.TrainerHealing]. No Battle button: the challenge waits for
+     * them to be back on their post.
+     */
+    fun away(npc: NPCEntity, player: ServerPlayer, definition: TrainerDefinition) {
+        val message = translate(definition.messages.away) ?: CobblemonTrainers.lang("dialogue.away")
+        DialogueBox.open(npc, player, definition.name, listOf(said(PAGE_AWAY, listOf(message))))
     }
 
     /**
