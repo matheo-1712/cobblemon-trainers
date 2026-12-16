@@ -5,6 +5,7 @@
     "value": "2aeb7871-cdae-450d-9a78-a5b47782bb62"
   },
   "battle": {
+    "challengeRange": 8,
     "level": 80,
     "difficulty": 5,
     "music": "cobblemon-trainers:battle_music.lysandre",
@@ -23,6 +24,7 @@
       "wrist": "mega_showdown:mega_ring"
     }
   },
+  "entity": { "healAtMachine": true },
   "location": {
     "biome": "minecraft:beach"
   },

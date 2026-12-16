@@ -60,6 +60,9 @@ internal class HealAtMachineGoal(private val npc: NPCEntity) : Goal() {
         val now = level.gameTime
         if (TrainerHealing.isBusy(npc)) {
             lastBusy = now
+            // The first look once they are free comes right after the settle, not a full
+            // CHECK_INTERVAL later.
+            nextCheck = now + SETTLE_AFTER_BUSY
             return false
         }
         if (now < nextCheck) return false
@@ -206,7 +209,8 @@ internal class HealAtMachineGoal(private val npc: NPCEntity) : Goal() {
         const val WALK_SPEED = 0.35
 
         const val CHECK_INTERVAL = 40L
-        const val SETTLE_AFTER_BUSY = 40L
+        /** Half a second between the last word of a battle and walking off. */
+        const val SETTLE_AFTER_BUSY = 10L
         const val REPATH_TICKS = 20
 
         /** How close the trainer stands to press the machine: arm's length, as for a player. */

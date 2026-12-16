@@ -178,6 +178,7 @@ appelable partout par défaut ; `notCallable: true` le bloque depuis le Battle P
 | `music` | piste du mod | ID du son joué pendant le combat, `null` pour le silence |
 | `gimmicks` | `[]` | [Gimmicks de combat](GIMMICKS.md) utilisés : `mega`, `zmove`, `max`, `terastal` |
 | `intro` | - | [Écran de versus](INTROS.md) avant le combat : l'id d'une intro, ou absent pour aucun |
+| `challengeRange` | `0` | Distance en blocs, jusqu'à `16`, d'où un clic droit défie le dresseur. `0` : portée normale |
 
 Le suffixe `_50` (`singles_50`, `doubles_50`, `triples_50`) met **les deux équipes** au
 niveau 50 le temps du combat. `level` n'a donc plus d'effet visible sur un dresseur en `_50`.
@@ -227,6 +228,11 @@ le combat suivant avec quelqu'un qui tient debout.
 Avec une [machine de soin](#entity) près de son poste, le dresseur ne se soigne plus par magie :
 il y va à pied après le combat. Avec `healParty`, il y va dès que son équipe est entamée ;
 sans, seulement une fois toute son équipe K.O.
+
+`challengeRange` laisse défier un dresseur de loin - un champion sur son estrade, un dresseur
+derrière un comptoir. Il suffit de le viser et de faire un clic droit, sans mur entre les deux :
+le même dialogue s'ouvre qu'au contact. Ce qui est à portée normale passe d'abord, bloc ou
+entité. Il faut le mod côté client : c'est lui qui repère le dresseur visé.
 
 **➜ `gimmicks` est décrit dans [GIMMICKS.md](GIMMICKS.md)** : la gemme, le cristal Z et le type
 Tera à donner au Pokémon, quand le dresseur s'en sert, et ce qu'il faut installer pour chacun.

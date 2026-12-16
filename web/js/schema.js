@@ -103,7 +103,10 @@ const SCHEMA = (() => {
              'The Pokémon must carry the stone or crystal, in its team entry.') },
       { k: 'intro', t: 'intro', def: '', doc: 'INTROS.md', l: t('Écran de versus', 'Versus screen'),
         h: t('L’id d’une intro : bw, kagumi... ou mon_pack:arene.',
-             'An intro id: bw, kagumi... or my_pack:arena.') }
+             'An intro id: bw, kagumi... or my_pack:arena.') },
+      { k: 'challengeRange', t: 'num', def: 0, min: 0, max: 16, l: t('Portée du défi', 'Challenge range'),
+        h: t('En blocs : un clic droit de jusqu’à cette distance lance le dialogue. 0 = portée normale (3 blocs).',
+             'In blocks: a right-click from up to this far opens the dialogue. 0 = normal reach (3 blocks).') }
     ]
   };
 

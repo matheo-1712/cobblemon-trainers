@@ -176,6 +176,7 @@ leaving it out makes a trainer you have to go and find.
 | `music` | the mod's track | Sound ID played during the battle, `null` for silence |
 | `gimmicks` | `[]` | [Battle gimmicks](GIMMICKS.md) the trainer uses: `mega`, `zmove`, `max`, `terastal` |
 | `intro` | - | [Versus screen](INTROS.md) before the battle: an intro's id, or absent for none |
+| `challengeRange` | `0` | How far away, in blocks and up to `16`, a right-click challenges the trainer. `0`: normal reach |
 
 The `_50` suffix (`singles_50`, `doubles_50`, `triples_50`) puts **both teams** at level 50 for
 the battle. `level` therefore has no visible effect on a `_50` trainer.
@@ -224,6 +225,11 @@ opens the next battle with one still standing.
 With a [healing machine](#entity) near their post, the trainer no longer heals by magic: they
 walk to it after the battle. With `healParty` they go as soon as their team is scratched;
 without it, only once their whole team has fainted.
+
+`challengeRange` lets a trainer be challenged from afar - a champion up on their stage, a
+trainer behind a counter. Aim at them and right-click, with no wall in between: the same
+dialogue opens as up close. Whatever is within normal reach comes first, block or entity. The
+client needs the mod: it is what spots the trainer being aimed at.
 
 **➜ `gimmicks` is covered in [GIMMICKS.md](GIMMICKS.md)**: the stone, the Z-Crystal and the Tera
 type to hand the Pokémon, when the trainer uses them, and what has to be installed for each.

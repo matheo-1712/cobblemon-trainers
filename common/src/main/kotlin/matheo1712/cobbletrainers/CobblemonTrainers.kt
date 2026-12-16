@@ -13,6 +13,7 @@ import matheo1712.cobbletrainers.life.TrainerLife
 import matheo1712.cobbletrainers.network.BattleIntroNetworking
 import matheo1712.cobbletrainers.network.BattleLeadNetworking
 import matheo1712.cobbletrainers.network.BattleMusicNetworking
+import matheo1712.cobbletrainers.network.TrainerChallengeNetworking
 import matheo1712.cobbletrainers.network.TrainerSightingsNetworking
 import matheo1712.cobbletrainers.network.TrainerSkinNetworking
 import matheo1712.cobbletrainers.network.TrainerSpawnerNetworking
@@ -93,6 +94,7 @@ object CobblemonTrainers {
         BattleMusicNetworking.register()
         BattleIntroNetworking.register()
         TrainerSightingsNetworking.register()
+        TrainerChallengeNetworking.register()
         TrainerCalls.register()
 
         Platform.current.registerReloadListener(

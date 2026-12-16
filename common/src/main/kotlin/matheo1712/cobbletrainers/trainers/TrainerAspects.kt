@@ -145,6 +145,15 @@ object TrainerAspects {
     @JvmField
     val TRIP = text("trainer_trip:")
 
+    /**
+     * How far away, in blocks, the trainer can be challenged from - `battle.challengeRange`,
+     * absent when it is Minecraft's own reach. Carried on the entity because the client is the
+     * one that has to know: it decides what a right-click into the distance was aimed at. See
+     * [matheo1712.cobbletrainers.battle.TrainerChallengeReach].
+     */
+    @JvmField
+    val CHALLENGE = TrainerAspect<Int>("trainer_challenge:", Int::toString, String::toIntOrNull)
+
     private fun text(prefix: String) = TrainerAspect<String>(prefix, { it }, { it })
 
     private fun location(prefix: String) =
