@@ -14,7 +14,7 @@ import net.minecraft.world.level.block.entity.BlockEntity
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
-import java.util.*
+import java.util.UUID
 
 /**
  * What a [TrainerSpawnerBlock] remembers, and the loop that keeps its trainer alive.
@@ -216,7 +216,7 @@ class TrainerSpawnerBlockEntity(pos: BlockPos, state: BlockState) :
      * A teleport rather than a fresh spawn: the trainer keeps its identity and its UUID, so
      * nothing else has to be rebuilt. Its health is restored on the way, since a respawned one
      * would have arrived at full - but only the entity's own health. The Pokémon team is left
-     * exactly as it was: whether damage carries over is the trainer's `autoHealParty` to decide,
+     * exactly as it was: whether damage carries over is the trainer's `battle.healParty` to decide,
      * and healing here would quietly override it.
      *
      * A trainer in a battle is left alone: yanking it away mid-fight is worse than letting it
@@ -251,15 +251,15 @@ class TrainerSpawnerBlockEntity(pos: BlockPos, state: BlockState) :
         val aspect = spawnerAspect()
         val reach = leashRadius.toDouble() * 2 + 2
         val home = spawnPosition()
-        val trainerAspect = trainerId?.let(TrainerAspects.TRAINER::of)
-        level.getEntitiesOfClass(NPCEntity::class.java, AABB.ofSize(spawnPosition(), reach, reach, reach)) {
-            it.uuid != keep && (
-                aspect in it.aspects ||
-                    // A structure saved with entities may place an old NPC beside a copy
-                    // of the block. Its aspect still names the source block's position.
-                    (level.gameTime <= structureCopyCleanupUntil && trainerAspect != null && trainerAspect in it.aspects &&
-                        TrainerAspects.SPAWNER.isIn(it.aspects) &&
-                        it.position().distanceToSqr(home) < STRUCTURE_COPY_DISTANCE_SQR)
+        // A structure saved with entities may place an old NPC beside a copy of the block. Its
+        // spawner aspect still names the source block's position, so it is told by the trainer
+        // it plays and by standing exactly where ours would - only while the copy is fresh.
+        val copied = trainerId?.takeIf { level.gameTime <= structureCopyCleanupUntil }?.let(TrainerAspects.TRAINER::of)
+        level.getEntitiesOfClass(NPCEntity::class.java, AABB.ofSize(home, reach, reach, reach)) { npc ->
+            npc.uuid != keep && (
+                aspect in npc.aspects ||
+                    copied != null && copied in npc.aspects && TrainerAspects.SPAWNER.isIn(npc.aspects) &&
+                    npc.position().distanceToSqr(home) < STRUCTURE_COPY_DISTANCE_SQR
                 )
         }.forEach { it.discard() }
     }
@@ -281,16 +281,8 @@ class TrainerSpawnerBlockEntity(pos: BlockPos, state: BlockState) :
             }
         }
         // A missing key means a block saved before the setting existed, not a zero.
-        leashRadius = if (tag.contains(LEASH_KEY)) {
-            tag.getInt(LEASH_KEY).coerceIn(MIN_LEASH_RADIUS, MAX_LEASH_RADIUS)
-        } else {
-            DEFAULT_LEASH_RADIUS
-        }
-        respawnDelaySeconds = if (tag.contains(DELAY_KEY)) {
-            tag.getInt(DELAY_KEY).coerceIn(0, MAX_RESPAWN_DELAY_SECONDS)
-        } else {
-            DEFAULT_RESPAWN_DELAY_SECONDS
-        }
+        leashRadius = tag.intOr(LEASH_KEY, DEFAULT_LEASH_RADIUS).coerceIn(MIN_LEASH_RADIUS, MAX_LEASH_RADIUS)
+        respawnDelaySeconds = tag.intOr(DELAY_KEY, DEFAULT_RESPAWN_DELAY_SECONDS).coerceIn(0, MAX_RESPAWN_DELAY_SECONDS)
         spawnedTrainer = if (tag.hasUUID(SPAWNED_KEY)) tag.getUUID(SPAWNED_KEY) else null
         seenAlive = false
         respawnAt = 0L
@@ -313,6 +305,8 @@ class TrainerSpawnerBlockEntity(pos: BlockPos, state: BlockState) :
 
         spawnedTrainer?.let { tag.putUUID(SPAWNED_KEY, it) }
     }
+
+    private fun CompoundTag.intOr(key: String, default: Int): Int = if (contains(key)) getInt(key) else default
 
     companion object {
         const val DEFAULT_LEASH_RADIUS = 12

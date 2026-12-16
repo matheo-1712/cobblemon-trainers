@@ -22,7 +22,6 @@ import matheo1712.cobbletrainers.trainers.TrainerSummons
 import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.MutableComponent
-import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.phys.Vec3
@@ -30,8 +29,9 @@ import java.util.UUID
 import kotlin.math.atan2
 
 /**
- * The tournaments being played: one per player and one per league, from the moment they sign up with a league's
- * host to the last trainer beaten - or to the first battle that does not end in a win.
+ * The tournaments being played: one per player and one per league, from the moment they sign
+ * up with a league's host to the last trainer beaten - or to the first battle that does not
+ * end in a win.
  *
  * A run is a small state machine, and [tick] is what moves it:
  *
@@ -228,7 +228,7 @@ object LeagueRuns {
         val league = run.league
         if (run.step >= league.members.size) return complete(run, player)
 
-        val next = trainerName(league.members[run.step])
+        val next = TrainerRegistry.displayName(league.members[run.step])
         if (run.host.isRemoved) {
             // Nobody left to ask the question: the tournament simply goes on.
             player.sendSystemMessage(
@@ -241,14 +241,17 @@ object LeagueRuns {
         }
 
         enter(run, Phase.TALKING, player.server)
+        // A button answers only the pause it was drawn for: not a run that ended meanwhile,
+        // nor one that already moved on.
+        val current = { runs[player.uuid] === run && run.phase == Phase.TALKING }
         LeagueDialogue.between(
             host = run.host,
             player = player,
             league = league,
             won = run.step,
             next = next,
-            onContinue = { if (runs[player.uuid] === run && run.phase == Phase.TALKING) advance(run, player) },
-            onForfeit = { if (runs[player.uuid] === run && run.phase == Phase.TALKING) fail(run, player) }
+            onContinue = { if (current()) advance(run, player) },
+            onForfeit = { if (current()) fail(run, player) }
         )
     }
 
@@ -277,7 +280,11 @@ object LeagueRuns {
         val league = run.league
         val own = league.definition.host.messages.lose.takeIf { it.isNotBlank() }
         val line = if (own != null) {
-            CobblemonTrainers.lang("chat.trainer_message", Component.translatable(league.hostName), Component.translatable(own))
+            CobblemonTrainers.lang(
+                "chat.trainer_message",
+                Component.translatable(league.hostName),
+                Component.translatable(own)
+            )
         } else {
             CobblemonTrainers.lang("chat.league.failed", Component.translatable(league.displayName))
         }
@@ -340,12 +347,8 @@ object LeagueRuns {
         val party = player.party().toList()
         if (party.any { it.uuid !in team }) return false
 
-        var lowered = false
-        for (pokemon in party) {
-            if (lower(pokemon, team.getValue(pokemon.uuid))) lowered = true
-        }
-
-        if (lowered) {
+        // Every Pokémon is lowered, so no short-circuit: `count` rather than `any`.
+        if (party.count { lower(it, team.getValue(it.uuid)) } > 0) {
             player.sendSystemMessage(CobblemonTrainers.lang("chat.league.carried").withStyle(ChatFormatting.GRAY))
         }
         return true
@@ -427,10 +430,6 @@ object LeagueRuns {
         }
         return null
     }
-
-    private fun trainerName(trainerId: ResourceLocation): Component =
-        TrainerRegistry.get(trainerId)?.name?.takeIf { it.isNotBlank() }?.let { Component.translatable(it) }
-            ?: Component.literal(trainerId.toString())
 
     /** A world that closed takes its runs with it: the next one may hold other leagues. */
     fun clear() = runs.clear()

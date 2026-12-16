@@ -179,8 +179,9 @@ messages, musique et récompenses de combat.
   racine `cobblemontrainers/` est à un seul niveau sous le namespace, comme les `species/` et
   `npcs/` de Cobblemon, mais nommée d'après le mod plutôt que `trainers/` : un `trainers/`
   générique entrerait en collision avec un autre mod qui lirait le même dossier. Tout ce que
-  le mod lit d'un pack y est rangé, un sous-dossier par type - `trainers/` et `intro/` -, d'où
-  `CobblemonTrainers.DATAPACK_ROOT`, que les deux registres composent. Il n'y a volontairement
+  le mod lit d'un pack y est rangé, un sous-dossier par type - `trainers/`, `intro/` et
+  `leagues/` -, d'où `CobblemonTrainers.DATAPACK_ROOT`, que les trois registres composent, et
+  `DatapackFiles`, la seule lecture de ces dossiers. Il n'y a volontairement
   pas de couche de config sur disque. **Contrairement aux registres de Cobblemon, le chemin
   complet fait l'ID**, le `trainers/` non compté : `trainers/champions/erika.json` donne
   `<ns>:champions/erika`, et ce dossier est la catégorie du dresseur (voir « Catégories »). Une erreur de parsing est loguée et le fichier ignoré, sans
@@ -218,7 +219,8 @@ messages, musique et récompenses de combat.
 - **`battle.TrainerLead`** - lequel des Pokémon du joueur ouvre le combat, et la mémoire par
   joueur de ce que son client a annoncé. Voir « Le Pokémon qui ouvre le combat ».
 - **`dialogue.TrainerDialogue`** - tout ce qu'un dresseur dit, monté en `Dialogue` Cobblemon.
-  Voir « Les dialogues ».
+  Voir « Les dialogues ». Les pièces de la boîte - page, rangée de boutons, libellés du mod -
+  sont dans `dialogue.DialogueBox`, que `league.LeagueDialogue` partage.
 - **`advancement.TrainerDefeatedTrigger`** - le critère `cobblemon-trainers:trainer_defeated`.
 - **`ShowdownTeamParser`** - convertit du format Showdown en `PokemonProperties` en
   reconstruisant une chaîne de propriétés Cobblemon (`"pikachu level=88 ability=static …"`)
@@ -273,8 +275,9 @@ messages, musique et récompenses de combat.
 - **`ListTrainersCommand`** - `/cobblemontrainers list [joueur]`, la lecture de `TrainerProgress`
   côté joueur, groupée par catégorie.
 - **`TrainerCommands`** - la racine `/cobblemontrainers` et le seul `requires(hasPermission(2))`
-  du mod. Les trois verbes ne s'enregistrent plus eux-mêmes : chacun expose un `node()` que la
-  racine assemble. Un verbe qu'on voudrait ouvrir à tout le monde devrait donc sortir de cette
+  du mod. Les verbes ne s'enregistrent plus eux-mêmes : chacun expose un `node()` que la
+  racine assemble, et ce qu'ils partagent - l'argument d'ID suggéré, le contrôle de position,
+  les coordonnées d'un retour - est dans `command/CommandSupport.kt`. Un verbe qu'on voudrait ouvrir à tout le monde devrait donc sortir de cette
   racine plutôt que d'y poser son propre contrôle.
 - **`DefeatTrainerCommand`** - `/cobblemontrainers defeat <id|all> [joueurs] [reset]`,
   l'écriture : une victoire inscrite sans combat, pour tester une progression sans la jouer. Elle enregistre et
@@ -1111,8 +1114,10 @@ Points à ne pas redécouvrir :
 ### L'arborescence d'un pack
 
 Un pack n'a qu'un dossier à nous, `data/<ns>/cobblemontrainers/`, et un sous-dossier par type
-de fichier : `trainers/` et `intro/`. Les deux registres composent le même
-`CobblemonTrainers.DATAPACK_ROOT`, qui est aussi l'ID du listener de reload.
+de fichier : `trainers/`, `intro/` et `leagues/`. Les trois registres composent le même
+`CobblemonTrainers.DATAPACK_ROOT`, qui est aussi l'ID du listener de reload, et lisent leurs
+fichiers par `DatapackFiles` : l'ID est le chemin sous le sous-dossier, et un fichier qui ne se
+lit pas est logué et écarté sans coûter les autres.
 
 Points à ne pas redécouvrir :
 

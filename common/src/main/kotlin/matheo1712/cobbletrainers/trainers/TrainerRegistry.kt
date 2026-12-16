@@ -1,9 +1,10 @@
 package matheo1712.cobbletrainers.trainers
 
-import com.google.gson.Gson
 import matheo1712.cobbletrainers.CobblemonTrainers
+import matheo1712.cobbletrainers.DatapackFiles
+import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.MutableComponent
 import net.minecraft.resources.ResourceLocation
-import net.minecraft.server.packs.resources.Resource
 import net.minecraft.server.packs.resources.ResourceManager
 
 /**
@@ -48,10 +49,7 @@ object TrainerRegistry {
     const val CATEGORY_FILE = "category"
     const val PACK_FILE = "pack"
 
-    private const val JSON_EXTENSION = ".json"
     private const val PATH_SEPARATOR = '/'
-
-    private val GSON = Gson()
 
     private val trainers = mutableMapOf<ResourceLocation, TrainerDefinition>()
     private val categories = mutableMapOf<ResourceLocation, TrainerCategory>()
@@ -69,36 +67,32 @@ object TrainerRegistry {
         categories.clear()
         packs.clear()
 
-        manager.listResources(DATAPACK_DIRECTORY) { path -> path.path.endsWith(JSON_EXTENSION) }
-            .forEach { (location, resource) ->
-                val relative = location.path
-                    .removePrefix("$DATAPACK_DIRECTORY$PATH_SEPARATOR")
-                    .removeSuffix(JSON_EXTENSION)
+        DatapackFiles.forEach(manager, DATAPACK_DIRECTORY) { id, file, resource ->
+            val name = id.path.substringAfterLast(PATH_SEPARATOR)
+            when {
+                id.path == PACK_FILE ->
+                    DatapackFiles.read(file, resource, TrainerPack::class.java) { packs[id.namespace] = it }
 
-                if (relative == PACK_FILE) {
-                    read(location, resource, TrainerPack::class.java) { id, pack ->
-                        packs[id.namespace] = pack
-                    }
-                } else if (relative.substringAfterLast(PATH_SEPARATOR) == CATEGORY_FILE) {
-                    val folder = relative.substringBeforeLast(PATH_SEPARATOR, "")
+                name == CATEGORY_FILE -> {
+                    val folder = id.path.substringBeforeLast(PATH_SEPARATOR, "")
                     if (folder.isEmpty()) {
                         CobblemonTrainers.LOGGER.warn(
                             "Ignoring {}: a {}.json describes the folder it sits in, and this one sits in none",
-                            location, CATEGORY_FILE
+                            file, CATEGORY_FILE
                         )
-                        return@forEach
-                    }
-                    read(location, resource, TrainerCategory::class.java) { id, category ->
-                        categories[id.withPath(folder)] = category
-                    }
-                } else {
-                    read(location, resource, TrainerDefinition::class.java) { id, definition ->
-                        val trainerId = id.withPath(relative)
-                        definition.validate(trainerId)
-                        trainers[trainerId] = definition
+                    } else {
+                        DatapackFiles.read(file, resource, TrainerCategory::class.java) {
+                            categories[ResourceLocation.fromNamespaceAndPath(id.namespace, folder)] = it
+                        }
                     }
                 }
+
+                else -> DatapackFiles.read(file, resource, TrainerDefinition::class.java) { definition ->
+                    definition.validate(id)
+                    trainers[id] = definition
+                }
             }
+        }
 
         listedOrder = sortForDisplay(trainers.filterValues { it.progress.listed }.toList())
 
@@ -109,28 +103,6 @@ object TrainerRegistry {
             trainers.keys.joinToString(", ")
         )
     }
-
-    /**
-     * Reads one JSON file. The ID handed to [accept] is the file's own location, which the
-     * caller narrows down to what it is registering. A parse error costs its file, not the
-     * whole reload.
-     */
-    private fun <T> read(
-        location: ResourceLocation,
-        resource: Resource,
-        type: Class<T>,
-        accept: (ResourceLocation, T) -> Unit
-    ) {
-        try {
-            resource.openAsReader().use { accept(location, GSON.fromJson(it, type)) }
-        } catch (e: Exception) {
-            CobblemonTrainers.LOGGER.error("Failed to load {}", location, e)
-        }
-    }
-
-    /** Same namespace, another path. Returns the location unchanged if the path is illegal. */
-    private fun ResourceLocation.withPath(path: String): ResourceLocation =
-        ResourceLocation.tryBuild(namespace, path) ?: this
 
     /**
      * Resolves the ID typed in the command.
@@ -167,6 +139,14 @@ object TrainerRegistry {
         idFromAspects(aspects)?.let { trainers[it] }
 
     fun get(id: ResourceLocation): TrainerDefinition? = trainers[id]
+
+    /**
+     * The trainer's name as a player reads it, or its ID for one that no pack provides any more
+     * or that has no name - a message naming nobody would say less than the ID does.
+     */
+    fun displayName(id: ResourceLocation): MutableComponent =
+        get(id)?.name?.takeIf { it.isNotBlank() }?.let { Component.translatable(it) }
+            ?: Component.literal(id.toString())
     fun allIds(): Set<ResourceLocation> = trainers.keys.toSet()
 
     /**

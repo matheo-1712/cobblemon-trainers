@@ -1,22 +1,18 @@
 package matheo1712.cobbletrainers.league
 
-import com.cobblemon.mod.common.api.dialogue.ActiveDialogue
-import com.cobblemon.mod.common.api.dialogue.Dialogue
-import com.cobblemon.mod.common.api.dialogue.DialogueAction
-import com.cobblemon.mod.common.api.dialogue.DialogueManager
 import com.cobblemon.mod.common.api.dialogue.DialoguePage
-import com.cobblemon.mod.common.api.dialogue.DialogueSpeaker
-import com.cobblemon.mod.common.api.dialogue.DialogueText
-import com.cobblemon.mod.common.api.dialogue.FunctionDialogueAction
-import com.cobblemon.mod.common.api.dialogue.ReferenceDialogueFaceProvider
-import com.cobblemon.mod.common.api.dialogue.WrappedDialogueText
-import com.cobblemon.mod.common.api.dialogue.input.DialogueInput
-import com.cobblemon.mod.common.api.dialogue.input.DialogueNoInput
-import com.cobblemon.mod.common.api.dialogue.input.DialogueOption
-import com.cobblemon.mod.common.api.dialogue.input.DialogueOptionSetInput
 import com.cobblemon.mod.common.entity.npc.NPCEntity
 import com.cobblemon.mod.common.util.isInBattle
 import matheo1712.cobbletrainers.CobblemonTrainers
+import matheo1712.cobbletrainers.dialogue.DialogueBox
+import matheo1712.cobbletrainers.dialogue.DialogueBox.choice
+import matheo1712.cobbletrainers.dialogue.DialogueBox.close
+import matheo1712.cobbletrainers.dialogue.DialogueBox.closing
+import matheo1712.cobbletrainers.dialogue.DialogueBox.option
+import matheo1712.cobbletrainers.dialogue.DialogueBox.page
+import matheo1712.cobbletrainers.dialogue.DialogueBox.said
+import matheo1712.cobbletrainers.dialogue.DialogueBox.translate
+import matheo1712.cobbletrainers.dialogue.DialogueBox.turnTo
 import matheo1712.cobbletrainers.trainers.TrainerAspects
 import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.Component
@@ -32,11 +28,9 @@ import net.minecraft.server.level.ServerPlayer
  */
 object LeagueDialogue {
 
-    private const val SPEAKER = "host"
-
     /** Opens the box a right-click on a host leads to. */
     fun greet(host: NPCEntity, player: ServerPlayer) {
-        val league = TrainerAspects.LEAGUE_HOST.read(host.aspects)?.let { TrainerLeagues.get(it) }
+        val league = TrainerAspects.LEAGUE_HOST.read(host.aspects)?.let(TrainerLeagues::get)
         // A host whose league a pack no longer provides has nothing to offer, and says so
         // rather than standing there mute.
         if (league == null) {
@@ -47,12 +41,10 @@ object LeagueDialogue {
         if (player.isInBattle()) return
 
         val refusal = LeagueRuns.refusal(player, league)
-        if (refusal.isNotEmpty()) {
-            return open(host, player, league, listOf(page("refusal", refusal, DialogueNoInput(close()))))
-        }
+        if (refusal.isNotEmpty()) return open(host, player, league, said("refusal", refusal))
 
         val messages = league.definition.host.messages
-        val decline = translate(messages.decline)?.let { page("decline", listOf(it), DialogueNoInput(close())) }
+        val decline = translate(messages.decline)?.let { said("decline", listOf(it)) }
         val greeting = translate(messages.greeting)
             ?: CobblemonTrainers.lang(
                 "dialogue.league.greeting",
@@ -60,18 +52,11 @@ object LeagueDialogue {
                 league.members.size
             )
 
-        val choice = DialogueOptionSetInput(
-            options = mutableListOf(
-                option("enter", action { active ->
-                    active.close()
-                    LeagueRuns.start(player, league, host)
-                }),
-                option("cancel", if (decline == null) close() else action { it.setPage(decline) })
-            ),
-            vertical = false
+        val buttons = choice(
+            option("enter", closing { LeagueRuns.start(player, league, host) }),
+            option("cancel", decline?.let(::turnTo) ?: close())
         )
-
-        open(host, player, league, listOfNotNull(page("greeting", listOf(greeting), choice), decline))
+        open(host, player, league, page("greeting", listOf(greeting), buttons), decline)
     }
 
     /**
@@ -91,57 +76,17 @@ object LeagueDialogue {
             translate(league.definition.host.messages.between),
             CobblemonTrainers.lang("dialogue.league.between", won, league.members.size, next)
         )
-        val choice = DialogueOptionSetInput(
-            options = mutableListOf(
-                option("continue", action { active ->
-                    active.close()
-                    onContinue()
-                }),
-                option("forfeit", action { active ->
-                    active.close()
-                    onForfeit()
-                })
-            ),
-            vertical = false
-        )
-
-        open(host, player, league, listOf(page("between", lines, choice)))
+        val buttons = choice(option("continue", closing(onContinue)), option("forfeit", closing(onForfeit)))
+        open(host, player, league, page("between", lines, buttons))
     }
 
     /** The host's word once the last trainer is beaten. */
     fun congratulate(host: NPCEntity, player: ServerPlayer, league: LeagueEntry) {
         val line = translate(league.definition.host.messages.win)
             ?: CobblemonTrainers.lang("dialogue.league.completed", Component.translatable(league.displayName))
-        open(host, player, league, listOf(page("completed", listOf(line), DialogueNoInput(close()))))
+        open(host, player, league, said("completed", listOf(line)))
     }
 
-    private fun open(host: NPCEntity, player: ServerPlayer, league: LeagueEntry, pages: List<DialoguePage>) {
-        val speaker = DialogueSpeaker(
-            name = WrappedDialogueText(Component.translatable(league.hostName)),
-            face = ReferenceDialogueFaceProvider(host.id, true)
-        )
-        DialogueManager.startDialogue(player, host, Dialogue(pages = pages, speakers = mapOf(SPEAKER to speaker)))
-    }
-
-    private fun page(id: String, lines: List<Component>, input: DialogueInput): DialoguePage = DialoguePage(
-        id = id,
-        speaker = SPEAKER,
-        lines = lines.mapTo(mutableListOf<DialogueText>()) { WrappedDialogueText(it.copy()) },
-        input = input
-    )
-
-    /** One button. Its label is the mod's, never a pack's. */
-    private fun option(value: String, action: DialogueAction): DialogueOption = DialogueOption(
-        text = WrappedDialogueText(CobblemonTrainers.lang("dialogue.option.$value")),
-        value = value,
-        action = action
-    )
-
-    private fun close(): DialogueAction = action { it.close() }
-
-    private fun action(block: (ActiveDialogue) -> Unit): DialogueAction =
-        FunctionDialogueAction { active, _ -> block(active) }
-
-    private fun translate(message: String?): Component? =
-        message?.takeIf { it.isNotBlank() }?.let { Component.translatable(it) }
+    private fun open(host: NPCEntity, player: ServerPlayer, league: LeagueEntry, vararg pages: DialoguePage?) =
+        DialogueBox.open(host, player, league.hostName, pages.filterNotNull())
 }

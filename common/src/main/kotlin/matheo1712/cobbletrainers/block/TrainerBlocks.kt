@@ -27,7 +27,7 @@ object TrainerBlocks {
 
     /**
      * Properties chosen after the barrier, which is the block this one behaves like:
-     * indestructible outside creative mode and dropping nothing
+     * indestructible outside creative mode and dropping nothing.
      *
      * It parts ways with the barrier on collision: a spawner is a marker for where a trainer
      * stands, so it has to be walkable - the trainer spawns *inside* it, and a solid block

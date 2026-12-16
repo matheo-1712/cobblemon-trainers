@@ -88,9 +88,7 @@ object TrainerLock {
         }
         if (progress.hasDefeated(required, player.uuid)) return null
 
-        val name = TrainerRegistry.get(required)?.name?.let { Component.translatable(it) }
-            ?: Component.literal(required.toString())
-        return CobblemonTrainers.lang("requirement.defeated", name)
+        return CobblemonTrainers.lang("requirement.defeated", TrainerRegistry.displayName(required))
     }
 
     private fun victoriesRefusal(

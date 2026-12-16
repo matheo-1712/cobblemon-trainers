@@ -1,6 +1,7 @@
 package matheo1712.cobbletrainers.command
 
-import com.mojang.brigadier.builder.ArgumentBuilder
+import com.mojang.brigadier.Command
+import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import com.mojang.brigadier.context.CommandContext
 import matheo1712.cobbletrainers.CobblemonTrainers
 import matheo1712.cobbletrainers.battle.ai.TrainerBattleAI
@@ -24,22 +25,15 @@ import net.minecraft.commands.Commands
  */
 object DebugAiCommand {
 
-    private const val NAME = "debugai"
-
-    fun node(): ArgumentBuilder<CommandSourceStack, *> =
-        Commands.literal(NAME).executes(::toggle)
+    fun node(): LiteralArgumentBuilder<CommandSourceStack> =
+        Commands.literal("debugai").executes(::toggle)
 
     private fun toggle(context: CommandContext<CommandSourceStack>): Int {
-        val player = context.source.playerOrException
-        val enabled = TrainerAiDebug.toggle(player)
-
+        val key = if (TrainerAiDebug.toggle(context.source.playerOrException)) "on" else "off"
         context.source.sendSuccess(
-            {
-                CobblemonTrainers.lang(if (enabled) "command.debug_ai.on" else "command.debug_ai.off")
-                    .withStyle(ChatFormatting.GRAY)
-            },
+            { CobblemonTrainers.lang("command.debug_ai.$key").withStyle(ChatFormatting.GRAY) },
             false
         )
-        return 1
+        return Command.SINGLE_SUCCESS
     }
 }

@@ -1,27 +1,24 @@
 package matheo1712.cobbletrainers.dialogue
 
-import com.cobblemon.mod.common.api.dialogue.ActiveDialogue
 import com.cobblemon.mod.common.api.dialogue.Dialogue
-import com.cobblemon.mod.common.api.dialogue.DialogueAction
-import com.cobblemon.mod.common.api.dialogue.DialogueManager
 import com.cobblemon.mod.common.api.dialogue.DialoguePage
-import com.cobblemon.mod.common.api.dialogue.DialogueSpeaker
-import com.cobblemon.mod.common.api.dialogue.DialogueText
-import com.cobblemon.mod.common.api.dialogue.FunctionDialogueAction
 import com.cobblemon.mod.common.api.dialogue.ReferenceDialogueFaceProvider
-import com.cobblemon.mod.common.api.dialogue.WrappedDialogueText
-import com.cobblemon.mod.common.api.dialogue.input.DialogueInput
 import com.cobblemon.mod.common.api.dialogue.input.DialogueNoInput
-import com.cobblemon.mod.common.api.dialogue.input.DialogueOption
-import com.cobblemon.mod.common.api.dialogue.input.DialogueOptionSetInput
 import com.cobblemon.mod.common.api.scheduling.afterOnServer
 import com.cobblemon.mod.common.entity.npc.NPCEntity
 import com.cobblemon.mod.common.util.activeDialogue
 import com.cobblemon.mod.common.util.isInBattle
 import matheo1712.cobbletrainers.CobblemonTrainers
 import matheo1712.cobbletrainers.battle.TrainerBattleInteraction
+import matheo1712.cobbletrainers.dialogue.DialogueBox.choice
+import matheo1712.cobbletrainers.dialogue.DialogueBox.close
+import matheo1712.cobbletrainers.dialogue.DialogueBox.closing
+import matheo1712.cobbletrainers.dialogue.DialogueBox.option
+import matheo1712.cobbletrainers.dialogue.DialogueBox.page
+import matheo1712.cobbletrainers.dialogue.DialogueBox.said
+import matheo1712.cobbletrainers.dialogue.DialogueBox.translate
+import matheo1712.cobbletrainers.dialogue.DialogueBox.turnTo
 import matheo1712.cobbletrainers.trainers.TrainerDefinition
-import net.minecraft.network.chat.Component
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.level.ServerPlayer
 
@@ -50,12 +47,6 @@ import net.minecraft.server.level.ServerPlayer
  * - `messages.hit`, said by an invulnerable trainer to whoever strikes them.
  */
 object TrainerDialogue {
-
-    /**
-     * The one speaker key of every page. Only the trainer ever talks: a page spoken by the
-     * player would be words the mod puts in their mouth.
-     */
-    private const val SPEAKER = "trainer"
 
     private const val PAGE_GREETING = "greeting"
     private const val PAGE_REFUSAL = "refusal"
@@ -90,10 +81,10 @@ object TrainerDialogue {
         val pages = if (refusal.isEmpty()) {
             challengePages(npc, player, definition)
         } else {
-            listOf(page(PAGE_REFUSAL, refusal, DialogueNoInput(close())))
+            listOf(said(PAGE_REFUSAL, refusal))
         }
 
-        open(npc, player, definition, pages)
+        DialogueBox.open(npc, player, definition.name, pages)
     }
 
     /**
@@ -110,7 +101,7 @@ object TrainerDialogue {
             if (npc.isRemoved || player.hasDisconnected() || !player.isAlive) return@afterOnServer
             if (player.isInBattle() || player.activeDialogue != null) return@afterOnServer
 
-            open(npc, player, definition, listOf(page(PAGE_FAREWELL, listOf(message), DialogueNoInput(close()))))
+            DialogueBox.open(npc, player, definition.name, listOf(said(PAGE_FAREWELL, listOf(message))))
         }
     }
 
@@ -126,7 +117,7 @@ object TrainerDialogue {
         val message = translate(definition.messages.hit) ?: return
         if (player.isInBattle() || player.activeDialogue != null) return
 
-        open(npc, player, definition, listOf(page(PAGE_HIT, listOf(message), DialogueNoInput(close()))))
+        DialogueBox.open(npc, player, definition.name, listOf(said(PAGE_HIT, listOf(message))))
     }
 
     /**
@@ -151,12 +142,7 @@ object TrainerDialogue {
         player: ServerPlayer,
         definition: TrainerDefinition
     ): List<DialoguePage> {
-        val battle = action { active ->
-            // Closing first is what Cobblemon's own NPC dialogue does: the box is gone before
-            // the battle interface takes over the screen.
-            active.close()
-            TrainerBattleInteraction.startBattle(npc, player, definition)
-        }
+        val battle = closing { TrainerBattleInteraction.startBattle(npc, player, definition) }
 
         // Escaping out of this page is not a way back out of a challenge already accepted, so
         // it starts the battle like the continue button does.
@@ -167,71 +153,14 @@ object TrainerDialogue {
         // asking to be out of the box, and holding someone there to be talked at is the one
         // thing it must not do. The default escape action of the greeting page closes, so
         // nothing has to be written here for that.
-        val decline = translate(definition.messages.decline)
-            ?.let { page(PAGE_DECLINE, listOf(it), DialogueNoInput(close())) }
+        val decline = translate(definition.messages.decline)?.let { said(PAGE_DECLINE, listOf(it)) }
 
         val greeting = translate(definition.messages.greeting) ?: CobblemonTrainers.lang("dialogue.greeting")
-        val choice = DialogueOptionSetInput(
-            options = mutableListOf(
-                option("battle", if (accept == null) battle else action { it.setPage(accept) }),
-                option("cancel", if (decline == null) close() else action { it.setPage(decline) })
-            ),
-            vertical = false
+        val buttons = choice(
+            option("battle", accept?.let(::turnTo) ?: battle),
+            option("cancel", decline?.let(::turnTo) ?: close())
         )
 
-        return listOfNotNull(page(PAGE_GREETING, listOf(greeting), choice), accept, decline)
+        return listOfNotNull(page(PAGE_GREETING, listOf(greeting), buttons), accept, decline)
     }
-
-    private fun open(
-        npc: NPCEntity,
-        player: ServerPlayer,
-        definition: TrainerDefinition,
-        pages: List<DialoguePage>
-    ) {
-        val speaker = DialogueSpeaker(
-            name = WrappedDialogueText(Component.translatable(definition.name)),
-            // The portrait Cobblemon draws for `q.npc.face(...)`: the entity itself, so the
-            // skin the mod applied to it is the one the player sees in the box.
-            face = ReferenceDialogueFaceProvider(npc.id, true)
-        )
-
-        DialogueManager.startDialogue(
-            player,
-            npc,
-            Dialogue(pages = pages, speakers = mapOf(SPEAKER to speaker))
-        )
-    }
-
-    private fun page(
-        id: String,
-        lines: List<Component>,
-        input: DialogueInput,
-        escape: DialogueAction? = null
-    ): DialoguePage = DialoguePage(
-        id = id,
-        speaker = SPEAKER,
-        lines = lines.mapTo(mutableListOf<DialogueText>()) { WrappedDialogueText(it.copy()) },
-        input = input
-    ).also { page -> escape?.let { page.escapeAction = it } }
-
-    /** One button of the greeting row. Its label is the mod's, never a pack's. */
-    private fun option(value: String, action: DialogueAction): DialogueOption = DialogueOption(
-        text = WrappedDialogueText(CobblemonTrainers.lang("dialogue.option.$value")),
-        value = value,
-        action = action
-    )
-
-    private fun close(): DialogueAction = action { it.close() }
-
-    private fun action(block: (ActiveDialogue) -> Unit): DialogueAction =
-        FunctionDialogueAction { active, _ -> block(active) }
-
-    /**
-     * A pack's line as a component, or null when it wrote none.
-     *
-     * Like the trainer name and the requirement messages, the value is a translation key:
-     * Minecraft shows an untranslated key as it is written, so plain text keeps working.
-     */
-    private fun translate(message: String?): Component? =
-        message?.takeIf { it.isNotBlank() }?.let { Component.translatable(it) }
 }
