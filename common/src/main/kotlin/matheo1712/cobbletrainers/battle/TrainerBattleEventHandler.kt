@@ -156,8 +156,9 @@ object TrainerBattleEventHandler {
      */
     private fun recordVictory(trainerId: ResourceLocation, definition: TrainerDefinition, winners: Set<ServerPlayer>) {
         val progress = TrainerProgress.of(winners.firstOrNull()?.server ?: return)
+        val at = definition.progress.cooldownMillis?.let { System.currentTimeMillis() }
         winners.forEach { player ->
-            val firstWin = progress.recordVictory(trainerId, player.uuid)
+            val firstWin = progress.recordVictory(trainerId, player.uuid, at)
             // After the record, never before: a `count` condition scores itself on it.
             TrainerDefeatedTrigger.trigger(player, trainerId)
 

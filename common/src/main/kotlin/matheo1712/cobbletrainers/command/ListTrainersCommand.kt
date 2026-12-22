@@ -3,6 +3,7 @@ package matheo1712.cobbletrainers.command
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import com.mojang.brigadier.context.CommandContext
 import matheo1712.cobbletrainers.CobblemonTrainers
+import matheo1712.cobbletrainers.trainers.TrainerCooldown
 import matheo1712.cobbletrainers.trainers.TrainerRegistry
 import matheo1712.cobbletrainers.trainers.TrainerDefinition
 import matheo1712.cobbletrainers.trainers.TrainerLock
@@ -118,6 +119,13 @@ object ListTrainersCommand {
         if (defeated && !definition.progress.allowsRematch) {
             line.append(
                 CobblemonTrainers.lang("command.list_trainers.no_rematch").withStyle(ChatFormatting.DARK_GRAY)
+            )
+        }
+
+        TrainerCooldown.remaining(target, id, definition)?.takeIf { definition.progress.allowsRematch }?.let {
+            line.append(
+                CobblemonTrainers.lang("command.list_trainers.cooldown", TrainerCooldown.describe(it))
+                    .withStyle(ChatFormatting.DARK_GRAY)
             )
         }
 

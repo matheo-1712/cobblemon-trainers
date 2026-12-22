@@ -13,6 +13,7 @@
   "cobblemon-trainers.command.list_trainers.entry.defeated": "✔ %s - %s",
   "cobblemon-trainers.command.list_trainers.entry.pending": "✘ %s - %s",
   "cobblemon-trainers.command.list_trainers.no_rematch": " (plus de revanche)",
+  "cobblemon-trainers.command.list_trainers.cooldown": " (revanche dans %s)",
   "cobblemon-trainers.command.list_trainers.locked": " (verrouillé, %s condition(s) restante(s))",
   "cobblemon-trainers.command.defeat_trainer.unknown_trainer": "Dresseur introuvable. Vérifie les ID dans data/<namespace>/cobblemontrainers/ de tes datapacks.",
   "cobblemon-trainers.command.defeat_trainer.recorded": "%s compte maintenant comme vaincu par %s.",
@@ -59,6 +60,12 @@
   "cobblemon-trainers.chat.too_far": "Tu t'es trop éloigné du dresseur. La rencontre s'arrête.",
 
   "cobblemon-trainers.chat.already_defeated": "%s a déjà été battu et ne prend pas de revanche.",
+  "cobblemon-trainers.chat.cooldown": "%s ne prend pas encore de revanche. Reviens dans %s.",
+  "cobblemon-trainers.chat.cooldown_left": "Revanche dans %s.",
+  "cobblemon-trainers.duration.d": "%sj",
+  "cobblemon-trainers.duration.h": "%sh",
+  "cobblemon-trainers.duration.m": "%smin",
+  "cobblemon-trainers.duration.s": "%ss",
   "cobblemon-trainers.chat.trainer_busy": "%s est déjà en plein combat. Attends la fin.",
   "cobblemon-trainers.chat.battle_failed": "Le combat n'a pas pu commencer à cause d'une erreur. Les détails sont dans les logs du serveur.",
 

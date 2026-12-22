@@ -132,6 +132,12 @@ object TrainerCalls {
             return
         }
 
+        TrainerCooldown.remaining(player, trainerId, definition)?.let { left ->
+            definition.messages.alreadyDefeatedLine()?.let { speak(player, name, it) }
+            deny(player, TrainerCooldown.refusalLines(definition, left).last().copy())
+            return
+        }
+
         // Refused rather than silently orphaning the previous one: dismiss() rightly refuses to
         // remove a trainer mid-battle, so overwriting the record here would leave an entity
         // nothing tracks any more - and it would never be sent home.

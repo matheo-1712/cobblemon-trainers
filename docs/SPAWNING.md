@@ -176,7 +176,8 @@ pouvoir le lire.
 3. Le joueur remplit son `requires` - voir [les conditions de
    combat](DATAPACK.md#conditions-pour-combattre). **Un dresseur verrouillé n'est jamais
    appelable.**
-4. Il n'a pas déjà été battu par un dresseur qui refuse la revanche.
+4. Il n'a pas déjà battu un dresseur qui refuse la revanche, ou dont le
+   [`cooldown`](DATAPACK.md#délai-avant-la-revanche) court encore.
 5. Il ne boude pas ce joueur (voir plus bas).
 6. Le joueur est au bon endroit.
 7. Aucun autre exemplaire du même dresseur n'est dans les parages.

@@ -19,8 +19,8 @@ import net.minecraft.network.chat.Component
  *   only moment a blow that does nothing can be answered. Ignored, with a warning at load,
  *   for a trainer who can be hurt.
  * @param alreadyDefeated Said in place of the greeting to a player who has beaten a trainer
- *   that takes no rematch (`progress.rematch: never`), and in chat to one who calls them from
- *   the Battle Phone. Left out, the mod's own line answers, the same for every trainer.
+ *   that takes no rematch (`progress.rematch: never`) or not yet (`progress.cooldown`, the time
+ *   left being added under it), and in chat to one who calls them from the Battle Phone. Left out, the mod's own line answers, the same for every trainer.
  * @param away Said in place of the greeting while the trainer is off healing their team at a
  *   machine - see `entity.healAtMachine`. Left out, the mod's own line answers.
  */

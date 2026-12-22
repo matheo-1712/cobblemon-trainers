@@ -13,6 +13,7 @@ import matheo1712.cobbletrainers.league.LeagueDialogue
 import matheo1712.cobbletrainers.league.LeagueRuns
 import matheo1712.cobbletrainers.life.TrainerHealing
 import matheo1712.cobbletrainers.trainers.TrainerAspects
+import matheo1712.cobbletrainers.trainers.TrainerCooldown
 import matheo1712.cobbletrainers.trainers.TrainerDefinition
 import matheo1712.cobbletrainers.trainers.TrainerRegistry
 import matheo1712.cobbletrainers.trainers.TrainerSpawner
@@ -128,6 +129,10 @@ class TrainerBattleInteraction : NPCInteractConfiguration {
                     definition.messages.alreadyDefeatedLine()
                         ?: CobblemonTrainers.lang("chat.already_defeated", Component.translatable(definition.name))
                 )
+            }
+
+            TrainerCooldown.remaining(player, trainerId, definition)?.let {
+                return TrainerCooldown.refusalLines(definition, it)
             }
 
             val missing = TrainerLock.unmet(player, trainerId, definition)

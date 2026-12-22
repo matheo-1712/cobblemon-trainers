@@ -111,7 +111,9 @@ object DefeatTrainerCommand {
                 if (reset) {
                     progress.forgetVictory(trainerId, player.uuid)
                 } else {
-                    progress.recordVictory(trainerId, player.uuid)
+                    // Timed like a real win, so a cooldown can be tested - and `reset` lifts it.
+                    val cooldown = TrainerRegistry.get(trainerId)?.progress?.cooldownMillis
+                    progress.recordVictory(trainerId, player.uuid, cooldown?.let { System.currentTimeMillis() })
                     // After the record, never before: a `count` condition scores itself on it.
                     TrainerDefeatedTrigger.trigger(player, trainerId)
                 }

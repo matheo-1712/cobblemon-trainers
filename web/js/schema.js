@@ -128,8 +128,8 @@ const SCHEMA = (() => {
         h: t('Seulement si « Invulnérable » est coché (Corps et soins hors combat).',
              'Only when “Invulnerable” is ticked (Body and healing outside battle).') },
       { k: 'alreadyDefeated', t: 'text', def: '', l: t('Déjà battu', 'Already defeated'),
-        h: t('À la place de l’accueil, une fois battu, si les revanches sont sur « never ».',
-             'In place of the greeting once beaten, when rematches are set to “never”.') },
+        h: t('À la place de l’accueil, une fois battu, si les revanches sont sur « never » ou ont un délai.',
+             'In place of the greeting once beaten, when rematches are set to “never” or have a wait.') },
       { k: 'away', t: 'text', def: '', l: t('Parti se soigner', 'Away healing'),
         h: t('À la place de l’accueil, pendant qu’il marche jusqu’à une machine de soin.',
              'In place of the greeting, while he walks to a healing machine.') }
@@ -145,6 +145,10 @@ const SCHEMA = (() => {
           ['unlimited', t('Autant de fois qu’on veut', 'As many times as you like')],
           ['never', t('Une seule fois', 'Once and never again')]
         ] },
+      { k: 'cooldown', t: 'str', def: '', doc: 'DATAPACK.md#délai-avant-la-revanche',
+        l: t('Délai avant la revanche', 'Wait before a rematch'),
+        h: t('En temps réel, après une victoire : 24h, 30m, 1d12h. Vide = aucun délai.',
+             'In real time, after a win: 24h, 30m, 1d12h. Empty = no wait.') },
       { k: 'listed', t: 'bool', def: true, l: t('Visible dans le Battle Phone', 'Listed in the Battle Phone') },
       { k: 'hideAfterDefeat', t: 'bool', def: false,
         l: t('Masquer après une victoire', 'Hide after defeat'),

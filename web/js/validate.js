@@ -247,10 +247,24 @@ const Validate = (() => {
         'messages.away is only said by a trainer who heals at machines: tick “Heals at machines” or remove the line.');
     }
 
-    if ((doc.messages || {}).alreadyDefeated && String((doc.progress || {}).rematch || '').toLowerCase() !== 'never') {
+    const progress = doc.progress || {};
+    const oneShot = String(progress.rematch || '').toLowerCase() === 'never';
+    const cooldown = String(progress.cooldown ?? '').trim();
+    const timed = /^(\d+\s*[dhms]\s*)+$/i.test(cooldown) && /[1-9]/.test(cooldown);
+    if (cooldown && !timed) {
+      say(found, 'error',
+        'progress.cooldown n’est pas une durée : un nombre et une unité (d, h, m, s), comme 24h ou 1d12h. La revanche restera sans délai.',
+        'progress.cooldown is not a duration: a number and a unit (d, h, m, s), like 24h or 1d12h. Rematches will have no wait.');
+    }
+    if (timed && oneShot) {
       say(found, 'warn',
-        'messages.alreadyDefeated n’est dit que par un dresseur sans revanche : mets progress.rematch à « never » ou retire la réplique.',
-        'messages.alreadyDefeated is only said by a trainer who takes no rematch: set progress.rematch to “never” or remove the line.');
+        'progress.cooldown ne sert à rien avec une revanche sur « never » : retire l’un des deux.',
+        'progress.cooldown means nothing with rematches set to “never”: remove one of them.');
+    }
+    if ((doc.messages || {}).alreadyDefeated && !oneShot && !timed) {
+      say(found, 'warn',
+        'messages.alreadyDefeated n’est dit que par un dresseur sans revanche : mets progress.rematch à « never », donne un progress.cooldown, ou retire la réplique.',
+        'messages.alreadyDefeated is only said by a trainer who takes no rematch: set progress.rematch to “never”, give a progress.cooldown, or remove the line.');
     }
 
     const cosmetics = doc.cosmetics || {};

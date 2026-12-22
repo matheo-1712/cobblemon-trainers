@@ -1,0 +1,25 @@
+{
+  "name": "Dresseur quotidien",
+  "skin": {
+    "type": "player_username",
+    "value": "Notch"
+  },
+  "battle": {
+    "level": 25,
+    "difficulty": 3
+  },
+  "messages": {
+    "alreadyDefeated": "Un combat par jour, pas plus."
+  },
+  "progress": {
+    "cooldown": "24h"
+  },
+  "rewards": [
+    {
+      "item": "cobblemon:rare_candy"
+    }
+  ],
+  "team": [
+    "Raticate (M)\nAbility: Guts\n- Quick Attack\n- Crunch"
+  ]
+}
