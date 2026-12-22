@@ -54,7 +54,7 @@ class TrainerBattleAI(
     private val level = CorrectionLevel.of(difficulty)
     private val memory = BattleMemory()
     private val corrections = BattleCorrections(level, difficulty, memory)
-    private val gimmickPlay = BattleGimmickPlay(gimmicks, memory)
+    private val gimmickPlay = BattleGimmickPlay(gimmicks)
 
     /**
      * The decision already given for the request being answered, and what it was answering.
@@ -83,6 +83,8 @@ class TrainerBattleAI(
         val request = DecisionKey(battle.battleId, battle.turn, activePokemon.battlePokemon?.uuid, forceSwitch)
         val freshActive = memory.justEntered(battle.battleId, battle.turn, activePokemon)
         val opponents = activePokemon.livingOpponents()
+        // Copied before deciding, which adds this move's own targets. See [BattleGimmickPlay].
+        val struck = memory.struck.toSet()
         LOGGER.debug(
             "Trainer AI choice request: {}, health {}, active opponents {}",
             request, activePokemon.battlePokemon?.health, opponents.size
@@ -90,7 +92,7 @@ class TrainerBattleAI(
 
         // Every answer leaves the same way: its gimmick attached, the Pokémon it calls in marked.
         fun answer(response: ShowdownActionResponse) = reserve(
-            gimmickPlay.withGimmick(response, activePokemon, battle, moveset, request, forceSwitch, opponents),
+            gimmickPlay.withGimmick(response, activePokemon, battle, moveset, request, forceSwitch, opponents, struck),
             activePokemon
         )
 
