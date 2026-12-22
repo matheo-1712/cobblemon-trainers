@@ -7,6 +7,7 @@ import com.cobblemon.mod.common.battles.ShowdownActionResponse
 import com.cobblemon.mod.common.battles.ShowdownMoveset
 import com.cobblemon.mod.common.battles.pokemon.BattlePokemon
 import matheo1712.cobbletrainers.CobblemonTrainers.LOGGER
+import java.util.UUID
 
 /**
  * When a trainer spends the battle gimmicks it declares - Mega Evolution, Z-Power, Dynamax and
@@ -29,7 +30,7 @@ import matheo1712.cobbletrainers.CobblemonTrainers.LOGGER
  * A response carries one `gimmickID`, so a turn that offers several spends the first one
  * [TrainerGimmicks.SUPPORTED] lists and leaves the rest for later.
  */
-internal class BattleGimmickPlay(gimmicks: List<String>, private val memory: BattleMemory) {
+internal class BattleGimmickPlay(gimmicks: List<String>) {
 
     /**
      * The gimmicks this trainer uses when the battle offers them - its `battle.gimmicks`, kept in
@@ -44,28 +45,16 @@ internal class BattleGimmickPlay(gimmicks: List<String>, private val memory: Bat
             .takeIf { TrainerGimmicks.available() }
             .orEmpty()
 
-    /**
-     * The request each gimmick was spent on, by gimmick id, empty while they are still to come.
-     *
-     * A side only gets one of each, so this is what turns down the *other* active of a double
-     * battle asked on the same turn. It is the request rather than a flag because the turn is
-     * what the rule is about, and a request already carries it.
-     */
-    private val gimmickPlayedFor = mutableMapOf<String, DecisionKey>()
+    /** What was settled this turn, for the second time Cobblemon asks. */
+    private val ledger = GimmickLedger()
 
     /**
-     * The request the gimmicks were last weighed for, and what came out of it - a gimmick id, or
-     * null for "not this turn".
+     * [response] with a gimmick attached, if the trainer has one to spend and this is the turn.
      *
-     * Cobblemon asks twice a turn, and the second pass must not be judged afresh: by then
-     * [BattleMemory.remember] has filled [BattleMemory.struck] from the first one, so an unbroken
-     * Disguise would read as broken and a Terastallization kept in hand on the first pass would go
-     * out on the second. The same reason [TrainerBattleAI] answers a repeat from memory.
+     * @param struck The opponents already hit **before** [response] was decided. Deciding notes
+     *   its own targets in [BattleMemory.struck], so read afterwards, a Disguise this very move is
+     *   about to break would look broken already, and a Z-Move would be spent into it.
      */
-    private var gimmickRequest: DecisionKey? = null
-    private var gimmickChosen: String? = null
-
-    /** [response] with a gimmick attached, if the trainer has one to spend and this is the turn. */
     fun withGimmick(
         response: ShowdownActionResponse,
         active: ActiveBattlePokemon,
@@ -73,7 +62,8 @@ internal class BattleGimmickPlay(gimmicks: List<String>, private val memory: Bat
         moveset: ShowdownMoveset?,
         request: DecisionKey,
         forceSwitch: Boolean,
-        opponents: List<BattlePokemon>
+        opponents: List<BattlePokemon>,
+        struck: Set<UUID>
     ): ShowdownActionResponse {
         val self = active.battlePokemon
         if (declaredGimmicks.isEmpty() || moveset == null || response !is MoveActionResponse || forceSwitch ||
@@ -82,36 +72,38 @@ internal class BattleGimmickPlay(gimmicks: List<String>, private val memory: Bat
             return response
         }
 
-        // The same question asked twice gets the same answer, gimmick included. See [gimmickRequest].
-        if (request == gimmickRequest) {
-            return gimmickChosen?.let { response.copy(gimmickID = it) } ?: response
-        }
-
-        gimmickRequest = request
-        gimmickChosen = null
+        // The same question asked twice gets the same answer, gimmick included.
+        ledger.recall(request, response.moveName)?.let { return response.copy(gimmickID = it.gimmick) }
 
         for (gimmick in declaredGimmicks) {
             // A side gets one of each, so the other active Pokémon of a double battle, asked on
-            // the same turn, is turned down. Across turns there is nothing to refuse: a gimmick
-            // that went through stops being offered, and one that somehow did not is worth
-            // another try rather than lost for the whole battle.
-            if (gimmick in gimmickPlayedFor) continue
+            // the same turn, is turned down.
+            if (ledger.isTaken(gimmick, request)) continue
             if (!TrainerGimmicks.offered(moveset, gimmick)) continue
             // The team's `Gimmicks:` line, read off the trainer's real Pokémon rather than the
             // clone a `_50` format battles with. See [PokemonGimmicks].
             if (!PokemonGimmicks.allows(self.originalPokemon, gimmick)) continue
-            val reason = reasonFor(gimmick, response.moveName, self, moveset, opponents) ?: continue
+            val reason = reasonFor(gimmick, response.moveName, self, moveset, opponents, struck) ?: continue
 
-            gimmickPlayedFor[gimmick] = request
-            gimmickChosen = gimmick
+            // A gimmick can change what the move asks for: in a double battle Earthquake names no
+            // target, the Max Move it becomes needs one. Cobblemon throws such an answer back,
+            // and the whole side loses its turn with it.
+            val lifted = response.copy(gimmickID = gimmick)
+            if (!lifted.isValid(active, moveset, false)) {
+                LOGGER.debug("Trainer AI keeps {} in hand: {} is not valid with it", gimmick, response)
+                continue
+            }
+
+            ledger.settle(request, response.moveName, gimmick)
             TrainerAiDebug.note(
                 battle,
                 self.effectedPokemon.species.name,
                 "$gimmick, playing ${response.moveName} - $reason"
             )
-            return response.copy(gimmickID = gimmick)
+            return lifted
         }
 
+        ledger.settle(request, response.moveName, null)
         return response
     }
 
@@ -126,7 +118,8 @@ internal class BattleGimmickPlay(gimmicks: List<String>, private val memory: Bat
         move: String,
         self: BattlePokemon,
         moveset: ShowdownMoveset,
-        opponents: List<BattlePokemon>
+        opponents: List<BattlePokemon>,
+        struck: Set<UUID>
     ): String? = try {
         when (gimmick) {
             TrainerGimmicks.MEGA -> "no reason to wait"
@@ -134,15 +127,15 @@ internal class BattleGimmickPlay(gimmicks: List<String>, private val memory: Bat
             // Unlike the other three this one can be offered to the side and still have nothing
             // for the move that was chosen: a crystal only answers its own type.
             TrainerGimmicks.Z_POWER -> TrainerGimmicks.gimmickMove(moveset, gimmick, move)
-                ?.let { BattleZMove.reason(it.move, move, self, opponents, memory.struck) }
+                ?.let { BattleZMove.reason(it.move, move, self, opponents, struck) }
 
             TrainerGimmicks.DYNAMAX -> {
                 val maxMove = TrainerGimmicks.gimmickMove(moveset, gimmick, move)?.move
-                BattleDynamax.reason(maxMove, move, self, opponents, memory.struck)
+                BattleDynamax.reason(maxMove, move, self, opponents, struck)
             }
 
             TrainerGimmicks.TERASTAL -> TrainerGimmicks.teraType(moveset)
-                ?.let { BattleTera.reason(it, move, self, opponents, memory.struck) }
+                ?.let { BattleTera.reason(it, move, self, opponents, struck) }
 
             else -> null
         }
