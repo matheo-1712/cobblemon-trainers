@@ -605,9 +605,10 @@ Lignes reconnues, en plus de la première :
 | Type Tera | `Tera Type: Fairy` - voir [GIMMICKS.md](GIMMICKS.md) |
 | Gimmicks permis | `Gimmicks: max` ou `Gimmicks: none` - voir [GIMMICKS.md](GIMMICKS.md#réserver-un-gimmick-à-certains-pokémon) |
 | Genre | `Gender: M` |
-| EV / IV | `EVs: 252 SpA / 4 SpD / 252 Spe` |
+| EV | `EVs: 252 SpA / 4 SpD / 252 Spe` - une stat absente vaut 0 |
+| IV | `IVs: 0 Atk` - une stat absente vaut 31, comme sur Showdown |
 | Nature | `Timid Nature` |
-| Capacité | `- Thunderbolt` |
+| Capacité | `- Thunderbolt`, ou `- Hidden Power [Fire]` : sans ligne `IVs:`, les IV sont ceux de ce type |
 
 Toute autre ligne est ignorée en silence : un export Showdown se colle sans nettoyage.
 

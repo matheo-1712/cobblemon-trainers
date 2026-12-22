@@ -578,9 +578,10 @@ Lines that are recognised, on top of the first one:
 | Tera type | `Tera Type: Fairy` - see [GIMMICKS.md](GIMMICKS.md) |
 | Allowed gimmicks | `Gimmicks: max` or `Gimmicks: none` - see [GIMMICKS.md](GIMMICKS.md#keeping-a-gimmick-to-some-pokémon) |
 | Gender | `Gender: M` |
-| EVs / IVs | `EVs: 252 SpA / 4 SpD / 252 Spe` |
+| EVs | `EVs: 252 SpA / 4 SpD / 252 Spe` - a stat left out is 0 |
+| IVs | `IVs: 0 Atk` - a stat left out is 31, as on Showdown |
 | Nature | `Timid Nature` |
-| Move | `- Thunderbolt` |
+| Move | `- Thunderbolt`, or `- Hidden Power [Fire]`: without an `IVs:` line, the IVs are the ones for that type |
 
 Any other line is ignored silently: a Showdown export pastes in without cleaning up.
 
