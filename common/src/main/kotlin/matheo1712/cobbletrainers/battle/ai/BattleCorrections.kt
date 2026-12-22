@@ -1,12 +1,13 @@
 package matheo1712.cobbletrainers.battle.ai
 
-import com.cobblemon.mod.common.battles.InBattleMove
+import com.cobblemon.mod.common.battles.ActiveBattlePokemon
 import com.cobblemon.mod.common.battles.MoveActionResponse
 import com.cobblemon.mod.common.battles.ShowdownActionResponse
 import com.cobblemon.mod.common.battles.SwitchActionResponse
 import com.cobblemon.mod.common.battles.ai.strongBattleAI.AIUtility
 import com.cobblemon.mod.common.battles.pokemon.BattlePokemon
 import com.cobblemon.mod.common.pokemon.Pokemon
+import java.util.UUID
 import kotlin.math.roundToInt
 
 /**
@@ -63,7 +64,7 @@ internal class BattleCorrections(
             .firstNotNullOfOrNull { id -> s.moves.firstOrNull { it.move.id == id } }
             ?: return null
 
-        return use(hazard.move, s, "opening the battle with a hazard")
+        return use(hazard, s, "opening the battle with a hazard")
     }
 
     /**
@@ -96,7 +97,7 @@ internal class BattleCorrections(
             ?: s.moves.filterNot { it.useless || it.move.id in BattleScreens.ALL }.maxByOrNull { it.damage }
             ?: return null
 
-        return use(replacement.move, s, reason)
+        return use(replacement, s, reason)
     }
 
     /**
@@ -137,7 +138,7 @@ internal class BattleCorrections(
 
         val veil = known.firstOrNull { it.move.id == BattleScreens.AURORA_VEIL }
         if (veil != null && BattleScreens.veilWeather(s.battle)) {
-            return use(veil.move, s, "Light Clay in hand and snow on the field, Aurora Veil covers both")
+            return use(veil, s, "Light Clay in hand and snow on the field, Aurora Veil covers both")
         }
 
         val preferred = BattleScreens.bestAgainst(s.selfBattle, s.opponents)
@@ -145,7 +146,7 @@ internal class BattleCorrections(
             ?: known.firstOrNull { it.move.id != BattleScreens.AURORA_VEIL && it.move.id !in standing }
             ?: return null
 
-        return use(screen.move, s, "Light Clay in hand, ${screen.move.id} holds for eight turns")
+        return use(screen, s, "Light Clay in hand, ${screen.move.id} holds for eight turns")
     }
 
     /**
@@ -168,43 +169,80 @@ internal class BattleCorrections(
     private fun correctMove(choice: MoveActionResponse, s: Situation): ShowdownActionResponse {
         // An unknown id means a gimmick move or something we cannot judge: leave it alone.
         val chosen = s.moves.firstOrNull { it.move.id == choice.moveName } ?: return choice
-        val entryMove = s.moves.firstOrNull { it.move.id in ENTRY_ONLY_MOVES }
+        // The foe it is aimed at, and what it is worth there. In a double battle [chosen] speaks
+        // for whichever foe suits the move best, which need not be the one about to take it.
+        val foe = s.active.foeAt(choice.targetPnx)?.uuid
+        val aimed = chosen.against(foe)
 
         if (chosen.move.id in ENTRY_ONLY_MOVES && !s.freshActive) {
             s.bestAttack
-                ?.takeIf { it.move.id !in ENTRY_ONLY_MOVES }
-                ?.let { return use(it.move, s, "${chosen.move.id} only works on the first turn after entering") }
+                ?.let { return use(it, s, "${chosen.move.id} only works on the first turn after entering") }
         }
-        if (s.freshActive && entryMove != null && chosen.move.id !in ENTRY_ONLY_MOVES) {
-            return use(entryMove.move, s, "using ${entryMove.move.id} on the first turn after entering")
+        if (s.freshActive) entryMove(chosen, aimed, s)?.let { entry ->
+            // Cobblemon picked it itself, on the turn it works: the rules below would read it as a
+            // weak attack with no stated purpose and trade it away.
+            if (entry === chosen && !aimed.useless) return choice
+            return use(entry, s, "using ${entry.move.id} on the first turn after entering")
         }
 
         redundantScreen(chosen, s)?.let { return it }
         putUpScreen(chosen, s)?.let { return it }
 
         if (level == CorrectionLevel.FULL) {
-            tactics(chosen, s)?.let { return it }
+            tactics(chosen, aimed, foe, s)?.let { return it }
             if (chosen.recovery) return choice
         }
 
         if (chosen.useless) {
-            s.best?.let { return use(it.move, s, "'${choice.moveName}' does nothing to that target") }
+            s.best?.let { return use(it, s, "'${choice.moveName}' does nothing to that target") }
             // Nothing in the move set can achieve anything. Leaving is the right call, and it is
             // the one case where a switch needs no matchup gain to justify itself.
             switchAway(s)?.let { return it }
             val fallback = s.moves.maxByOrNull { it.damage } ?: return choice
-            return use(fallback.move, s, "no move does anything and nobody better to send")
+            return use(fallback, s, "no move does anything and nobody better to send")
         }
 
-        if (level == CorrectionLevel.FULL && !chosen.purposeful) {
+        // Breaking a guard with the cheapest move is a purpose, and so is a knockout the stronger
+        // move would lose.
+        val breaksGuard = aimed.guarded && !aimed.useless
+        if (level == CorrectionLevel.FULL && !chosen.purposeful && !breaksGuard) {
             val best = s.best
-            if (best != null && best.damage > chosen.damage) {
-                return use(best.move, s, "'${choice.moveName}' is a weaker attack with no stated purpose")
+            if (best != null && best.damage > aimed.damage && !losesKnockout(aimed, best, s)) {
+                val reason =
+                    if (best === chosen) "it hits the other target harder"
+                    else "'${choice.moveName}' is a weaker attack with no stated purpose"
+                return use(best, s, reason)
             }
         }
 
+        // Fine against one foe, and aimed at the other: the move is right, the target is not.
+        if (aimed.useless) return use(chosen, s, "'${choice.moveName}' does nothing to that target")
+
         return choice
     }
+
+    /**
+     * The Fake Out or First Impression to play on the turn its user came in, or null when that
+     * turn is worth more than a small hit: it does nothing to anyone, as Fake Out into a Ghost
+     * type, or a knockout is already in hand.
+     */
+    private fun entryMove(chosen: ScoredMove, aimed: ScoredMove, s: Situation): ScoredMove? {
+        val entry = chosen.takeIf { it.move.id in ENTRY_ONLY_MOVES }
+            ?: s.moves.filter { it.move.id in ENTRY_ONLY_MOVES && !it.useless }.maxByOrNull { it.damage }
+        if (entry == null || entry.useless) return null
+        if (entry.kills) return entry
+
+        val knockout = aimed.kills || (level == CorrectionLevel.FULL && winningBlow(s) != null)
+        return entry.takeUnless { knockout }
+    }
+
+    /** The strongest move that knocks a foe out before anyone answers. */
+    private fun winningBlow(s: Situation): ScoredMove? =
+        s.moves.filter { it.kills && movesFirst(it, s) }.maxByOrNull { it.damage }
+
+    /** Whether playing [best] over [aimed] gives up a knockout, or one that lands first. */
+    private fun losesKnockout(aimed: ScoredMove, best: ScoredMove, s: Situation): Boolean =
+        aimed.kills && (!best.kills || (movesFirst(aimed, s) && !movesFirst(best, s)))
 
     /**
      * The reading a trainer only does at full difficulty: what the opponent survives, what it
@@ -214,32 +252,31 @@ internal class BattleCorrections(
      * is why they stop at [CorrectionLevel.FULL] - a route trainer that never misjudges a
      * knockout and never wastes a turn is not a route trainer.
      *
-     * Returns null to leave Cobblemon's choice alone.
+     * [aimed] is [chosen] read against [foe], the one it is aimed at. Returns null to leave
+     * Cobblemon's choice alone.
      */
-    private fun tactics(chosen: ScoredMove, s: Situation): ShowdownActionResponse? {
+    private fun tactics(chosen: ScoredMove, aimed: ScoredMove, foe: UUID?, s: Situation): ShowdownActionResponse? {
         if (chosen.recovery) return correctHeal(chosen, s)
 
         // Protect twice running is a one-in-three bet in mainline, and the opponent gets a free
         // turn when it fails. Cobblemon plays them on a flat random chance and never looks back.
         if (chosen.protect && memory.lastWasProtect) {
-            return s.bestAttack?.let { use(it.move, s, "protecting twice running rarely holds") }
+            return s.bestAttack?.let { use(it, s, "protecting twice running rarely holds") }
+        }
+
+        // A knockout that lands first ends the exchange, and nothing else this turn is worth that.
+        // Asked before the guard: in a double battle it can be the unguarded foe that goes down.
+        if (!aimed.kills) {
+            winningBlow(s)?.let { return use(it, s, "it knocks out before they answer") }
         }
 
         // A Disguise or an Ice Face swallows the next hit whole, whatever it was. Breaking it with
         // the cheapest move keeps the real one for the turn after - the rule further down would
         // otherwise feed it the strongest.
-        if (chosen.damaging && s.guarded) {
-            s.cheapestAttack
+        if (aimed.guarded) {
+            s.cheapestAttack(foe)
                 ?.takeIf { it.move.id != chosen.move.id }
-                ?.let { return use(it.move, s, "a guard eats this hit, breaking it cheaply instead") }
-        }
-
-        // A knockout that lands first ends the exchange, and nothing else this turn is worth that.
-        if (!chosen.kills) {
-            s.moves
-                .filter { it.kills && movesFirst(it, s) }
-                .maxByOrNull { it.damage }
-                ?.let { return use(it.move, s, "it knocks out before they answer") }
+                ?.let { return use(it, s, "a guard eats this hit, breaking it cheaply instead", foe) }
         }
 
         // About to be knocked out, and answering second: this move never resolves. Only something
@@ -252,13 +289,13 @@ internal class BattleCorrections(
                 .maxByOrNull { it.damage }
 
             if (resolves != null && resolves.move.id != chosen.move.id) {
-                return use(resolves.move, s, "last turn, only a priority move still lands")
+                return use(resolves, s, "last turn, only a priority move still lands")
             }
 
             // Nothing resolves at all. The estimate could still be wrong - a miss, a low roll - so
             // swinging beats setting up for a turn that probably will not come.
             if (!chosen.damaging) {
-                return s.bestAttack?.let { use(it.move, s, "no turn left to spend on setting up") }
+                return s.bestAttack?.let { use(it, s, "no turn left to spend on setting up") }
             }
         }
 
@@ -280,7 +317,7 @@ internal class BattleCorrections(
      */
     private fun correctHeal(chosen: ScoredMove, s: Situation): ShowdownActionResponse? {
         s.moves.filter { it.kills }.maxByOrNull { it.damage }?.let {
-            return use(it.move, s, "no time to heal, ${it.move.id} is lethal this turn")
+            return use(it, s, "no time to heal, ${it.move.id} is lethal this turn")
         }
 
         val healed = healAmount(chosen.move.id, s.selfBattle)
@@ -291,14 +328,14 @@ internal class BattleCorrections(
         // trainer ends the turn exactly where it started, one move of PP down.
         if (incoming >= healed) {
             return s.bestAttack?.let {
-                use(it.move, s, "healing gains nothing: takes ${round(incoming)} back, restores ${round(healed)}")
+                use(it, s, "healing gains nothing: takes ${round(incoming)} back, restores ${round(healed)}")
             }
         }
 
         // The flat 50% ignores what the move actually restores, so most of it can spill over.
         if (missing < healed * MIN_HEAL_USED) {
             return s.bestAttack?.let {
-                use(it.move, s, "healing would overflow: ${round(missing)} missing, restores ${round(healed)}")
+                use(it, s, "healing would overflow: ${round(missing)} missing, restores ${round(healed)}")
             }
         }
 
@@ -356,7 +393,7 @@ internal class BattleCorrections(
 
         val best = s.best ?: return choice
         s.active.markSwitchIn(choice.newPokemonId, promised = false)
-        return use(best.move, s, "switching in ${incoming.species.name} gains only ${round(gain)}")
+        return use(best, s, "switching in ${incoming.species.name} gains only ${round(gain)}")
     }
 
     /**
@@ -407,14 +444,28 @@ internal class BattleCorrections(
         return BattleTypeChart.offence(mon, opponents) - threat
     }
 
-    /** Builds the response for [move], picking a target the way Cobblemon's own AI does. */
-    private fun use(move: InBattleMove, s: Situation, reason: String): MoveActionResponse {
+    /**
+     * Builds the response for [scored], aimed at [foe] when the rule is about that one, and
+     * otherwise at whoever the move does the most to.
+     *
+     * Cobblemon's own AI draws its target at random. That is how a move judged on the foe it
+     * knocks out could be sent into the one it cannot touch.
+     */
+    private fun use(scored: ScoredMove, s: Situation, reason: String, foe: UUID? = null): MoveActionResponse {
+        val move = scored.move
         report(s, "plays ${move.id} instead - $reason")
         if (move.mustBeUsed()) return MoveActionResponse(move.id)
 
         val targets = move.getTargets(s.active)
         if (targets.isNullOrEmpty()) return MoveActionResponse(move.id)
-        val target = targets.filterNot { it.isAllied(s.active) }.randomOrNull() ?: targets.random()
+        val foes = targets.filterNot { it.isAllied(s.active) }
+        val byId = foes.filterIsInstance<ActiveBattlePokemon>()
+            .mapNotNull { slot -> slot.battlePokemon?.let { it.uuid to slot } }
+            .toMap()
+        val target = byId[foe]
+            ?: byId[scored.hits.bestTarget(byId.keys)]
+            ?: foes.randomOrNull()
+            ?: targets.random()
         return MoveActionResponse(move.id, target.getPNX())
     }
 
@@ -448,8 +499,6 @@ internal class BattleCorrections(
         const val DEFAULT_HEAL_FRACTION = 0.5
 
         const val REST = "rest"
-
-        val ENTRY_ONLY_MOVES = setOf("firstimpression", "fakeout")
 
         /** Difficulty from which a lead opens with its entry hazard. */
         const val LEAD_HAZARD_DIFFICULTY = 4

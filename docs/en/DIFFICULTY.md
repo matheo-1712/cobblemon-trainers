@@ -84,6 +84,16 @@ is what says which type the move is, see just above.
 This rule also catches the random roll: a move picked at random that happens to be immune is
 turned down like any other.
 
+In a double battle, what counts is **the target aimed at**: a Normal move thrown at the Ghost goes
+to the other opponent. And when the trainer plays one move instead of another, they aim at the
+opponent it does the most to: a KO first, then a target nothing protects, then damage.
+
+### Fake Out and First Impression on the right turn
+
+These two moves only work on the turn their Pokémon comes in. On that turn, a Pokémon that knows
+one plays it; afterwards, it no longer does. Two cases are left out on the entry turn: it does
+nothing to anyone (Fake Out into a Ghost), or the planned move already knocks out.
+
 ### No re-laying a screen that is up
 
 Reflect, Light Screen and Aurora Veil are no longer replayed while the screen holds: Cobblemon
@@ -193,6 +203,8 @@ is played instead.
 This rule neutralises Cobblemon's leftover randomness without flattening its deliberate play: a
 move it cares about is recognised as such and never traded for damage.
 
+A KO is never traded for a stronger hit that would knock nobody out, or that would land too late.
+
 ### Healing at the right time
 
 Cobblemon heals as soon as HP drops below half, playing the first healing move it finds, without
@@ -215,7 +227,8 @@ The trainer no longer believes in a KO the target would survive:
 - An intact **Disguise** or **Ice Face**, which cancels the whole hit.
 
 And in the Disguise or Ice Face case, they do not waste their best move on it: they break it with
-their **weakest** move and keep the big one for the turn after.
+their **weakest** move and keep the big one for the turn after. In a double battle this is only
+about the opponent aimed at: the guard of one does not protect the other.
 
 The state of the guard is read two ways — the Pokémon's form (a busted Mimikyu, an Eiscue without
 its ice) and the memory of having already hit it. Whichever of the two says "broken" first wins.

@@ -59,11 +59,15 @@ object BattleTera {
      *
      * [teraName] is what the battle is offering, straight from `ShowdownMoveset.canTerastallize`;
      * [moveId] is the move the decision already landed on, and a switch answers null.
+     *
+     * [targets] is who the move is aimed at, the only ones it can knock out; [opponents] is
+     * everyone who can hit back. They only differ in a double battle.
      */
     fun reason(
         teraName: String,
         moveId: String?,
         self: BattlePokemon,
+        targets: List<BattlePokemon>,
         opponents: List<BattlePokemon>,
         struck: Set<UUID>
     ): String? {
@@ -76,7 +80,7 @@ object BattleTera {
         // be judged is not spent.
         val elemental = if (stellar) null else ElementalTypes.get(teraName.trim().lowercase(Locale.ROOT))
 
-        securesKnockout(moveId, self, opponents, struck, elemental, stellar)?.let { return it }
+        securesKnockout(moveId, self, targets, struck, elemental, stellar)?.let { return it }
         if (elemental == null) return null
         return survivesTheTurn(teraName, self, opponents, elemental)
     }

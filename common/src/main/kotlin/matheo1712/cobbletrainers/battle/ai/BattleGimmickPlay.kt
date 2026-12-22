@@ -75,6 +75,9 @@ internal class BattleGimmickPlay(gimmicks: List<String>) {
         // The same question asked twice gets the same answer, gimmick included.
         ledger.recall(request, response.moveName)?.let { return response.copy(gimmickID = it.gimmick) }
 
+        // A knockout is only secured on the foe the move is aimed at. No target is a spread move.
+        val targets = active.foeAt(response.targetPnx)?.let { listOf(it) } ?: opponents
+
         for (gimmick in declaredGimmicks) {
             // A side gets one of each, so the other active Pokémon of a double battle, asked on
             // the same turn, is turned down.
@@ -83,7 +86,7 @@ internal class BattleGimmickPlay(gimmicks: List<String>) {
             // The team's `Gimmicks:` line, read off the trainer's real Pokémon rather than the
             // clone a `_50` format battles with. See [PokemonGimmicks].
             if (!PokemonGimmicks.allows(self.originalPokemon, gimmick)) continue
-            val reason = reasonFor(gimmick, response.moveName, self, moveset, opponents, struck) ?: continue
+            val reason = reasonFor(gimmick, response.moveName, self, moveset, targets, opponents, struck) ?: continue
 
             // A gimmick can change what the move asks for: in a double battle Earthquake names no
             // target, the Max Move it becomes needs one. Cobblemon throws such an answer back,
@@ -118,6 +121,7 @@ internal class BattleGimmickPlay(gimmicks: List<String>) {
         move: String,
         self: BattlePokemon,
         moveset: ShowdownMoveset,
+        targets: List<BattlePokemon>,
         opponents: List<BattlePokemon>,
         struck: Set<UUID>
     ): String? = try {
@@ -127,15 +131,15 @@ internal class BattleGimmickPlay(gimmicks: List<String>) {
             // Unlike the other three this one can be offered to the side and still have nothing
             // for the move that was chosen: a crystal only answers its own type.
             TrainerGimmicks.Z_POWER -> TrainerGimmicks.gimmickMove(moveset, gimmick, move)
-                ?.let { BattleZMove.reason(it.move, move, self, opponents, struck) }
+                ?.let { BattleZMove.reason(it.move, move, self, targets, struck) }
 
             TrainerGimmicks.DYNAMAX -> {
                 val maxMove = TrainerGimmicks.gimmickMove(moveset, gimmick, move)?.move
-                BattleDynamax.reason(maxMove, move, self, opponents, struck)
+                BattleDynamax.reason(maxMove, move, self, targets, opponents, struck)
             }
 
             TrainerGimmicks.TERASTAL -> TrainerGimmicks.teraType(moveset)
-                ?.let { BattleTera.reason(it, move, self, opponents, struck) }
+                ?.let { BattleTera.reason(it, move, self, targets, opponents, struck) }
 
             else -> null
         }

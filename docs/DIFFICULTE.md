@@ -87,6 +87,17 @@ c'est lui qui dit de quel type est la capacité, voir juste au-dessus.
 Cette règle rattrape aussi le tirage au hasard : une capacité tirée au sort qui se trouve être
 immunisée est refusée comme les autres.
 
+En combat double, c'est **la cible visée** qui compte : une capacité Normal lancée sur le Spectre
+part sur l'autre adversaire. Et quand le dresseur joue une capacité à la place d'une autre, il vise
+l'adversaire à qui elle fait le plus : un KO d'abord, puis une cible que rien ne protège, puis les
+dégâts.
+
+### Bluff et Escarmouche au bon tour
+
+Ces deux capacités ne marchent qu'au tour où leur Pokémon entre. Ce tour-là, un Pokémon qui en
+connaît une la joue ; après, il ne la joue plus. Deux cas font exception au tour d'entrée : elle
+ne fait rien à personne (Bluff sur un Spectre), ou la capacité prévue met déjà KO.
+
 ### Plus d'écran déjà posé
 
 Protection, Mur Lumière et Voile Aurore ne sont plus rejoués tant que l'écran tient : Cobblemon
@@ -201,6 +212,9 @@ de dégâts, c'est celle-là qui est jouée.
 Cette règle neutralise le tirage au hasard résiduel de Cobblemon sans écraser son jeu réfléchi :
 une capacité à laquelle il tient est reconnue comme telle et jamais échangée contre des dégâts.
 
+Un KO n'est jamais échangé contre un coup plus fort qui ne mettrait personne KO, ou qui partirait
+trop tard.
+
 ### Le soin au bon moment
 
 Cobblemon soigne dès que les PV passent sous la moitié, en jouant la première capacité de soin
@@ -223,7 +237,8 @@ Le dresseur ne croit plus à un KO que la cible survivrait :
 - Une **Frimousse** ou une **Tête de Gel** intacte, qui annule le coup entier.
 
 Et dans le cas de la Frimousse ou de la Tête de Gel, il ne gaspille pas son meilleur coup dedans :
-il la casse avec sa capacité **la plus faible** et garde la grosse pour le tour suivant.
+il la casse avec sa capacité **la plus faible** et garde la grosse pour le tour suivant. En combat
+double, cela ne vaut que pour l'adversaire visé : la garde de l'un ne protège pas l'autre.
 
 L'état de la garde est lu de deux façons — la forme du Pokémon (Mimiqui démasqué, Bekaglaon
 sans glace) et le souvenir de l'avoir déjà frappé. La première des deux qui dit « cassée »

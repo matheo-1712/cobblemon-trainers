@@ -46,11 +46,15 @@ object BattleDynamax {
      * [maxMove] is the move the battle says this slot turns into when it is known, and is only
      * ever used to say so; [moveId] is the move the decision already landed on, and a switch
      * answers null.
+     *
+     * [targets] is who the move is aimed at, the only ones it can knock out; [opponents] is
+     * everyone who can hit back. They only differ in a double battle.
      */
     fun reason(
         maxMove: String?,
         moveId: String?,
         self: BattlePokemon,
+        targets: List<BattlePokemon>,
         opponents: List<BattlePokemon>,
         struck: Set<UUID>
     ): String? {
@@ -61,7 +65,7 @@ object BattleDynamax {
         // Every status move becomes Max Guard, which is a decision of its own. See above.
         if (move.damageCategory == DamageCategories.STATUS) return null
 
-        securesKnockout(maxMove, id, move, self, opponents, struck)?.let { return it }
+        securesKnockout(maxMove, id, move, self, targets, struck)?.let { return it }
         return survivesTheTurn(self, opponents)
     }
 
