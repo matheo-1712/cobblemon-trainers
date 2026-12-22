@@ -61,11 +61,19 @@ class TrainerSpawnerBlockEntity(pos: BlockPos, state: BlockState) :
     private var structureCopyCleanupUntil = 0L
 
     /**
-     * Game time at which the next spawn is due, or 0 when nothing is pending. Not saved: it is
-     * a timer measured in a running world's game time, worth nothing in another one, and losing
-     * it across a restart costs at most one delay.
+     * Game time at which the next spawn is due, or 0 when nothing is pending. Not saved: most of
+     * what it holds is a few seconds of grace. The one wait worth keeping is [deathWaitUntil].
      */
     private var respawnAt: Long = 0L
+
+    /**
+     * Game time a killed trainer may come back at, or 0 when none is waited for.
+     *
+     * Saved, unlike [respawnAt]: a chunk that unloads and comes back, or a restart, would
+     * otherwise put a trainer with a day-long delay back after [RELOAD_GRACE_TICKS]. Walking away
+     * and returning was enough. Game time goes on while the chunk is unloaded, so the wait does too.
+     */
+    private var deathWaitUntil: Long = 0L
 
     /**
      * Whether this block has seen its trainer alive since the level loaded. It tells a trainer
@@ -91,6 +99,7 @@ class TrainerSpawnerBlockEntity(pos: BlockPos, state: BlockState) :
             warnedUnknownTrainer = false
             despawnTrainer()
             respawnAt = 0L
+            deathWaitUntil = 0L
         }
         setChanged()
     }
@@ -117,6 +126,7 @@ class TrainerSpawnerBlockEntity(pos: BlockPos, state: BlockState) :
         despawnTrainer()
         refreshAfterLoad = false
         respawnAt = 0L
+        endDeathWait()
         seenAlive = false
         spawn(level, id)
         return spawnedTrainer != null
@@ -134,11 +144,17 @@ class TrainerSpawnerBlockEntity(pos: BlockPos, state: BlockState) :
             if (respawnAt == 0L) {
                 respawnAt = level.gameTime + RELOAD_GRACE_TICKS
                 structureCopyCleanupUntil = level.gameTime + STRUCTURE_COPY_CLEANUP_TICKS
+                // Never longer than the delay set on the block, which is also what bounds a game
+                // time that comes from another world.
+                deathWaitUntil = deathWaitUntil.coerceAtMost(level.gameTime + respawnDelaySeconds * 20L)
             }
             if (level.gameTime < respawnAt) return
             // A structure may carry an old entity as well as the block. Give entities time
             // to load, then discard the old one and build from the current trainer JSON.
             if (tracked?.battleIds?.isNotEmpty() == true) return
+            // Killed before the block was saved: the rest of the wait is still owed. Asked after
+            // the grace, because a trainer that had only strayed out of reach may turn up in it.
+            if (tracked?.isAlive != true && level.gameTime < deathWaitUntil) return
             refreshAfterLoad = false
             respawnNow()
             return
@@ -149,6 +165,7 @@ class TrainerSpawnerBlockEntity(pos: BlockPos, state: BlockState) :
             // not finished loading its entities.
             seenAlive = true
             respawnAt = 0L
+            endDeathWait()
             if (level.gameTime <= structureCopyCleanupUntil) sweepOrphans(level, tracked.uuid)
             keepNear(tracked)
             return
@@ -161,11 +178,16 @@ class TrainerSpawnerBlockEntity(pos: BlockPos, state: BlockState) :
         if (tracked != null && spawnerAspect() !in tracked.aspects) {
             spawnedTrainer = null
             respawnAt = 0L
+            deathWaitUntil = 0L
             setChanged()
         }
 
         if (respawnAt == 0L && spawnedTrainer != null) {
             respawnAt = level.gameTime + if (seenAlive) respawnDelaySeconds * 20L else RELOAD_GRACE_TICKS
+            if (seenAlive) {
+                deathWaitUntil = respawnAt
+                setChanged()
+            }
             return
         }
         if (level.gameTime < respawnAt) return
@@ -207,7 +229,15 @@ class TrainerSpawnerBlockEntity(pos: BlockPos, state: BlockState) :
 
         spawnedTrainer = npc.uuid
         respawnAt = 0L
+        deathWaitUntil = 0L
         seenAlive = true
+        setChanged()
+    }
+
+    /** Nothing is waited for any more, and the save has to forget it too. */
+    private fun endDeathWait() {
+        if (deathWaitUntil == 0L) return
+        deathWaitUntil = 0L
         setChanged()
     }
 
@@ -290,6 +320,9 @@ class TrainerSpawnerBlockEntity(pos: BlockPos, state: BlockState) :
         spawnedTrainer = if (tag.hasUUID(SPAWNED_KEY)) tag.getUUID(SPAWNED_KEY) else null
         seenAlive = false
         respawnAt = 0L
+        // Only at the position it was saved at: a building saved while its trainer was dead would
+        // otherwise hand the wait to every copy of it.
+        deathWaitUntil = if (tag.getLong(DEATH_WAIT_POS_KEY) == worldPosition.asLong()) tag.getLong(DEATH_WAIT_KEY) else 0L
         refreshAfterLoad = trainerId != null
     }
 
@@ -298,7 +331,7 @@ class TrainerSpawnerBlockEntity(pos: BlockPos, state: BlockState) :
      * a building with a configured spawner in it and every copy comes out configured the same.
      * Below it is the running state, saved so a restart does not duplicate the trainer - and
      * deliberately harmless to copy, since a UUID that names another block's trainer is thrown
-     * away on the first tick.
+     * away on the first tick, and a wait saved with another position is not read.
      */
     override fun saveAdditional(tag: CompoundTag, registries: HolderLookup.Provider) {
         super.saveAdditional(tag, registries)
@@ -308,6 +341,10 @@ class TrainerSpawnerBlockEntity(pos: BlockPos, state: BlockState) :
         tag.putInt(DELAY_KEY, respawnDelaySeconds)
 
         spawnedTrainer?.let { tag.putUUID(SPAWNED_KEY, it) }
+        if (deathWaitUntil > 0L) {
+            tag.putLong(DEATH_WAIT_KEY, deathWaitUntil)
+            tag.putLong(DEATH_WAIT_POS_KEY, worldPosition.asLong())
+        }
     }
 
     private fun CompoundTag.intOr(key: String, default: Int): Int = if (contains(key)) getInt(key) else default
@@ -337,5 +374,7 @@ class TrainerSpawnerBlockEntity(pos: BlockPos, state: BlockState) :
         private const val LEASH_KEY = "LeashRadius"
         private const val DELAY_KEY = "RespawnDelay"
         private const val SPAWNED_KEY = "SpawnedTrainer"
+        private const val DEATH_WAIT_KEY = "RespawnAt"
+        private const val DEATH_WAIT_POS_KEY = "RespawnPos"
     }
 }
