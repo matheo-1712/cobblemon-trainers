@@ -19,6 +19,7 @@ import matheo1712.cobbletrainers.dialogue.DialogueBox.said
 import matheo1712.cobbletrainers.dialogue.DialogueBox.translate
 import matheo1712.cobbletrainers.dialogue.DialogueBox.turnTo
 import matheo1712.cobbletrainers.trainers.TrainerDefinition
+import net.minecraft.network.chat.Component
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.level.ServerPlayer
 
@@ -77,16 +78,51 @@ object TrainerDialogue {
         trainerId: ResourceLocation,
         definition: TrainerDefinition
     ) {
-        // Asked first: whatever the player may lack, a trainer in a battle cannot fight them now.
-        val refusal = TrainerBattleInteraction.busyRefusal(npc, player, definition)?.let { listOf(it) }
-            ?: TrainerBattleInteraction.refusal(player, trainerId, definition)
+        val refusal = refusal(npc, player, trainerId, definition)
         val pages = if (refusal.isEmpty()) {
-            challengePages(npc, player, definition)
+            challengePages(npc, player, trainerId, definition)
         } else {
             listOf(said(PAGE_REFUSAL, refusal))
         }
 
         DialogueBox.open(npc, player, definition.name, pages)
+    }
+
+    /** Why this trainer will not fight this player right now, or an empty list when they will. */
+    private fun refusal(
+        npc: NPCEntity,
+        player: ServerPlayer,
+        trainerId: ResourceLocation,
+        definition: TrainerDefinition
+    ): List<Component> =
+        // Asked first: whatever the player may lack, a trainer in a battle cannot fight them now.
+        TrainerBattleInteraction.busyRefusal(npc, player, definition)?.let { listOf(it) }
+            ?: TrainerBattleInteraction.refusal(player, trainerId, definition)
+
+    /**
+     * The player said yes. Everything is asked again: the box stays open for as long as they
+     * like, and a key item dropped or a Pokémon swapped out meanwhile would otherwise carry them
+     * past a requirement they no longer meet.
+     *
+     * Refused, they get the very box a right-click would now open. Not for a trainer who is
+     * gone, though: the portrait is drawn from the entity, so that one is said in chat by
+     * [TrainerBattleInteraction.startBattle].
+     */
+    private fun accepted(
+        npc: NPCEntity,
+        player: ServerPlayer,
+        trainerId: ResourceLocation,
+        definition: TrainerDefinition
+    ) {
+        if (!TrainerBattleInteraction.isGone(npc, player)) {
+            val refusal = refusal(npc, player, trainerId, definition)
+            if (refusal.isNotEmpty()) {
+                DialogueBox.open(npc, player, definition.name, listOf(said(PAGE_REFUSAL, refusal)))
+                return
+            }
+        }
+
+        TrainerBattleInteraction.startBattle(npc, player, definition)
     }
 
     /**
@@ -142,9 +178,10 @@ object TrainerDialogue {
     private fun challengePages(
         npc: NPCEntity,
         player: ServerPlayer,
+        trainerId: ResourceLocation,
         definition: TrainerDefinition
     ): List<DialoguePage> {
-        val battle = closing { TrainerBattleInteraction.startBattle(npc, player, definition) }
+        val battle = closing { accepted(npc, player, trainerId, definition) }
 
         // Escaping out of this page is not a way back out of a challenge already accepted, so
         // it starts the battle like the continue button does.

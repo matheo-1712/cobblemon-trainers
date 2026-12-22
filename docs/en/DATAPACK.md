@@ -247,6 +247,10 @@ Without `alreadyDefeated`, the mod answers with its own line; it is only said by
 `"rematch": "never"` trainer, and anywhere else the load says so. It is also the chat answer to a
 call from the [Battle Phone](SPAWNING.md).
 
+A trainer who refuses the battle says so in the same box, in place of `greeting` and without the
+Battle button: already beaten with no rematch, a requirement not met, or the player's team
+fainted. All of it is checked again when the player clicks Battle.
+
 ### `progress`
 
 | Field | Default | Values | What it does |

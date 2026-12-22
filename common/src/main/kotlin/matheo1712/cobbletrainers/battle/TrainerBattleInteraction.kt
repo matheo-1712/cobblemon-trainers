@@ -196,13 +196,24 @@ class TrainerBattleInteraction : NPCInteractConfiguration {
         }
 
         /**
+         * Whether the trainer is no longer there to be fought: dead, removed from the world, or
+         * farther from the player than a battle is allowed to stretch.
+         *
+         * A dialogue box outlives the trainer it was opened on, and `pvn` does not look: it would
+         * open a battle against an entity that has left the world.
+         */
+        fun isGone(npc: NPCEntity, player: ServerPlayer): Boolean =
+            !npc.isAlive || !TrainerBattleRange.inReach(player, npc)
+
+        /**
          * Starts the battle, once the player has said yes in the dialogue box.
          *
-         * The refusals of [refusal] are not re-run here - the box was built from them a moment
-         * ago - with the one exception of [partyRefusal], which also guards the two paths that
-         * reach this without a box at all. [busyRefusal] is asked again too: someone else may
-         * have accepted while this player was still reading. Everything else that can still go
-         * wrong, an empty party or a trainer with no team, is Cobblemon's own answer to give.
+         * What is asked here holds for every path in: the trainer still being there ([isGone])
+         * and free ([busyRefusal]), and the player's party ([partyRefusal]). The rest of [refusal]
+         * is not, because a league goes through this door too and answers to no requirement of the
+         * trainer's: the box asks it again itself, in
+         * [matheo1712.cobbletrainers.dialogue.TrainerDialogue]. Everything else that can still go
+         * wrong, a trainer with no team for one, is Cobblemon's own answer to give.
          *
          * A trainer who declares one shows their versus screen first, and the battle opens on
          * its way out - which is why [openBattle] is a step of its own. Nothing is asked again
@@ -211,7 +222,9 @@ class TrainerBattleInteraction : NPCInteractConfiguration {
          * [TrainerBattleIntro] watches for.
          */
         fun startBattle(npc: NPCEntity, player: ServerPlayer, definition: TrainerDefinition?) {
-            val refusal = busyRefusal(npc, player, definition)
+            val gone = if (isGone(npc, player)) CobblemonTrainers.lang("chat.intro.trainer_gone") else null
+            val refusal = gone
+                ?: busyRefusal(npc, player, definition)
                 ?: partyRefusal(player, TrainerBattleFormats.of(definition?.battle?.format))
             refusal?.let { refused ->
                 player.sendSystemMessage(refused.withStyle(ChatFormatting.GRAY))
