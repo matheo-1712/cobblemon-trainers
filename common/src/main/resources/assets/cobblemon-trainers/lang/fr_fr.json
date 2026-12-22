@@ -59,6 +59,7 @@
 
   "cobblemon-trainers.chat.already_defeated": "%s a déjà été battu et ne prend pas de revanche.",
   "cobblemon-trainers.chat.trainer_busy": "%s est déjà en plein combat. Attends la fin.",
+  "cobblemon-trainers.chat.battle_failed": "Le combat n'a pas pu commencer à cause d'une erreur. Les détails sont dans les logs du serveur.",
 
   "cobblemon-trainers.chat.locked": "%s ne veut pas encore te combattre.",
 

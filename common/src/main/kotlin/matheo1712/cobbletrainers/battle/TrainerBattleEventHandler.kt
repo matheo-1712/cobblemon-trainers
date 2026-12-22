@@ -1,5 +1,6 @@
 package matheo1712.cobbletrainers.battle
 
+import com.cobblemon.mod.common.api.Priority
 import com.cobblemon.mod.common.api.battles.model.PokemonBattle
 import com.cobblemon.mod.common.api.events.CobblemonEvents
 import com.cobblemon.mod.common.battles.BattleRegistry
@@ -32,7 +33,9 @@ object TrainerBattleEventHandler {
 
     /** Registers the listeners. Called from [matheo1712.cobbletrainers.CobblemonTrainers.onInitialize]. */
     fun register() {
-        CobblemonEvents.BATTLE_STARTED_POST.subscribe { event ->
+        // First in line: a listener of another mod throwing skips the ones behind it, and the
+        // battle it leaves open would have a theme nobody stops and a distance nobody measures.
+        CobblemonEvents.BATTLE_STARTED_POST.subscribe(Priority.HIGHEST) { event ->
             handleBattleStart(event.battle)
         }
 
@@ -89,8 +92,6 @@ object TrainerBattleEventHandler {
         // Cobblemon has no "battle over" event - see the class docs - so everything that has to
         // happen whichever way a battle ends hangs off this one handler.
         battle.onEndHandlers.add { ended ->
-            // A trainer who won would otherwise keep the form they ended the battle in.
-            TrainerBattleForms.restore(forms)
             CobblemonTrainers.LOGGER.debug(
                 "Trainer battle ended: battle {}, trainer {}, ended {}, players {}",
                 ended.battleId,
@@ -105,6 +106,9 @@ object TrainerBattleEventHandler {
             // handlers before BATTLE_VICTORY is emitted, so the farewell box does not exist
             // yet - TrainerCalls waits on TrainerDialogue.isTalking rather than on this.
             TrainerCalls.dismissAfterBattle(npc)
+            // A trainer who won would otherwise keep the form they ended the battle in. Last: it
+            // runs other mods' code, and nothing above should ever wait on that.
+            TrainerBattleForms.restore(forms)
         }
 
         // `messages.start` is not broadcast here any more: the trainer says it in their own

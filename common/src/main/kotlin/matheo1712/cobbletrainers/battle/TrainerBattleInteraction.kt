@@ -244,9 +244,25 @@ class TrainerBattleInteraction : NPCInteractConfiguration {
         /**
          * The battle itself, with nothing left to decide. Also what an intro ends on.
          *
-         * @return false when Cobblemon refused it, its errors already sent to the player.
+         * An intro and a league both end here from the server tick, and opening a battle runs what
+         * every other mod does when one starts: whatever that throws stops here. See [ForeignCode].
+         *
+         * @return false when no battle was opened, the player already told why.
          */
         fun openBattle(npc: NPCEntity, player: ServerPlayer, definition: TrainerDefinition?): Boolean {
+            val opened = ForeignCode.guard("open the battle of ${player.gameProfile.name}") {
+                requestBattle(npc, player, definition)
+            }
+            if (opened != null) return opened
+            // Thrown by something that ran once the battle was already open: it goes on.
+            if (player.isInBattle()) return true
+
+            player.sendSystemMessage(CobblemonTrainers.lang("chat.battle_failed").withStyle(ChatFormatting.GRAY))
+            return false
+        }
+
+        /** Asks Cobblemon for the battle, and passes its refusal on to the player. */
+        private fun requestBattle(npc: NPCEntity, player: ServerPlayer, definition: TrainerDefinition?): Boolean {
             val format = TrainerBattleFormats.of(definition?.battle?.format)
 
             // Asked here, at the last moment, so the level follows the party the player battles
