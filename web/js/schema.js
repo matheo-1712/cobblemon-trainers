@@ -103,7 +103,10 @@ const SCHEMA = (() => {
              'The Pokémon must carry the stone or crystal, in its team entry.') },
       { k: 'intro', t: 'intro', def: '', doc: 'INTROS.md', l: t('Écran de versus', 'Versus screen'),
         h: t('L’id d’une intro : bw, kagumi... ou mon_pack:arene.',
-             'An intro id: bw, kagumi... or my_pack:arena.') }
+             'An intro id: bw, kagumi... or my_pack:arena.') },
+      { k: 'challengeRange', t: 'num', def: 0, min: 0, max: 16, l: t('Portée du défi', 'Challenge range'),
+        h: t('En blocs : un clic droit de jusqu’à cette distance lance le dialogue. 0 = portée normale (3 blocs).',
+             'In blocks: a right-click from up to this far opens the dialogue. 0 = normal reach (3 blocks).') }
     ]
   };
 
@@ -122,11 +125,14 @@ const SCHEMA = (() => {
       { k: 'win', t: 'text', def: '', l: t('Le joueur gagne', 'The player wins') },
       { k: 'lose', t: 'text', def: '', l: t('Le joueur perd', 'The player loses') },
       { k: 'hit', t: 'text', def: '', l: t('Quand on le frappe', 'When struck'),
-        h: t('Seulement si « Invulnérable » est coché (Coups et poussées).',
-             'Only when “Invulnerable” is ticked (Blows and shoves).') },
+        h: t('Seulement si « Invulnérable » est coché (Corps et soins hors combat).',
+             'Only when “Invulnerable” is ticked (Body and healing outside battle).') },
       { k: 'alreadyDefeated', t: 'text', def: '', l: t('Déjà battu', 'Already defeated'),
         h: t('À la place de l’accueil, une fois battu, si les revanches sont sur « never ».',
-             'In place of the greeting once beaten, when rematches are set to “never”.') }
+             'In place of the greeting once beaten, when rematches are set to “never”.') },
+      { k: 'away', t: 'text', def: '', l: t('Parti se soigner', 'Away healing'),
+        h: t('À la place de l’accueil, pendant qu’il marche jusqu’à une machine de soin.',
+             'In place of the greeting, while he walks to a healing machine.') }
     ]
   };
 
@@ -289,7 +295,7 @@ const SCHEMA = (() => {
 
   const ENTITY = {
     k: 'entity', t: 'group', doc: 'DATAPACK.md#entity',
-    l: t('Coups et poussées', 'Blows and shoves'),
+    l: t('Corps et soins hors combat', 'Body and healing outside battle'),
     h: t('Hors combat seulement : le combat et le clic droit ne changent pas.',
          'Outside battle only: battles and the right click are unchanged.'),
     fields: [
@@ -298,7 +304,12 @@ const SCHEMA = (() => {
              'Nobody hurts him, so he is not knocked back. /kill and the void still go through.') },
       { k: 'pushable', t: 'bool', def: true, l: t('Peut être poussé', 'Can be pushed'),
         h: t('Décoché : les entités qui le heurtent ne le poussent plus.',
-             'Unticked: entities bumping into him no longer push him.') }
+             'Unticked: entities bumping into him no longer push him.') },
+      { k: 'healAtMachine', t: 'bool', def: true, l: t('Se soigne aux machines', 'Heals at machines'),
+        h: t('Marche jusqu’à une machine de soin proche quand son équipe en a besoin, puis revient à son poste.',
+             'Walks to a nearby healing machine when his team needs it, then back to his post.') },
+      { k: 'healingRange', t: 'num', def: 12, min: 1, max: 32, l: t('Portée des machines', 'Machine range'),
+        h: t('En blocs, autour de son poste.', 'In blocks, around his post.') }
     ]
   };
 

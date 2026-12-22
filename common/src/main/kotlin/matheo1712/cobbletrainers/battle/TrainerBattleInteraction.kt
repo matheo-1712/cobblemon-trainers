@@ -11,6 +11,7 @@ import matheo1712.cobbletrainers.CobblemonTrainers
 import matheo1712.cobbletrainers.dialogue.TrainerDialogue
 import matheo1712.cobbletrainers.league.LeagueDialogue
 import matheo1712.cobbletrainers.league.LeagueRuns
+import matheo1712.cobbletrainers.life.TrainerHealing
 import matheo1712.cobbletrainers.trainers.TrainerAspects
 import matheo1712.cobbletrainers.trainers.TrainerDefinition
 import matheo1712.cobbletrainers.trainers.TrainerRegistry
@@ -69,6 +70,12 @@ class TrainerBattleInteraction : NPCInteractConfiguration {
         // Cobblemon's refusal does not say better.
         if (trainerId == null || definition == null || player.isInBattle()) {
             startBattle(npc, player, definition)
+            return true
+        }
+
+        // Off at the healing machine: they say so, and the challenge waits until they are back.
+        if (TrainerHealing.isAway(npc)) {
+            TrainerDialogue.away(npc, player, definition)
             return true
         }
 
@@ -274,6 +281,9 @@ class TrainerBattleInteraction : NPCInteractConfiguration {
                 if (trainerId != null && !TrainerBattleState.inLiveBattle(npc.battleIds)) {
                     val level = TrainerLevelScaling.battleLevel(player, definition)
                     TrainerSpawner.ensureTeam(npc, definition, trainerId, level)
+                    // A `healParty` trainer challenged before reaching the machine still fights
+                    // at full strength. See TrainerHealing.
+                    TrainerHealing.beforeBattle(npc, definition)
                 }
                 TrainerLevelScaling.apply(npc, player, definition)
             }

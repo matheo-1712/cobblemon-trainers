@@ -21,6 +21,8 @@ import net.minecraft.network.chat.Component
  * @param alreadyDefeated Said in place of the greeting to a player who has beaten a trainer
  *   that takes no rematch (`progress.rematch: never`), and in chat to one who calls them from
  *   the Battle Phone. Left out, the mod's own line answers, the same for every trainer.
+ * @param away Said in place of the greeting while the trainer is off healing their team at a
+ *   machine - see `entity.healAtMachine`. Left out, the mod's own line answers.
  */
 data class TrainerMessages(
     val greeting: String? = null,
@@ -29,7 +31,8 @@ data class TrainerMessages(
     val win: String? = null,
     val lose: String? = null,
     val hit: String? = null,
-    val alreadyDefeated: String? = null
+    val alreadyDefeated: String? = null,
+    val away: String? = null
 ) {
     /** The pack's [alreadyDefeated] line as a component, or null when it wrote none. */
     fun alreadyDefeatedLine(): Component? =

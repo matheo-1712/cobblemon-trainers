@@ -241,6 +241,12 @@ const Validate = (() => {
         'messages.hit is only said by an invulnerable trainer: tick “Invulnerable” or remove the line.');
     }
 
+    if ((doc.messages || {}).away && (doc.entity || {}).healAtMachine === false) {
+      say(found, 'warn',
+        'messages.away n’est dit que par un dresseur qui se soigne aux machines : coche « Se soigne aux machines » ou retire la réplique.',
+        'messages.away is only said by a trainer who heals at machines: tick “Heals at machines” or remove the line.');
+    }
+
     if ((doc.messages || {}).alreadyDefeated && String((doc.progress || {}).rematch || '').toLowerCase() !== 'never') {
       say(found, 'warn',
         'messages.alreadyDefeated n’est dit que par un dresseur sans revanche : mets progress.rematch à « never » ou retire la réplique.',

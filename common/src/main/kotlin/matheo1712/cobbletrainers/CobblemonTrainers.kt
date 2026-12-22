@@ -9,9 +9,11 @@ import matheo1712.cobbletrainers.command.TrainerCommands
 import matheo1712.cobbletrainers.intro.TrainerIntros
 import matheo1712.cobbletrainers.league.LeagueRuns
 import matheo1712.cobbletrainers.league.TrainerLeagues
+import matheo1712.cobbletrainers.life.TrainerLife
 import matheo1712.cobbletrainers.network.BattleIntroNetworking
 import matheo1712.cobbletrainers.network.BattleLeadNetworking
 import matheo1712.cobbletrainers.network.BattleMusicNetworking
+import matheo1712.cobbletrainers.network.TrainerChallengeNetworking
 import matheo1712.cobbletrainers.network.TrainerSightingsNetworking
 import matheo1712.cobbletrainers.network.TrainerSkinNetworking
 import matheo1712.cobbletrainers.network.TrainerSpawnerNetworking
@@ -92,6 +94,7 @@ object CobblemonTrainers {
         BattleMusicNetworking.register()
         BattleIntroNetworking.register()
         TrainerSightingsNetworking.register()
+        TrainerChallengeNetworking.register()
         TrainerCalls.register()
 
         Platform.current.registerReloadListener(
@@ -106,6 +109,8 @@ object CobblemonTrainers {
             // Grouped with the Cobblemon-dependent hooks: it reads NPCEntity like they do.
             TrainerGaze.register()
             TrainerEntityRules.register()
+            // After the entity rules: they may move a trainer onto another NPC class on load.
+            TrainerLife.register()
             LeagueRuns.register()
         } catch (e: Exception) {
             LOGGER.error("Failed to register battle hooks. Is Cobblemon installed?", e)

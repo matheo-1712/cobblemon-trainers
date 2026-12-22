@@ -28,6 +28,10 @@ import net.minecraft.resources.ResourceLocation
  *   trainer whose battle simply starts, which is what every trainer written before this did.
  *   How long it lasts is the intro's own business; see
  *   [matheo1712.cobbletrainers.intro.TrainerIntro].
+ * @param challengeRange How far away, in blocks, a player can right-click the trainer to
+ *   challenge them - up to [MAX_CHALLENGE_RANGE]. 0, the default, leaves it to Minecraft's own
+ *   reach (3 blocks). The challenge opens the same dialogue box as a click up close; see
+ *   [matheo1712.cobbletrainers.battle.TrainerChallengeReach].
  */
 data class TrainerBattleSettings(
     val level: TrainerLevel = TrainerLevel(),
@@ -36,8 +40,12 @@ data class TrainerBattleSettings(
     val healParty: Boolean = true,
     val music: String? = TrainerBattleMusic.DEFAULT_TRACK,
     val gimmicks: List<String> = emptyList(),
-    val intro: String? = null
+    val intro: String? = null,
+    val challengeRange: Int = 0
 ) {
+
+    /** [challengeRange], kept between nothing and [MAX_CHALLENGE_RANGE]. */
+    fun challengeReach(): Int = challengeRange.coerceIn(0, MAX_CHALLENGE_RANGE)
 
     /**
      * Logs the gimmick names that mean nothing here. A pack writing `ultra` today has asked for
@@ -50,6 +58,12 @@ data class TrainerBattleSettings(
      */
     fun validate(id: ResourceLocation) {
         validateIntro(id)
+        if (challengeRange !in 0..MAX_CHALLENGE_RANGE) {
+            warnTrainer(
+                id, "battle.challengeRange {} is outside 0-{}, so {} is used.",
+                challengeRange, MAX_CHALLENGE_RANGE, challengeReach()
+            )
+        }
         level.validate(id, format)
         warnUnknownWord(id, "battle.format", format.trim(), TrainerBattleFormats.NAMES, "falling back to singles")
         if (!music.isNullOrBlank() && ResourceLocation.tryParse(music) == null) {
@@ -94,5 +108,14 @@ data class TrainerBattleSettings(
                 introId, TrainerIntros.ids().joinToString(", ").ifEmpty { "none" }
             )
         }
+    }
+
+    companion object {
+        /**
+         * The farthest a trainer can be challenged from. Well inside Cobblemon's
+         * `defaultFleeDistance`, past which [matheo1712.cobbletrainers.battle.TrainerBattleRange]
+         * ends the battle: a challenge must not open a fight its own distance already lost.
+         */
+        const val MAX_CHALLENGE_RANGE = 16
     }
 }

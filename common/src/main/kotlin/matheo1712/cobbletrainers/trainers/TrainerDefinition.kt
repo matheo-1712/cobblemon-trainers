@@ -85,6 +85,15 @@ data class TrainerDefinition(
                 id, "messages.hit is only said by an invulnerable trainer. Set entity.invulnerable to true, or remove it."
             )
         }
+        if (entity.healingRange != entity.healingReach()) {
+            warnTrainer(
+                id, "entity.healingRange {} is out of range, {} is used. Expected 1 to {}.",
+                entity.healingRange, entity.healingReach(), TrainerEntitySettings.MAX_HEALING_RANGE
+            )
+        }
+        if (!messages.away.isNullOrBlank() && !entity.healAtMachine) {
+            warnTrainer(id, "messages.away is only said by a trainer who uses healing machines. Set entity.healAtMachine to true, or remove it.")
+        }
         if (!messages.alreadyDefeated.isNullOrBlank() && progress.allowsRematch) {
             warnTrainer(
                 id, "messages.alreadyDefeated is only said by a trainer who takes no rematch. Set progress.rematch to \"never\", or remove it."

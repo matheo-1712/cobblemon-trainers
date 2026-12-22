@@ -6,6 +6,7 @@
     "model": "slim"
   },
   "battle": {
+    "challengeRange": 8,
     "level": 80,
     "difficulty": 5,
     "music": "cobblemon-trainers:battle_music.dianthea",
@@ -28,6 +29,7 @@
     { "item": "cobblemon:ultra_ball", "count": 16, "firstWinOnly": true },
     { "item": "cobblemon:rare_candy", "count": 2, "firstWinOnly": true }
   ],
+  "entity": { "healAtMachine": true },
   "location": {
     "biome": "minecraft:plains"
   },

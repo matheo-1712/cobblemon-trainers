@@ -111,6 +111,9 @@ object TrainerBattleIntro {
     /** Whether [player] is watching an intro, their battle not open yet. */
     fun isPending(player: ServerPlayer): Boolean = pending.containsKey(player.uuid)
 
+    /** Whether some player's intro is about to open a battle against this trainer. */
+    fun isPendingFor(npc: NPCEntity): Boolean = pending.values.any { it.npc === npc }
+
     /** Brings the deadline forward, for a player who has seen enough. */
     fun skip(player: ServerPlayer) {
         pending[player.uuid]?.ticksLeft = 1

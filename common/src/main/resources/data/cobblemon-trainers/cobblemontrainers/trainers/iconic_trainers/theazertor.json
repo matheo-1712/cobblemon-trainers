@@ -5,6 +5,7 @@
     "value": "4a575f21-f533-4671-8ef3-aaff4146ff8c"
   },
   "battle": {
+    "challengeRange": 8,
     "level": 80,
     "difficulty": 5,
     "music": "cobblemon-trainers:battle_music.ivor",
@@ -24,6 +25,7 @@
       "ankle": "mega_showdown:zinnia_mega_anklet"
     }
   },
+  "entity": { "healAtMachine": true },
   "location": {
     "biome": "minecraft:desert"
   },

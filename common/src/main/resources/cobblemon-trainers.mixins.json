@@ -12,6 +12,7 @@
 	"client": [
 		"client.ClientLevelMixin",
 		"client.MinecraftMixin",
+		"client.MinecraftChallengeMixin",
 		"client.MusicManagerMixin",
 		"client.BattleMusicHandlerMixin",
 		"client.NPCRendererMixin",

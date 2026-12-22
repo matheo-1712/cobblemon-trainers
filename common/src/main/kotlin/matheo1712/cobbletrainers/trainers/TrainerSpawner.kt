@@ -24,10 +24,22 @@ object TrainerSpawner {
      * healing is the exception: Cobblemon only reads `autoHealParty` from the class
      * (`NPCBattleActor` and `PokemonBattle` both go through `npc.npc.autoHealParty`), so the
      * mod ships one class per value of that boolean. Keep the two files identical apart from
-     * trainer's `battle.healParty`.
+     * that one field - see [npcClassFor] for which one a trainer gets.
      */
     val NPC_CLASS_HEALING: ResourceLocation = CobblemonTrainers.id("trainer")
     val NPC_CLASS_NO_HEALING: ResourceLocation = CobblemonTrainers.id("trainer_no_heal")
+
+    /**
+     * The NPC class a trainer runs on.
+     *
+     * Cobblemon's healing is instant and invisible: a trainer on the healing class is never hurt
+     * long enough to need a machine. So a trainer who uses one ([TrainerEntitySettings.healAtMachine])
+     * is on the class that does not heal, even with `battle.healParty`, and the mod keeps that
+     * promise itself - the machine trip, or [matheo1712.cobbletrainers.life.TrainerHealing]'s
+     * fallbacks when there is no machine to walk to.
+     */
+    fun npcClassFor(definition: TrainerDefinition): ResourceLocation =
+        if (definition.battle.healParty && !definition.entity.healAtMachine) NPC_CLASS_HEALING else NPC_CLASS_NO_HEALING
 
     private val LOGGER = CobblemonTrainers.LOGGER
 
@@ -55,7 +67,7 @@ object TrainerSpawner {
     ): NPCEntity? {
         // 1. Resolve the NPC class shipped by the mod. No fallback to an arbitrary class:
         //    failing loudly beats spawning an NPC that behaves unpredictably.
-        val npcClassId = if (definition.battle.healParty) NPC_CLASS_HEALING else NPC_CLASS_NO_HEALING
+        val npcClassId = npcClassFor(definition)
         val npcClass = NPCClasses.getByIdentifier(npcClassId) ?: run {
             LOGGER.error(
                 "NPC class {} is missing - is the mod's data pack loaded? Available classes: {}",

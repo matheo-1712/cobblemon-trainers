@@ -178,6 +178,7 @@ appelable partout par défaut ; `notCallable: true` le bloque depuis le Battle P
 | `music` | piste du mod | ID du son joué pendant le combat, `null` pour le silence |
 | `gimmicks` | `[]` | [Gimmicks de combat](GIMMICKS.md) utilisés : `mega`, `zmove`, `max`, `terastal` |
 | `intro` | - | [Écran de versus](INTROS.md) avant le combat : l'id d'une intro, ou absent pour aucun |
+| `challengeRange` | `0` | Distance en blocs, jusqu'à `16`, d'où un clic droit défie le dresseur. `0` : portée normale |
 
 Le suffixe `_50` (`singles_50`, `doubles_50`, `triples_50`) met **les deux équipes** au
 niveau 50 le temps du combat. `level` n'a donc plus d'effet visible sur un dresseur en `_50`.
@@ -224,6 +225,15 @@ commande `/cobblemontrainers debugai` pour voir en combat ce que le mod a corrig
 qu'on use en plusieurs tentatives. Ses Pokémon K.O. passent en fin d'équipe, pour qu'il ouvre
 le combat suivant avec quelqu'un qui tient debout.
 
+Avec une [machine de soin](#entity) près de son poste, le dresseur ne se soigne plus par magie :
+il y va à pied après le combat. Avec `healParty`, il y va dès que son équipe est entamée ;
+sans, seulement une fois toute son équipe K.O.
+
+`challengeRange` laisse défier un dresseur de loin - un champion sur son estrade, un dresseur
+derrière un comptoir. Il suffit de le viser et de faire un clic droit, sans mur entre les deux :
+le même dialogue s'ouvre qu'au contact. Ce qui est à portée normale passe d'abord, bloc ou
+entité. Il faut le mod côté client : c'est lui qui repère le dresseur visé.
+
 **➜ `gimmicks` est décrit dans [GIMMICKS.md](GIMMICKS.md)** : la gemme, le cristal Z et le type
 Tera à donner au Pokémon, quand le dresseur s'en sert, et ce qu'il faut installer pour chacun.
 
@@ -247,6 +257,7 @@ NPC : un portrait, un nom, la réplique, et une rangée de boutons. Rien n'est e
 | `lose` | Une fois le joueur battu |
 | `hit` | Quand un joueur frappe un dresseur [`invulnerable`](#entity) |
 | `alreadyDefeated` | À la place de `greeting`, à un joueur qui a battu un dresseur en [`"rematch": "never"`](#progress) |
+| `away` | À la place de `greeting`, pendant que le dresseur est parti se soigner à une [machine de soin](#entity) |
 
 Chacun est facultatif. Sans `greeting`, le mod met une phrase à lui. Sans `start`, accepter
 lance le combat directement. Sans `decline`, Annuler ferme simplement la boîte. Sans `win` ni
@@ -278,10 +289,22 @@ Tout est revérifié quand le joueur clique sur Combattre.
 | --- | --- | --- |
 | `invulnerable` | `false` | Ni joueur, ni mob, ni le monde ne le blessent, donc il ne recule pas ; `/kill` et le vide passent toujours |
 | `pushable` | `true` | `false` : les entités qui le heurtent ne le poussent plus |
+| `healAtMachine` | `true` | Va soigner son équipe à une machine de soin Cobblemon proche de son poste, puis revient |
+| `healingRange` | `12` | Distance (1 à 32 blocs) autour de son poste où il cherche une machine |
 
 Le combat et le clic droit ne changent pas. Le tag vanilla `Invulnerable` n'a aucun effet sur un
 dresseur : c'est ce bloc qu'il faut. Il s'applique à chaque chargement du dresseur, donc aussi
 à ceux déjà posés et à ceux que le bloc de dresseur fait réapparaître.
+
+**Machine de soin.** Une fois le combat fini et la boîte de dialogue fermée, un dresseur dont
+l'équipe en a besoin marche jusqu'à la machine libre la plus proche, l'utilise vraiment (Poké
+Balls sur le plateau, son, charge consommée), puis retourne à son poste et se remet face à la
+direction d'origine. « En avoir besoin » suit [`battle.healParty`](#battle) : avec, la moindre
+égratignure ; sans, l'équipe entière K.O. Pendant le trajet, il répond par `messages.away` au
+lieu de proposer un combat. Sans machine à portée, rien ne change : `healParty` soigne sur place
+comme avant. Une machine occupée ou vide est attendue ; un chemin bloqué n'abandonne jamais le
+dresseur loin de son poste. Les dresseurs appelés au Battle Phone et ceux d'une ligue ne
+bougent pas.
 
 ## Catégories
 
