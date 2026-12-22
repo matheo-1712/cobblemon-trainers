@@ -38,3 +38,14 @@ test('pack validation detects overwrite and missing translations in one key scan
   assert.ok(found.some(message => message.level === 'error' && message.en.includes('overwrites')));
   assert.ok(found.some(message => message.level === 'warn' && message.en.includes('no text')));
 });
+
+test('a cooldown is a duration, and gives alreadyDefeated a moment to be said', () => {
+  const { Validate } = editor(['validate']);
+  const levels = progress => Validate.file({ kind: 'trainer', path: 'erika', doc: {
+    team: ['Pikachu'], messages: { alreadyDefeated: 'Not today.' }, progress
+  } }).map(message => message.level);
+  assert.deepEqual([...levels({ cooldown: '1d12h' })], []);
+  assert.deepEqual([...levels({ cooldown: '24' })], ['error', 'warn']);
+  assert.deepEqual([...levels({ cooldown: '24h', rematch: 'never' })], ['warn']);
+  assert.deepEqual([...levels({})], ['warn']);
+});

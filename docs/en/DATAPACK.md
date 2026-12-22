@@ -249,17 +249,17 @@ in the dialogue box, before the battle, rather than let it lock up.
 | `win` | If the player wins |
 | `lose` | If the player loses |
 | `hit` | When a player strikes an [`invulnerable`](#entity) trainer |
-| `alreadyDefeated` | In place of `greeting`, to a player who has beaten a [`"rematch": "never"`](#progress) trainer |
+| `alreadyDefeated` | In place of `greeting`, to a player who has beaten a [`"rematch": "never"`](#progress) trainer, or one whose `cooldown` is still running |
 | `away` | In place of `greeting`, while the trainer is off healing at a [healing machine](#entity) |
 
 All of them go through Cobblemon's dialogue box, never the chat. `hit` is only said by an
 invulnerable trainer, and only to a melee blow; anywhere else it is ignored and the load says so.
 Without `alreadyDefeated`, the mod answers with its own line; it is only said by a
-`"rematch": "never"` trainer, and anywhere else the load says so. It is also the chat answer to a
+`"rematch": "never"` trainer or one with a `cooldown`, and anywhere else the load says so. It is also the chat answer to a
 call from the [Battle Phone](SPAWNING.md).
 
 A trainer who refuses the battle says so in the same box, in place of `greeting` and without the
-Battle button: already beaten with no rematch, a requirement not met, or the player's team
+Battle button: already beaten with no rematch - or not yet -, a requirement not met, or the player's team
 fainted. All of it is checked again when the player clicks Battle.
 
 ### `progress`
@@ -267,6 +267,7 @@ fainted. All of it is checked again when the player clicks Battle.
 | Field | Default | Values | What it does |
 | --- | --- | --- | --- |
 | `rematch` | `unlimited` | `unlimited`, `never` | Whether they can be challenged again once beaten |
+| `cooldown` | - | `24h`, `30m`, `1d12h`… | [Wait before a rematch](#wait-before-a-rematch), once beaten |
 | `listed` | `true` | boolean | Shows up in the Battle Phone and `/cobblemontrainers list` |
 | `hideAfterDefeat` | `false` | boolean | Hides the trainer in the player's Battle Phone after their victory; keeps victories, rematch rules and the operator listing |
 
@@ -528,6 +529,26 @@ it has been, and its icon is greyed out from then on. The tooltip spells it out.
 
 `firstWinOnly` does nothing on a `"rematch": "never"` trainer: there is never a second win to
 tell apart.
+
+### Wait before a rematch
+
+`progress.cooldown` makes a player wait between two wins: a daily farm rather than an endless one.
+
+```json
+"progress": { "cooldown": "24h" }
+```
+
+- A number and a unit - `d` (days), `h`, `m`, `s` -, which add up: `1d12h`. A bare number or an
+  unreadable duration is reported at load, and rematches then have no delay.
+- **In real time**, not game time: sleeping skips nothing, and the wait runs while the server is
+  off. It survives a restart.
+- **It starts at the win**, a win in a [league](LEAGUES.md) included. After a loss, the player can
+  try again at once.
+- **It is per player and per trainer.** Changing the duration then `/reload` also applies to waits
+  already running; a win from before the `cooldown` was added holds nobody back.
+- The trainer says how long is left, under `messages.alreadyDefeated` when there is one.
+  `/cobblemontrainers list` shows it too, and `/cobblemontrainers defeat <id> reset` lifts it.
+- With `"rematch": "never"` it means nothing (reported at load).
 
 ### Lose rewards
 
@@ -891,6 +912,7 @@ game, by right-clicking it. See [The trainer spawner block](COMMANDS.md#the-trai
 | Right-clicking answers "does not want to battle you yet" | An unmet `requires`. `/cobblemontrainers list <player>` says how many conditions are left |
 | A `requires` trainer is missing from the Battle Phone | That is the default (`hidden: true`). Set `"hidden": false` |
 | Right-clicking answers "already beaten" | `"rematch": "never"` and that player has won. Spawning the trainer again changes nothing |
+| Right-clicking answers "not up for a rematch yet" | Their `progress.cooldown` is still running. `/cobblemontrainers defeat <id> reset` lifts it |
 | The advancement never fires | Folder `data/<ns>/advancement/` (singular since 1.21), or a `trainer`/`category` matching no loaded ID. `/cobblemontrainers defeat <id>` checks it in one command |
 | No reward on a win | No `rewards`, `"firstWinOnly": true` on a win that is not the first, an item that cannot be found, or a failing command (see the log) |
 | The trainer is missing from `/cobblemontrainers list` | `"listed": false`, or not loaded at all - `/cobblemontrainers spawn` will tell you |

@@ -33,6 +33,13 @@ class TrainerProgress : SavedData() {
     /** League ID -> UUIDs of the players who have finished it. */
     private val completedBy = mutableMapOf<ResourceLocation, MutableSet<UUID>>()
 
+    /**
+     * Trainer ID -> when each player last beat it, in epoch milliseconds. Only written for a
+     * trainer with a [cooldown][TrainerProgressRules.cooldown], so it is no record of who won:
+     * [defeatedBy] is.
+     */
+    private val lastWins = mutableMapOf<ResourceLocation, MutableMap<UUID, Long>>()
+
     fun hasDefeated(trainer: ResourceLocation, player: UUID): Boolean =
         defeatedBy[trainer]?.contains(player) == true
 
@@ -43,13 +50,20 @@ class TrainerProgress : SavedData() {
     fun defeatedTrainersOf(player: UUID): Set<ResourceLocation> =
         defeatedBy.entries.asSequence().filter { player in it.value }.map { it.key }.toSet()
 
+    /** When that player last beat this trainer, or null when it was never timed. */
+    fun lastVictory(trainer: ResourceLocation, player: UUID): Long? = lastWins[trainer]?.get(player)
+
     /**
      * Records a victory.
+     *
+     * @param at When it was won, in epoch milliseconds, for a trainer with a cooldown. Null for
+     *   the others, whose later wins change nothing and need no saving.
      * @return true when this was the player's first win over that trainer.
      */
-    fun recordVictory(trainer: ResourceLocation, player: UUID): Boolean {
+    fun recordVictory(trainer: ResourceLocation, player: UUID, at: Long? = null): Boolean {
         val firstWin = defeatedBy.getOrPut(trainer) { mutableSetOf() }.add(player)
-        if (firstWin) setDirty()
+        if (at != null) lastWins.getOrPut(trainer) { mutableMapOf() }[player] = at
+        if (firstWin || at != null) setDirty()
         return firstWin
     }
 
@@ -63,6 +77,10 @@ class TrainerProgress : SavedData() {
         val players = defeatedBy[trainer] ?: return false
         if (!players.remove(player)) return false
         if (players.isEmpty()) defeatedBy.remove(trainer)
+        lastWins[trainer]?.let { times ->
+            times.remove(player)
+            if (times.isEmpty()) lastWins.remove(trainer)
+        }
         setDirty()
         return true
     }
@@ -86,7 +104,18 @@ class TrainerProgress : SavedData() {
     override fun save(tag: CompoundTag, registries: HolderLookup.Provider): CompoundTag {
         tag.put(DEFEATED_KEY, write(defeatedBy))
         tag.put(LEAGUES_KEY, write(completedBy))
+        tag.put(LAST_WINS_KEY, writeTimes(lastWins))
         return tag
+    }
+
+    private fun writeTimes(records: Map<ResourceLocation, Map<UUID, Long>>): CompoundTag {
+        val entries = CompoundTag()
+        records.forEach { (id, times) ->
+            val players = CompoundTag()
+            times.forEach { (player, at) -> players.putLong(player.toString(), at) }
+            if (!players.isEmpty) entries.put(id.toString(), players)
+        }
+        return entries
     }
 
     private fun write(records: Map<ResourceLocation, Set<UUID>>): CompoundTag {
@@ -106,6 +135,7 @@ class TrainerProgress : SavedData() {
 
         private const val DEFEATED_KEY = "defeated"
         private const val LEAGUES_KEY = "leagues"
+        private const val LAST_WINS_KEY = "last_wins"
 
         /**
          * The data fixer type is only consulted when the saved version is older than the
@@ -126,6 +156,7 @@ class TrainerProgress : SavedData() {
             read(tag.getCompound(DEFEATED_KEY), progress.defeatedBy)
             // Absent from a file written before leagues existed, which reads as an empty one.
             read(tag.getCompound(LEAGUES_KEY), progress.completedBy)
+            readTimes(tag.getCompound(LAST_WINS_KEY), progress.lastWins)
             return progress
         }
 
@@ -133,17 +164,28 @@ class TrainerProgress : SavedData() {
             for (key in entries.allKeys) {
                 // A trainer that no longer exists in any datapack keeps its entry: the pack may
                 // simply be disabled for now, and dropping it would silently reset every player.
-                val id = ResourceLocation.tryParse(key)
-                if (id == null) {
-                    CobblemonTrainers.LOGGER.warn("Ignoring invalid ID in progress data: {}", key)
-                    continue
-                }
+                val id = parseId(key) ?: continue
 
                 val players = entries.getList(key, Tag.TAG_STRING.toInt())
                     .mapNotNull { parseUuid(it.asString) }
                 if (players.isNotEmpty()) into[id] = players.toMutableSet()
             }
         }
+
+        private fun readTimes(entries: CompoundTag, into: MutableMap<ResourceLocation, MutableMap<UUID, Long>>) {
+            for (key in entries.allKeys) {
+                val id = parseId(key) ?: continue
+                val players = entries.getCompound(key)
+                val times = players.allKeys
+                    .mapNotNull { raw -> parseUuid(raw)?.let { it to players.getLong(raw) } }
+                if (times.isNotEmpty()) into[id] = times.toMap(mutableMapOf())
+            }
+        }
+
+        private fun parseId(raw: String): ResourceLocation? =
+            ResourceLocation.tryParse(raw).also {
+                if (it == null) CobblemonTrainers.LOGGER.warn("Ignoring invalid ID in progress data: {}", raw)
+            }
 
         /** A UUID that no longer parses means a corrupted file: skip it rather than fail the load. */
         private fun parseUuid(raw: String): UUID? =

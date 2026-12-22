@@ -256,7 +256,7 @@ NPC : un portrait, un nom, la réplique, et une rangée de boutons. Rien n'est e
 | `win` | Une fois le joueur vainqueur |
 | `lose` | Une fois le joueur battu |
 | `hit` | Quand un joueur frappe un dresseur [`invulnerable`](#entity) |
-| `alreadyDefeated` | À la place de `greeting`, à un joueur qui a battu un dresseur en [`"rematch": "never"`](#progress) |
+| `alreadyDefeated` | À la place de `greeting`, à un joueur qui a battu un dresseur en [`"rematch": "never"`](#progress), ou dont le `cooldown` court encore |
 | `away` | À la place de `greeting`, pendant que le dresseur est parti se soigner à une [machine de soin](#entity) |
 
 Chacun est facultatif. Sans `greeting`, le mod met une phrase à lui. Sans `start`, accepter
@@ -264,14 +264,14 @@ lance le combat directement. Sans `decline`, Annuler ferme simplement la boîte.
 `lose`, rien ne s'ouvre après le combat. `hit` n'est dit que par un dresseur invulnérable, et
 seulement à un coup au corps à corps ; ailleurs il est ignoré et le chargement le signale.
 Sans `alreadyDefeated`, le mod répond par sa phrase à lui ; il n'est dit que par un dresseur en
-`"rematch": "never"`, et ailleurs le chargement le signale. C'est aussi la réponse, dans le
+`"rematch": "never"` ou avec un `cooldown`, et ailleurs le chargement le signale. C'est aussi la réponse, dans le
 chat, à un appel depuis le [Battle Phone](SPAWNING.md).
 
 `decline` répond au **bouton** Annuler, pas à la touche Échap : échapper, c'est demander à
 sortir de la conversation, et personne n'y est retenu pour se faire parler.
 
 Un dresseur qui refuse le combat le dit dans la même boîte, à la place du `greeting` et sans
-bouton Combattre : déjà battu et sans revanche, [condition](#conditions-pour-combattre) non
+bouton Combattre : déjà battu et sans revanche - ou pas encore -, [condition](#conditions-pour-combattre) non
 remplie, ou équipe du joueur K.O.
 Tout est revérifié quand le joueur clique sur Combattre.
 
@@ -280,6 +280,7 @@ Tout est revérifié quand le joueur clique sur Combattre.
 | Champ | Défaut | Valeurs | Rôle |
 | --- | --- | --- | --- |
 | `rematch` | `unlimited` | `unlimited`, `never` | Peut-on le redéfier une fois battu |
+| `cooldown` | - | `24h`, `30m`, `1d12h`… | [Délai avant la revanche](#délai-avant-la-revanche), une fois battu |
 | `listed` | `true` | booléen | Apparaît dans le Battle Phone et `/cobblemontrainers list` |
 | `hideAfterDefeat` | `false` | booléen | Masque le dresseur dans le Battle Phone du joueur après sa victoire ; conserve les victoires, les règles de revanche et la liste opérateur |
 
@@ -551,6 +552,27 @@ lettres.
 
 `firstWinOnly` n'a aucun effet sur un dresseur en `"rematch": "never"` : il n'y a jamais de
 deuxième victoire à distinguer.
+
+### Délai avant la revanche
+
+`progress.cooldown` fait patienter un joueur entre deux victoires : de quoi rendre un farm
+quotidien plutôt qu'illimité.
+
+```json
+"progress": { "cooldown": "24h" }
+```
+
+- Un nombre et une unité - `d` (jours), `h`, `m`, `s` -, qui s'additionnent : `1d12h`. Un nombre
+  seul ou une durée illisible est signalé au chargement, et la revanche reste alors sans délai.
+- **En temps réel**, pas en temps de jeu : dormir n'avance rien, et le délai court aussi serveur
+  éteint. Il survit à un redémarrage.
+- **Il part de la victoire**, une victoire en [ligue](LIGUES.md) comprise. Après une défaite, on
+  peut retenter tout de suite.
+- **Il est par joueur et par dresseur.** Changer la durée puis `/reload` vaut aussi pour les délais
+  en cours ; une victoire d'avant l'ajout du `cooldown` ne fait attendre personne.
+- Le dresseur dit combien de temps il reste, sous `messages.alreadyDefeated` s'il est écrit.
+  `/cobblemontrainers list` l'affiche aussi, et `/cobblemontrainers defeat <id> reset` le lève.
+- Avec `"rematch": "never"`, il n'a pas de sens (signalé au chargement).
 
 ### Récompenses de défaite
 
@@ -914,6 +936,7 @@ Voir [Le bloc de dresseur](COMMANDS.md#le-bloc-de-dresseur).
 | Le clic droit répond « ne veut pas encore te combattre » | Un `requires` non rempli. `/cobblemontrainers list <joueur>` dit combien de conditions restent |
 | Un dresseur `requires` n'apparaît pas dans le Battle Phone | C'est le comportement par défaut (`hidden: true`). Mets `"hidden": false` |
 | Le clic droit répond « déjà battu » | `"rematch": "never"` et ce joueur l'a vaincu. Réinvoquer le dresseur n'y change rien |
+| Le clic droit répond « pas encore de revanche » | Son `progress.cooldown` court encore. `/cobblemontrainers defeat <id> reset` le lève |
 | L'advancement ne se déclenche pas | Dossier `data/<ns>/advancement/` (au singulier en 1.21), ou `trainer`/`category` qui ne correspond à aucun ID chargé. `/cobblemontrainers defeat <id>` le vérifie en une commande |
 | Aucune récompense à la victoire | `rewards` absent, `"firstWinOnly": true` sur une victoire qui n'est pas la première, objet introuvable, ou commande en échec (voir le log) |
 | Le dresseur manque dans `/cobblemontrainers list` | `"listed": false`, ou pas chargé du tout - `/cobblemontrainers spawn` le dira |

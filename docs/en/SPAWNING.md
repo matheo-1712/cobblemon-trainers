@@ -173,7 +173,8 @@ On a call, in this order:
 2. They declare a `location` block.
 3. The player meets their `requires` - see [locking a
    trainer](DATAPACK.md#locking-a-trainer). **A locked trainer can never be called.**
-4. They have not already been beaten by a trainer refusing a rematch.
+4. The player has not already beaten a trainer who refuses a rematch, or whose
+   [`cooldown`](DATAPACK.md#wait-before-a-rematch) is still running.
 5. They are not sulking at this player (see below).
 6. The player is in the right place.
 7. No other copy of the same trainer is around.

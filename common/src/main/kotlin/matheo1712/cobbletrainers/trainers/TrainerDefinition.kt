@@ -94,9 +94,10 @@ data class TrainerDefinition(
         if (!messages.away.isNullOrBlank() && !entity.healAtMachine) {
             warnTrainer(id, "messages.away is only said by a trainer who uses healing machines. Set entity.healAtMachine to true, or remove it.")
         }
-        if (!messages.alreadyDefeated.isNullOrBlank() && progress.allowsRematch) {
+        if (!messages.alreadyDefeated.isNullOrBlank() && progress.allowsRematch && progress.cooldownMillis == null) {
             warnTrainer(
-                id, "messages.alreadyDefeated is only said by a trainer who takes no rematch. Set progress.rematch to \"never\", or remove it."
+                id, "messages.alreadyDefeated is only said by a trainer who takes no rematch, or not yet. Set progress.rematch to \"never\" " +
+                    "or a progress.cooldown, or remove it."
             )
         }
     }
