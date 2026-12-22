@@ -3,6 +3,7 @@ package matheo1712.cobbletrainers.battle
 import com.cobblemon.mod.common.Cobblemon
 import com.cobblemon.mod.common.api.battles.model.PokemonBattle
 import com.cobblemon.mod.common.entity.npc.NPCEntity
+import net.minecraft.server.level.ServerPlayer
 import java.util.UUID
 
 /**
@@ -80,13 +81,14 @@ object TrainerBattleRange {
     }
 
     /** Whether the trainer has nobody left within flee distance, in their own level. */
-    private fun outOfReach(battle: PokemonBattle, trainer: NPCEntity): Boolean {
-        val level = trainer.level()
-        val position = trainer.position()
-        val reach = Cobblemon.config.defaultFleeDistance.toDouble()
+    private fun outOfReach(battle: PokemonBattle, trainer: NPCEntity): Boolean =
+        battle.actors.onlinePlayers().none { inReach(it, trainer) }
 
-        return battle.actors.onlinePlayers()
-            .filter { it.level() === level }
-            .none { position.distanceTo(it.position()) < reach }
-    }
+    /**
+     * Whether [player] is close enough to battle [trainer]. Asked by [TrainerBattleIntro] too: a
+     * battle opened on a pair this turns down would be stopped here a moment later.
+     */
+    fun inReach(player: ServerPlayer, trainer: NPCEntity): Boolean =
+        player.level() === trainer.level() &&
+            trainer.position().distanceTo(player.position()) < Cobblemon.config.defaultFleeDistance.toDouble()
 }
