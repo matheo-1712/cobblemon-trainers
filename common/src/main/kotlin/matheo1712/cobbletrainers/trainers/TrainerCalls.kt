@@ -2,6 +2,8 @@ package matheo1712.cobbletrainers.trainers
 
 import com.cobblemon.mod.common.entity.npc.NPCEntity
 import matheo1712.cobbletrainers.CobblemonTrainers
+import matheo1712.cobbletrainers.battle.TrainerBattleIntro
+import matheo1712.cobbletrainers.battle.TrainerBattleState
 import matheo1712.cobbletrainers.dialogue.TrainerDialogue
 import matheo1712.cobbletrainers.platform.Platform
 import net.minecraft.ChatFormatting
@@ -59,6 +61,12 @@ object TrainerCalls {
     private class Call(val entity: NPCEntity) {
         /** Game time the trainer leaves at, set once their battle is over. Null while they wait. */
         var dismissAt: Long? = null
+
+        /**
+         * Whether the trainer is in a battle still being played. Not `battleIds` on its own, which
+         * keeps a closed battle's id for a few seconds - see [TrainerBattleState].
+         */
+        fun inBattle(): Boolean = TrainerBattleState.inLiveBattle(entity.battleIds)
     }
 
     /** One call per player, which is what makes "call someone else" mean "send this one home". */
@@ -127,7 +135,7 @@ object TrainerCalls {
         // Refused rather than silently orphaning the previous one: dismiss() rightly refuses to
         // remove a trainer mid-battle, so overwriting the record here would leave an entity
         // nothing tracks any more - and it would never be sent home.
-        calls[player.uuid]?.takeIf { it.entity.battleIds.isNotEmpty() }?.let {
+        calls[player.uuid]?.takeIf { it.inBattle() }?.let {
             deny(player, CobblemonTrainers.lang("chat.call.in_battle"))
             return
         }
@@ -194,7 +202,7 @@ object TrainerCalls {
 
     /** Sends a player's called trainer home, if they have one and it is not mid-battle. */
     private fun dismiss(playerId: UUID) {
-        if (calls[playerId]?.entity?.battleIds?.isNotEmpty() == true) return
+        if (calls[playerId]?.inBattle() == true) return
         sendHome(playerId)
     }
 
@@ -304,17 +312,23 @@ object TrainerCalls {
                 return@removeIf true
             }
 
+            // A battle its caller is playing is never interrupted, whatever else they do. Asked
+            // before the dismissal: a rematch started before the trainer had left would otherwise
+            // be cut short by the departure the previous battle set. Nothing to clear, the end of
+            // this battle sets a new one - see [dismissAfterBattle].
+            if (call.inBattle()) return@removeIf false
+
             // The dialogue box draws its portrait from the entity, so a trainer removed while
-            // their caller is still reading leaves an empty frame in front of them. The check
-            // only ever postpones: closing the box, or leaving, drops it on the next pass.
+            // their caller is still reading leaves an empty frame in front of them. A versus
+            // screen is the same wait one step later: the battle it announces is about to open.
+            // Both only ever postpone: once the box or the screen is gone, with no battle behind
+            // it, the trainer leaves on the next pass.
             val dismissAt = call.dismissAt
-            if (dismissAt != null && time >= dismissAt && !TrainerDialogue.isTalking(player, entity)) {
+            val leaving = dismissAt != null && time >= dismissAt
+            if (leaving && !TrainerDialogue.isTalking(player, entity) && !TrainerBattleIntro.isPending(player)) {
                 entity.discard()
                 return@removeIf true
             }
-
-            // A battle its caller is playing is never interrupted, whatever else they do.
-            if (entity.battleIds.isNotEmpty()) return@removeIf false
 
             val gone = player.level() !== entity.level() ||
                 player.distanceToSqr(entity) > LEASH_DISTANCE * LEASH_DISTANCE

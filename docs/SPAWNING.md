@@ -190,6 +190,7 @@ Ensuite :
 | Événement | Ce qui se passe |
 | --- | --- |
 | Le combat se termine | Le dresseur repart quelques secondes plus tard, gagné ou perdu |
+| Le joueur lance une revanche avant son départ | Le dresseur reste jusqu'à la fin de ce nouveau combat |
 | Le joueur s'éloigne, change de dimension ou se déconnecte | Le dresseur repart |
 | Le joueur appelle quelqu'un d'autre | Le premier repart |
 | Le dresseur meurt | L'appel est perdu, et il boude ce joueur pendant 5 minutes |
