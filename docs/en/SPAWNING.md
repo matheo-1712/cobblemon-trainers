@@ -35,6 +35,9 @@ grace period. A block copied by a structure also creates a fresh trainer; if the
 contains the old entity, the copy standing on the block is removed. Datapack edits therefore
 take effect the next time the block loads, or immediately with **Respawn**.
 
+A killed trainer comes back after the delay set on the block. That delay keeps running while the
+chunk is unloaded and survives a server restart: walking away and back does not shorten it.
+
 This button uses settings **already saved** on the server. Click **Done** first if you changed
 the ID or settings in the screen. The button does not wait for the usual post-death respawn
 delay.

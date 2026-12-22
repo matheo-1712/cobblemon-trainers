@@ -36,6 +36,9 @@ aussi un dresseur neuf ; si la structure contient l'ancienne entité, celle qui 
 le bloc est écartée. Une définition modifiée dans le datapack prend donc effet au prochain
 chargement du bloc, ou immédiatement avec le bouton **Réapparaître**.
 
+Un dresseur tué revient après le délai réglé sur le bloc. Ce délai continue quand le chunk est
+déchargé et survit à un redémarrage du serveur : s'éloigner puis revenir ne le raccourcit pas.
+
 Ce bouton utilise les réglages **déjà enregistrés** sur le serveur. Clique d'abord sur
 **Terminé** si tu as changé l'ID ou les réglages dans l'écran. Le bouton ne réclame pas le
 délai normal de réapparition après une mort.
