@@ -74,3 +74,5 @@ Ce projet est sous licence [CC0-1.0](LICENSE).
 ## Contributeurs
 
 - [matheo-1712](https://github.com/matheo-1712)
+- [Corentin-cott](https://github.com/Corentin-cott) : écran de versus et dialogues du dresseur TheAzertor
+- [vaniron](https://github.com/vaniron) : corrections de bugs et améliorations de l'IA de combat, depuis le [fork de Pokeland-cz](https://github.com/Pokeland-cz/cobblemon-trainers)

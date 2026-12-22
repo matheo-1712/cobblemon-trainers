@@ -70,3 +70,5 @@ This project is licensed under [CC0-1.0](https://github.com/matheo-1712/cobblemo
 ## Contributors
 
 - [matheo-1712](https://github.com/matheo-1712)
+- [Corentin-cott](https://github.com/Corentin-cott): versus screen and dialogue of the trainer TheAzertor
+- [vaniron](https://github.com/vaniron): bug fixes and battle AI improvements, from the [Pokeland-cz fork](https://github.com/Pokeland-cz/cobblemon-trainers)
