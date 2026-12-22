@@ -1,5 +1,7 @@
 package matheo1712.cobbletrainers.battle
 
+import com.cobblemon.mod.common.battles.BattleRegistry
+import com.cobblemon.mod.common.entity.npc.NPCBattleActor
 import com.cobblemon.mod.common.entity.npc.NPCEntity
 import com.cobblemon.mod.common.util.isInBattle
 import matheo1712.cobbletrainers.CobblemonTrainers
@@ -8,6 +10,7 @@ import matheo1712.cobbletrainers.intro.TrainerIntros
 import matheo1712.cobbletrainers.network.BattleIntroNetworking
 import matheo1712.cobbletrainers.trainers.TrainerBattleSettings
 import matheo1712.cobbletrainers.trainers.TrainerDefinition
+import matheo1712.cobbletrainers.trainers.TrainerRegistry
 import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.MutableComponent
 import net.minecraft.resources.ResourceLocation
@@ -41,8 +44,11 @@ import java.util.UUID
  *   answers false there and the battle opens at once, as it always did.
  * - **The wait is guarded every tick.** A few seconds is long enough for the trainer to die, be
  *   dismissed, have its chunk unloaded or be put in a battle by something other than this mod's
- *   own door, and for the player to leave - so the battle is only
- *   opened on a pair that is still there. A cancelled intro takes its music back with it.
+ *   own door, and for the player to leave, die or be teleported away - so the battle is only
+ *   opened on a pair that is still there.
+ * - **Whoever drops an intro takes its music back.** The theme loops, and what normally stops it
+ *   is the end of the battle: no battle, nobody else to do it. That includes the battle
+ *   Cobblemon refuses at the very last step.
  * - **Skipping goes through the same countdown.** [skip] only brings the deadline forward, so
  *   a client asking to skip cannot open a battle the guards would have refused.
  * - **The player is held as an entity, like [TrainerBattleRange] holds its trainer.** A player
@@ -134,8 +140,22 @@ object TrainerBattleIntro {
                     cancel(entry, CobblemonTrainers.lang("chat.intro.trainer_gone"))
                     true
                 }
-                // In a battle already: whatever put them there owns their screen now.
-                entry.player.isInBattle() -> true
+                // In a battle already: whatever put them there owns their screen now - and their
+                // music, but only when that battle brought a theme of its own.
+                entry.player.isInBattle() -> {
+                    if (!hearsTrainerTheme(entry.player)) stopMusic(entry)
+                    true
+                }
+                // Dead, or respawned as another entity. They know why nothing started.
+                !entry.player.isAlive -> {
+                    stopMusic(entry)
+                    true
+                }
+                // Teleported away, or through a portal: the battle would be stopped at once.
+                !TrainerBattleRange.inReach(entry.player, entry.npc) -> {
+                    cancel(entry, CobblemonTrainers.lang("chat.intro.trainer_gone"))
+                    true
+                }
                 // Taken while the screen was up: a second battle would break the first.
                 busy != null -> {
                     cancel(entry, busy)
@@ -151,12 +171,29 @@ object TrainerBattleIntro {
 
         // Outside the iteration: opening a battle runs Cobblemon's own start handlers, and
         // those reach back into this mod.
-        ready.forEach { TrainerBattleInteraction.openBattle(it.npc, it.player, it.definition) }
+        ready.forEach { entry ->
+            // Refused by Cobblemon - a trainer with no Pokémon standing, another mod cancelling
+            // the start - which has already told the player why.
+            if (!TrainerBattleInteraction.openBattle(entry.npc, entry.player, entry.definition)) stopMusic(entry)
+        }
+    }
+
+    /**
+     * Whether the battle [player] is in is one of ours with a theme. Its own end stops that theme,
+     * and stopping ours would silence it: the client holds one track, whoever asked for it.
+     */
+    private fun hearsTrainerTheme(player: ServerPlayer): Boolean {
+        val battle = BattleRegistry.getBattleByParticipatingPlayer(player) ?: return false
+        return battle.actors.filterIsInstance<NPCBattleActor>()
+            .any { !TrainerRegistry.findByAspects(it.npc.aspects)?.battle?.music.isNullOrBlank() }
     }
 
     /** Takes the theme back from a battle that is not going to happen, and says why. */
     private fun cancel(entry: Pending, reason: MutableComponent) {
-        TrainerBattleMusic.stop(entry.definition.battle.music, listOf(entry.player))
+        stopMusic(entry)
         entry.player.sendSystemMessage(reason.withStyle(ChatFormatting.GRAY))
     }
+
+    private fun stopMusic(entry: Pending) =
+        TrainerBattleMusic.stop(entry.definition.battle.music, listOf(entry.player))
 }

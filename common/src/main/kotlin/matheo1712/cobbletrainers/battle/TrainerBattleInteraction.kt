@@ -3,6 +3,7 @@ package matheo1712.cobbletrainers.battle
 import com.cobblemon.mod.common.api.npc.configuration.NPCInteractConfiguration
 import com.cobblemon.mod.common.battles.BattleBuilder
 import com.cobblemon.mod.common.battles.BattleFormat
+import com.cobblemon.mod.common.battles.SuccessfulBattleStart
 import com.cobblemon.mod.common.entity.npc.NPCEntity
 import com.cobblemon.mod.common.util.isInBattle
 import com.cobblemon.mod.common.util.party
@@ -227,8 +228,12 @@ class TrainerBattleInteraction : NPCInteractConfiguration {
             openBattle(npc, player, definition)
         }
 
-        /** The battle itself, with nothing left to decide. Also what an intro ends on. */
-        fun openBattle(npc: NPCEntity, player: ServerPlayer, definition: TrainerDefinition?) {
+        /**
+         * The battle itself, with nothing left to decide. Also what an intro ends on.
+         *
+         * @return false when Cobblemon refused it, its errors already sent to the player.
+         */
+        fun openBattle(npc: NPCEntity, player: ServerPlayer, definition: TrainerDefinition?): Boolean {
             val format = TrainerBattleFormats.of(definition?.battle?.format)
 
             // Asked here, at the last moment, so the level follows the party the player battles
@@ -244,7 +249,7 @@ class TrainerBattleInteraction : NPCInteractConfiguration {
                 TrainerLevelScaling.apply(npc, player, definition)
             }
 
-            BattleBuilder.pvn(
+            val result = BattleBuilder.pvn(
                 player = player,
                 npcEntity = npc,
                 battleFormat = format,
@@ -253,9 +258,9 @@ class TrainerBattleInteraction : NPCInteractConfiguration {
                 leadingPokemon = TrainerLead.leadFor(player, format),
                 // A level-adjusting format must battle on copies. See TrainerBattleFormats.
                 cloneParties = format.adjustLevel > 0
-            ).ifErrored { errors ->
-                errors.sendTo(player)
-            }
+            )
+            result.ifErrored { errors -> errors.sendTo(player) }
+            return result is SuccessfulBattleStart
         }
     }
 }
