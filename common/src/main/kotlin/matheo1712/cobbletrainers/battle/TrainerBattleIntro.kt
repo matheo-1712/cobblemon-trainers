@@ -9,6 +9,7 @@ import matheo1712.cobbletrainers.network.BattleIntroNetworking
 import matheo1712.cobbletrainers.trainers.TrainerBattleSettings
 import matheo1712.cobbletrainers.trainers.TrainerDefinition
 import net.minecraft.ChatFormatting
+import net.minecraft.network.chat.MutableComponent
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.level.ServerPlayer
 import java.util.UUID
@@ -39,7 +40,8 @@ import java.util.UUID
  *   gets the packet, so it would stare at the world for five seconds and then fight: [begin]
  *   answers false there and the battle opens at once, as it always did.
  * - **The wait is guarded every tick.** A few seconds is long enough for the trainer to die, be
- *   dismissed or have its chunk unloaded, and for the player to leave - so the battle is only
+ *   dismissed, have its chunk unloaded or be put in a battle by something other than this mod's
+ *   own door, and for the player to leave - so the battle is only
  *   opened on a pair that is still there. A cancelled intro takes its music back with it.
  * - **Skipping goes through the same countdown.** [skip] only brings the deadline forward, so
  *   a client asking to skip cannot open a battle the guards would have refused.
@@ -108,6 +110,10 @@ object TrainerBattleIntro {
         pending[player.uuid]?.ticksLeft = 1
     }
 
+    /** Whether this trainer's next battle is already promised to someone other than [player]. */
+    fun isHeldForAnother(npc: NPCEntity, player: ServerPlayer): Boolean =
+        pending.any { (playerId, entry) -> entry.npc === npc && playerId != player.uuid }
+
     /** Drops everything, for a server whose battles are not going to open any more. */
     fun clear() {
         pending.clear()
@@ -119,16 +125,22 @@ object TrainerBattleIntro {
 
         val ready = mutableListOf<Pending>()
         pending.values.removeIf { entry ->
+            val busy = TrainerBattleInteraction.busyRefusal(entry.npc, entry.player, entry.definition)
             when {
                 // Their client is gone, and with it the screen and the theme.
                 entry.player.hasDisconnected() -> true
                 // Killed, dismissed, or gone with their chunk while the screen was up.
                 entry.npc.isRemoved || !entry.npc.isAlive -> {
-                    cancel(entry)
+                    cancel(entry, CobblemonTrainers.lang("chat.intro.trainer_gone"))
                     true
                 }
                 // In a battle already: whatever put them there owns their screen now.
                 entry.player.isInBattle() -> true
+                // Taken while the screen was up: a second battle would break the first.
+                busy != null -> {
+                    cancel(entry, busy)
+                    true
+                }
                 --entry.ticksLeft > 0 -> false
                 else -> {
                     ready += entry
@@ -143,10 +155,8 @@ object TrainerBattleIntro {
     }
 
     /** Takes the theme back from a battle that is not going to happen, and says why. */
-    private fun cancel(entry: Pending) {
+    private fun cancel(entry: Pending, reason: MutableComponent) {
         TrainerBattleMusic.stop(entry.definition.battle.music, listOf(entry.player))
-        entry.player.sendSystemMessage(
-            CobblemonTrainers.lang("chat.intro.trainer_gone").withStyle(ChatFormatting.GRAY)
-        )
+        entry.player.sendSystemMessage(reason.withStyle(ChatFormatting.GRAY))
     }
 }

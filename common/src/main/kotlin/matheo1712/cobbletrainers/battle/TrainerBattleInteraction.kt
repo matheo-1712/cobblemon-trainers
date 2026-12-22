@@ -172,12 +172,36 @@ class TrainerBattleInteraction : NPCInteractConfiguration {
         }
 
         /**
+         * What a player is told when this trainer is already taken, or null when they are free:
+         * in a battle that is still open, or held back by another player's versus screen.
+         *
+         * Cobblemon does not ask. `pvn` refuses a *player* who is already battling, never an NPC,
+         * and `getPartyForChallenge` hands every challenger the same `npc.party` - so a second
+         * battle would be fought with the very Pokémon the first one is using, and break it.
+         *
+         * Kept apart from [refusal], which is about what the player lacks: this one is about the
+         * trainer, passes on its own, and has to be asked again in [startBattle], two players
+         * being able to read the same greeting at once.
+         */
+        fun busyRefusal(npc: NPCEntity, player: ServerPlayer, definition: TrainerDefinition?): MutableComponent? {
+            val taken = TrainerBattleState.inLiveBattle(npc.battleIds) ||
+                TrainerBattleIntro.isHeldForAnother(npc, player)
+            if (!taken) return null
+
+            return CobblemonTrainers.lang(
+                "chat.trainer_busy",
+                definition?.let { Component.translatable(it.name) } ?: npc.name
+            )
+        }
+
+        /**
          * Starts the battle, once the player has said yes in the dialogue box.
          *
          * The refusals of [refusal] are not re-run here - the box was built from them a moment
          * ago - with the one exception of [partyRefusal], which also guards the two paths that
-         * reach this without a box at all. Everything else that can still go wrong, an empty
-         * party or a trainer with no team, is Cobblemon's own answer to give.
+         * reach this without a box at all. [busyRefusal] is asked again too: someone else may
+         * have accepted while this player was still reading. Everything else that can still go
+         * wrong, an empty party or a trainer with no team, is Cobblemon's own answer to give.
          *
          * A trainer who declares one shows their versus screen first, and the battle opens on
          * its way out - which is why [openBattle] is a step of its own. Nothing is asked again
@@ -186,7 +210,9 @@ class TrainerBattleInteraction : NPCInteractConfiguration {
          * [TrainerBattleIntro] watches for.
          */
         fun startBattle(npc: NPCEntity, player: ServerPlayer, definition: TrainerDefinition?) {
-            partyRefusal(player, TrainerBattleFormats.of(definition?.battle?.format))?.let { refused ->
+            val refusal = busyRefusal(npc, player, definition)
+                ?: partyRefusal(player, TrainerBattleFormats.of(definition?.battle?.format))
+            refusal?.let { refused ->
                 player.sendSystemMessage(refused.withStyle(ChatFormatting.GRAY))
                 return
             }
