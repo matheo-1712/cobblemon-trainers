@@ -58,6 +58,7 @@
   "cobblemon-trainers.chat.too_far": "Tu t'es trop éloigné du dresseur. La rencontre s'arrête.",
 
   "cobblemon-trainers.chat.already_defeated": "%s a déjà été battu et ne prend pas de revanche.",
+  "cobblemon-trainers.chat.trainer_busy": "%s est déjà en plein combat. Attends la fin.",
 
   "cobblemon-trainers.chat.locked": "%s ne veut pas encore te combattre.",
 
