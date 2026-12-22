@@ -26,6 +26,9 @@ object BattleScreens {
     /** The item that makes a screen last eight turns instead of five. */
     private const val LIGHT_CLAY = "cobblemon:light_clay"
 
+    private const val LIGHT_CLAY_TURNS = 8
+    private const val PLAIN_TURNS = 5
+
     const val REFLECT = "reflect"
     const val LIGHT_SCREEN = "lightscreen"
     const val AURORA_VEIL = "auroraveil"
@@ -49,6 +52,9 @@ object BattleScreens {
         if (stack.isEmpty) return false
         return BuiltInRegistries.ITEM.getKey(stack.item).toString() == LIGHT_CLAY
     }
+
+    /** How many turns a screen lasts, counting the one it goes up on. */
+    fun duration(lightClay: Boolean): Int = if (lightClay) LIGHT_CLAY_TURNS else PLAIN_TURNS
 
     /**
      * The screens already standing on [active]'s own side, by move id.

@@ -86,7 +86,9 @@ turned down like any other.
 
 In a double battle, what counts is **the target aimed at**: a Normal move thrown at the Ghost goes
 to the other opponent. And when the trainer plays one move instead of another, they aim at the
-opponent it does the most to: a KO first, then a target nothing protects, then damage.
+opponent it does the most to: a KO first, then a target nothing protects, then damage. A move that
+hits several Pokémon at once, such as Earthquake, is counted at three quarters of its damage, as in
+game.
 
 ### Fake Out and First Impression on the right turn
 
@@ -109,7 +111,8 @@ Three cases are turned down:
 | Aurora Veil is standing | It is already Reflect and Light Screen |
 | Aurora Veil with no snow or hail | The move fails |
 
-A screen that has been set counts as standing for eight turns, the length a Light Clay gives it.
+A screen that has been set counts as standing for five turns, or eight if the Pokémon that set it
+was holding a Light Clay.
 
 ### A switch has to be worth something
 
@@ -245,8 +248,8 @@ The priority credited to the opponent is that of their **most dangerous** move a
 target, not the highest-priority one in their arsenal. Otherwise a player carrying a plain Quick
 Attack would be enough to convince the trainer they never move first.
 
-Trick Room and Tailwind are not taken into account: the order can therefore be misjudged under
-Trick Room.
+Paralysis, which halves Speed, is taken into account. Trick Room and Tailwind are not: the order
+can therefore be misjudged under Trick Room.
 
 ### A last turn goes to what still resolves
 

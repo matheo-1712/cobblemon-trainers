@@ -90,7 +90,8 @@ immunisée est refusée comme les autres.
 En combat double, c'est **la cible visée** qui compte : une capacité Normal lancée sur le Spectre
 part sur l'autre adversaire. Et quand le dresseur joue une capacité à la place d'une autre, il vise
 l'adversaire à qui elle fait le plus : un KO d'abord, puis une cible que rien ne protège, puis les
-dégâts.
+dégâts. Une capacité qui touche plusieurs Pokémon à la fois, comme Séisme, est comptée aux trois
+quarts de ses dégâts, comme en jeu.
 
 ### Bluff et Escarmouche au bon tour
 
@@ -113,7 +114,8 @@ Trois cas sont refusés :
 | Voile Aurore est debout | Il vaut déjà Protection et Mur Lumière |
 | Voile Aurore sans neige ni grêle | La capacité échoue |
 
-Un écran posé compte comme en place pendant huit tours, la durée que lui donne la Lumargile.
+Un écran posé compte comme en place pendant cinq tours, ou huit si le Pokémon qui l'a posé tenait
+une Lumargile.
 
 ### Un changement doit servir à quelque chose
 
@@ -256,8 +258,8 @@ La priorité prêtée à l'adversaire est celle de sa capacité **la plus danger
 cible, pas la plus prioritaire de son arsenal. Sinon un joueur portant une simple Vive-Attaque
 suffirait à convaincre le dresseur qu'il ne passe jamais en premier.
 
-Distorsion et Vent Arrière ne sont pas pris en compte : l'ordre peut donc être mal jugé sous
-Distorsion.
+La paralysie, qui divise la vitesse par deux, est prise en compte. Distorsion et Vent Arrière ne le
+sont pas : l'ordre peut donc être mal jugé sous Distorsion.
 
 ### Le dernier tour va à ce qui part encore
 

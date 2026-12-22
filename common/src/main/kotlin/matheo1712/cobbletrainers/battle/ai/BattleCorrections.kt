@@ -30,7 +30,13 @@ internal class BattleCorrections(
     fun correct(choice: ShowdownActionResponse, s: Situation, forceSwitch: Boolean): ShowdownActionResponse {
         if (!forceSwitch && !memory.openingPlayed) {
             memory.openingPlayed = true
-            leadHazard(s)?.let { return it }
+            leadHazard(s)?.let { hazard ->
+                // Cobblemon has already promised the Pokémon it wanted to send in. The switch is
+                // not happening, so the other slot of a double battle may still call that one.
+                if (choice is SwitchActionResponse) s.active.markSwitchIn(choice.newPokemonId, promised = false)
+                memory.remember(hazard, s)
+                return hazard
+            }
         }
 
         val result = when (choice) {
@@ -151,20 +157,16 @@ internal class BattleCorrections(
 
     /**
      * The screens that count as up right now: the ones Cobblemon has on the side, plus the ones
-     * this trainer played recently enough for a Light Clay to still be holding them.
+     * this trainer played recently enough to still be holding, see [BattleMemory.screensUp].
      *
      * Whichever source says "up" wins, exactly as in [BattleGuards.guardIntact]. The memory is
      * what keeps the rule from looping: a screen that went up without the side context following
      * would otherwise be laid again every turn for the rest of the battle. It is deliberately not
      * cleared when a screen is dispelled - Brick Break and Defog do happen, and a screen re-laid
-     * eight turns later is a far smaller mistake than one laid every turn.
+     * a few turns late is a far smaller mistake than one laid every turn.
      */
-    private fun standingScreens(s: Situation): Set<String> {
-        val remembered = memory.screensPlayed
-            .filterValues { s.battle.turn - it < SCREEN_TURNS }
-            .keys
-        return BattleScreens.standing(s.active) + remembered
-    }
+    private fun standingScreens(s: Situation): Set<String> =
+        BattleScreens.standing(s.active) + memory.screensUp(s.battle.turn)
 
     private fun correctMove(choice: MoveActionResponse, s: Situation): ShowdownActionResponse {
         // An unknown id means a gimmick move or something we cannot judge: leave it alone.
@@ -505,13 +507,6 @@ internal class BattleCorrections(
 
         /** Difficulty from which a Light Clay holder puts its screen up. See [putUpScreen]. */
         const val SCREEN_DIFFICULTY = 4
-
-        /**
-         * How long a screen is taken to hold, in turns. Eight is the Light Clay duration, and the
-         * rule never fires without one - a screen believed up a turn too long only costs a turn
-         * of halved damage, where believing it down costs the trainer its whole battle.
-         */
-        const val SCREEN_TURNS = 8
 
         /**
          * Entry hazards, best first. Stealth Rock hits everything that comes in and ignores
