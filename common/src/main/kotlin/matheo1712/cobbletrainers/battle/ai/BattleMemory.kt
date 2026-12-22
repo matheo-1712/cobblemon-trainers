@@ -72,12 +72,17 @@ internal class BattleMemory {
 
     /** Notes what was played, for the rules that need to know what happened before. */
     fun remember(response: ShowdownActionResponse, s: Situation) {
-        val played = (response as? MoveActionResponse)
-            ?.moveName
-            ?.let { id -> s.moves.firstOrNull { it.move.id == id } }
+        val move = response as? MoveActionResponse
+        val played = move?.let { s.moves.firstOrNull { scored -> scored.move.id == it.moveName } }
 
         lastWasProtect = played?.protect == true
-        if (played?.damaging == true) s.opponents.forEach { struck.add(it.uuid) }
+        if (played?.damaging == true) {
+            // Only who it was aimed at: in a double battle, hitting one foe breaks nothing on the
+            // other. No target means a spread move, which reaches them all. An immune foe is left
+            // out either way, since a hit that does nothing breaks no Disguise.
+            val aimedAt = s.active.foeAt(move.targetPnx)?.let { listOf(it) } ?: s.opponents
+            aimedAt.filterNot { played.against(it.uuid).useless }.forEach { struck.add(it.uuid) }
+        }
 
         // Screens are noted wherever they came from, ours and Cobblemon's alike: what matters to
         // the next turn is that one went up, not who decided it.

@@ -1,6 +1,7 @@
 package matheo1712.cobbletrainers.battle.ai
 
 import com.cobblemon.mod.common.api.moves.MoveTemplate
+import com.cobblemon.mod.common.api.moves.categories.DamageCategories
 import com.cobblemon.mod.common.api.types.ElementalType
 import com.cobblemon.mod.common.api.types.ElementalTypes
 import com.cobblemon.mod.common.battles.ai.strongBattleAI.AIUtility
@@ -109,8 +110,11 @@ object BattleTypeChart {
 
     /**
      * A rough offensive score of [attacker] against [defenders]: the best multiplier any of its
-     * own moves would get. Falls back to its types when it has no moves, which is what
-     * Cobblemon's own matchup estimate does.
+     * own attacks would get. Falls back to its types when it has none, which is what Cobblemon's
+     * own matchup estimate does.
+     *
+     * Attacks only: a Thunder Wave is no Electric coverage, and counting it had a Water type
+     * look threatened by a Pokémon that cannot hurt it at all.
      *
      * Type chart only. This ranks switch candidates, and an ability immunity read into it would
      * make the ranking swing on a single move rather than on the matchup as a whole.
@@ -123,6 +127,7 @@ object BattleTypeChart {
      */
     fun offence(attacker: Pokemon, defenders: List<Pokemon>): Double {
         val types = attacker.moveSet.getMoves()
+            .filter { it.template.damageCategory != DamageCategories.STATUS }
             .map { it.template.getEffectiveElementalType(attacker) }
             .ifEmpty { attacker.types.toList() }
         return types.maxOfOrNull { type ->

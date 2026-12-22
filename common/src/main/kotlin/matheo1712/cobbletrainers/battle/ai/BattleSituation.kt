@@ -17,6 +17,12 @@ internal fun ActiveBattlePokemon.livingOpponents(): List<BattlePokemon> =
         .filter { !isAllied(it) && it.isAlive() }
         .mapNotNull { it.battlePokemon }
 
+/** The living opponent sitting at [pnx], null for no target or for one that is not a foe. */
+internal fun ActiveBattlePokemon.foeAt(pnx: String?): BattlePokemon? =
+    getAllActivePokemon()
+        .firstOrNull { it.getPNX() == pnx && !isAllied(it) && it.isAlive() }
+        ?.battlePokemon
+
 /** The battle as this turn's correction needs it, every usable move already judged. */
 internal class Situation(
     val battle: PokemonBattle,
@@ -25,8 +31,6 @@ internal class Situation(
     val opponents: List<BattlePokemon>,
     val moveset: ShowdownMoveset,
     val moves: List<ScoredMove>,
-    /** At least one target still has an unbroken Disguise or Ice Face. */
-    val guarded: Boolean,
     /** The Pokémon has just come onto the field. See [BattleMemory.justEntered]. */
     val freshActive: Boolean
 ) {
@@ -43,9 +47,9 @@ internal class Situation(
      */
     val bestAttack: ScoredMove? = moves.filter { it.damaging && !it.useless }.maxByOrNull { it.damage }
 
-    /** The least valuable thing that still hits, for breaking a guard. */
-    val cheapestAttack: ScoredMove? =
-        moves.filter { it.damaging && !it.useless }.minByOrNull { it.damage }
+    /** The least valuable thing that still hits [foe], for breaking its guard. */
+    fun cheapestAttack(foe: UUID?): ScoredMove? =
+        moves.filter { it.damaging && !it.against(foe).useless }.minByOrNull { it.against(foe).damage }
 
     /** An opponent can knock this Pokémon out this turn, Sturdy and Focus Sash accounted for. */
     val facingLethal: Boolean =
@@ -77,8 +81,7 @@ internal class Situation(
                 selfBattle = selfBattle,
                 opponents = opponents,
                 moveset = moveset,
-                moves = usable.map { score(it, selfBattle, opponents, level, memory.struck) },
-                guarded = opponents.any { BattleGuards.guardIntact(it, it.uuid in memory.struck) },
+                moves = usable.map { score(it, selfBattle, opponents, level, memory.struck, freshActive) },
                 freshActive = freshActive
             )
         }
@@ -88,7 +91,8 @@ internal class Situation(
             selfBattle: BattlePokemon,
             opponents: List<BattlePokemon>,
             level: CorrectionLevel,
-            struck: Set<UUID>
+            struck: Set<UUID>,
+            freshActive: Boolean
         ): ScoredMove {
             val template = Moves.getByName(move.id)
                 ?: return ScoredMove(move, purposeful = true)
@@ -106,41 +110,37 @@ internal class Situation(
                 // A status nobody can catch: Toxic on a Steel type, a burn on a Fire type, or simply
                 // a target that already carries one. Only refused at full correction, since missing
                 // it is a plausible mistake rather than an impossible move.
-                val lands = opponents.any {
-                    it.effectedPokemon.status == null &&
+                return base.on(opponents.associate {
+                    val lands = it.effectedPokemon.status == null &&
                         AIUtility.canAffectWithStatus(status, it.effectedPokemon.types, it.effectedPokemon.ability)
-                }
-                return base.copy(useless = !lands && level == CorrectionLevel.FULL)
+                    it.uuid to ExpectedHit(useless = !lands && level == CorrectionLevel.FULL)
+                })
             }
 
             if (template.damageCategory == DamageCategories.STATUS) return base
 
+            // Past its first turn on the field it fails, whatever the numbers say. Said here rather
+            // than in one rule, so that no other rule can reach for it as the strongest attack.
+            if (move.id in ENTRY_ONLY_MOVES && !freshActive) return base.copy(damaging = true, useless = true)
+
             val type = template.getEffectiveElementalType(selfBattle.effectedPokemon)
             val withAbilities = level == CorrectionLevel.FULL
-            var bestMultiplier = 0.0
-            var bestDamage = 0.0
-            var kills = false
-            for (opponent in opponents) {
+            val accuracy = if (template.accuracy in 1.0..100.0) template.accuracy / 100.0 else 1.0
+            return base.copy(damaging = true).on(opponents.associate { opponent ->
                 val multiplier = BattleTypeChart.multiplier(type, opponent.effectedPokemon, withAbilities)
                 val damage = BattleDamage.estimate(template, selfBattle, opponent, multiplier)
-                if (multiplier > bestMultiplier) bestMultiplier = multiplier
-                if (damage > bestDamage) bestDamage = damage
-
                 // Sturdy, a Focus Sash and an unbroken Disguise all turn a lethal hit into a free
                 // turn for the opponent. Believing in the knockout is worse than not seeing it.
-                val blocked = BattleGuards.survivesLethalHit(opponent) ||
-                    BattleGuards.guardIntact(opponent, opponent.uuid in struck)
-                if (!blocked && damage >= opponent.health) kills = true
-            }
-
-            val accuracy = if (template.accuracy in 1.0..100.0) template.accuracy / 100.0 else 1.0
-            return base.copy(
-                damage = bestDamage * accuracy,
-                multiplier = bestMultiplier,
-                kills = kills,
-                useless = bestMultiplier == 0.0,
-                damaging = true
-            )
+                val guarded = BattleGuards.guardIntact(opponent, opponent.uuid in struck)
+                val blocked = guarded || BattleGuards.survivesLethalHit(opponent)
+                opponent.uuid to ExpectedHit(
+                    damage = damage * accuracy,
+                    multiplier = multiplier,
+                    kills = !blocked && damage >= opponent.health,
+                    guarded = guarded,
+                    useless = multiplier == 0.0
+                )
+            })
         }
 
         /**
@@ -165,15 +165,22 @@ internal class Situation(
     }
 }
 
+/** Moves that only work on the turn their user came onto the field. */
+internal val ENTRY_ONLY_MOVES = setOf("firstimpression", "fakeout")
+
 /** One usable move, judged. */
 internal data class ScoredMove(
     val move: InBattleMove,
-    /** Expected damage in hit points, accuracy folded in. Ranking only. */
+    /** What it does to each living foe. Empty for a move that is not judged foe by foe. */
+    val hits: Map<UUID, ExpectedHit> = emptyMap(),
+    /** Expected damage against the foe it is best aimed at. See [ExpectedHit.damage]. */
     val damage: Double = 0.0,
     /** Best type multiplier against any target. */
     val multiplier: Double = 0.0,
     /** The move takes a target out this turn if it hits. */
     val kills: Boolean = false,
+    /** Every foe it can reach has a guard that will swallow the hit. */
+    val guarded: Boolean = false,
     /** The move cannot achieve anything at all against any target. */
     val useless: Boolean = false,
     /**
@@ -190,4 +197,26 @@ internal data class ScoredMove(
     val priority: Int = 0,
     /** Protect and its siblings, which do not survive being played twice running. */
     val protect: Boolean = false
-)
+) {
+    /** The same move judged on [hits], each reading being the best it can do of them. */
+    fun on(hits: Map<UUID, ExpectedHit>): ScoredMove {
+        val best = hits.values.maxOrNull() ?: return this
+        return copy(
+            hits = hits,
+            damage = best.damage,
+            multiplier = hits.values.maxOf { it.multiplier },
+            kills = best.kills,
+            guarded = best.guarded,
+            useless = best.useless
+        )
+    }
+
+    /**
+     * The same move judged against [foe] alone, which is what it is worth once it has been aimed.
+     * Null, or a foe it was not judged against, leaves the best reading as it is.
+     */
+    fun against(foe: UUID?): ScoredMove {
+        val hit = hits[foe ?: return this] ?: return this
+        return on(mapOf(foe to hit))
+    }
+}

@@ -38,23 +38,24 @@ object BattleZMove {
      * Why this trainer should use its Z-Move right now, or null to keep the use in hand.
      *
      * [zMove] is the move the battle says this slot turns into, straight from the moveset;
-     * [moveId] is the move the decision already landed on, and a switch answers null.
+     * [moveId] is the move the decision already landed on, and a switch answers null; [targets]
+     * is who that move is aimed at.
      */
     fun reason(
         zMove: String,
         moveId: String?,
         self: BattlePokemon,
-        opponents: List<BattlePokemon>,
+        targets: List<BattlePokemon>,
         struck: Set<UUID>
     ): String? {
-        if (opponents.isEmpty()) return null
+        if (targets.isEmpty()) return null
 
         val move = moveId?.let { Moves.getByName(it) } ?: return null
         // A status move would become a Z-status move, which is a different decision entirely.
         if (move.damageCategory == DamageCategories.STATUS) return null
 
         val power = power(move) ?: return null
-        val secured = BattleDamage.securedKnockout(move, self, opponents, struck, power = power)
+        val secured = BattleDamage.securedKnockout(move, self, targets, struck, power = power)
             ?: return null
 
         return "$moveId only knocks out as $zMove " +
