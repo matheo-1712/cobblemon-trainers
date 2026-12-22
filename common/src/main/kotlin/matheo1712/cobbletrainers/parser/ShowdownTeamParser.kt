@@ -67,6 +67,34 @@ object ShowdownTeamParser {
         "spe" to "speed",
         "speed" to "speed"
     )
+
+    private const val PERFECT_IV = 31
+    private const val HIDDEN_POWER = "hiddenpower"
+
+    /**
+     * The IVs Showdown gives a Pokémon for each Hidden Power type, those left at 31 not listed -
+     * the `HPivs` of its type chart. The move takes its type from the IVs, so these are what
+     * `Hidden Power [Fire]` really asks for.
+     */
+    internal val HIDDEN_POWER_IVS: Map<String, Map<String, Int>> = mapOf(
+        "bug" to listOf("attack", "defence", "special_defence"),
+        "dark" to emptyList(),
+        "dragon" to listOf("attack"),
+        "electric" to listOf("special_attack"),
+        "fighting" to listOf("defence", "special_attack", "special_defence", "speed"),
+        "fire" to listOf("attack", "special_attack", "speed"),
+        "flying" to listOf("hp", "attack", "defence", "special_attack", "special_defence"),
+        "ghost" to listOf("defence", "special_defence"),
+        "grass" to listOf("attack", "special_attack"),
+        "ground" to listOf("special_attack", "special_defence"),
+        "ice" to listOf("attack", "defence"),
+        "poison" to listOf("defence", "special_attack", "special_defence"),
+        "psychic" to listOf("attack", "speed"),
+        "rock" to listOf("defence", "special_defence", "speed"),
+        "steel" to listOf("special_defence"),
+        "water" to listOf("attack", "defence", "special_attack")
+    ).mapValues { (_, lowered) -> lowered.associateWith { PERFECT_IV - 1 } }
+
     private val ASPECT_SEPARATOR = Regex("""[,\s]+""")
     private val WHITESPACE = Regex("""\s+""")
     private val DIACRITICS = Regex("""\p{M}+""")
@@ -187,6 +215,8 @@ object ShowdownTeamParser {
         val aspects = mutableListOf<String>()
         val fallbackItems = mutableListOf<String>()
         var gimmicks: List<String>? = null
+        var writtenIvs = emptyMap<String, Int>()
+        var hiddenPowerType: String? = null
 
         for (line in lines.drop(1)) {
             // `Label: value`, every label but the nature and the moves.
@@ -206,16 +236,22 @@ object ShowdownTeamParser {
                     }
                     if (gimmicks == null) LOGGER.warn("Ignoring '{}': it names no gimmick", line)
                 }
-                "evs" -> appendStats(builder, value, "ev")
-                "ivs" -> appendStats(builder, value, "iv")
+                "evs" -> appendStats(builder, readStats(value), "ev")
+                "ivs" -> writtenIvs = readStats(value)
                 else -> when {
                     line.endsWith("Nature", ignoreCase = true) ->
                         builder.append(" nature=${normalizeName(line.dropLast("Nature".length))}")
 
-                    line.startsWith("-") -> readMove(line.removePrefix("-").trim())?.let(moves::add)
+                    line.startsWith("-") -> {
+                        val move = line.removePrefix("-").trim()
+                        hiddenPowerTypeOf(move)?.let { hiddenPowerType = it }
+                        readMove(move)?.let(moves::add)
+                    }
                 }
             }
         }
+
+        appendStats(builder, completeIvs(writtenIvs, hiddenPowerType), "iv")
 
         for (aspect in aspects.distinct()) {
             appendAspect(builder, aspect)
@@ -293,13 +329,36 @@ object ShowdownTeamParser {
      * a move it does not know without a word, and `u-turn` would have been lost that way.
      */
     private fun readMove(raw: String): String? {
-        val move = normalizeName(raw)
+        // The typed names are the same move: its type is in the IVs. See [completeIvs].
+        val move = if (hiddenPowerTypeOf(raw) != null) HIDDEN_POWER else normalizeName(raw)
         if (move.isEmpty()) return null
         if (Moves.getByName(move) == null) {
             LOGGER.warn("Ignoring unknown move '{}' (read as '{}')", raw, move)
             return null
         }
         return move
+    }
+
+    /** `fire` for `Hidden Power [Fire]`, or null for any other move and for an untyped one. */
+    internal fun hiddenPowerTypeOf(move: String): String? {
+        val name = normalizeName(move)
+        if (!name.startsWith(HIDDEN_POWER)) return null
+        return name.removePrefix(HIDDEN_POWER).takeIf { it in HIDDEN_POWER_IVS }
+    }
+
+    /**
+     * The six IVs of a Pokémon, from the ones its team wrote.
+     *
+     * Showdown never exports an IV of 31, so what a team leaves out is a perfect IV. Cobblemon
+     * reads the same silence as "roll one": a pasted set came out weaker than written, and
+     * different at every spawn.
+     *
+     * One thing is left out besides: the IVs a typed Hidden Power implies, which Showdown does not
+     * export either as long as there is nothing else to say. An `IVs:` line is taken at its word.
+     */
+    internal fun completeIvs(written: Map<String, Int>, hiddenPowerType: String?): Map<String, Int> {
+        val lowered = written.ifEmpty { HIDDEN_POWER_IVS[hiddenPowerType].orEmpty() }
+        return STAT_NAMES.values.distinct().associateWith { lowered[it] ?: PERFECT_IV }
     }
 
     private fun splitAspects(raw: String): List<String> =
@@ -414,11 +473,14 @@ object ShowdownTeamParser {
             .lowercase(Locale.ROOT)
             .replace(NON_ALPHANUMERIC, "")
 
-    /**
-     * Turns "252 SpA / 4 SpD / 252 Spe" into
-     * ` special_attack_ev=252 special_defence_ev=4 speed_ev=252`.
-     */
-    private fun appendStats(builder: StringBuilder, statsString: String, suffix: String) {
+    /** Writes stats as Cobblemon properties: ` special_attack_ev=252 speed_ev=252`. */
+    private fun appendStats(builder: StringBuilder, stats: Map<String, Int>, suffix: String) {
+        stats.forEach { (stat, value) -> builder.append(" ${stat}_$suffix=$value") }
+    }
+
+    /** Reads "252 SpA / 4 SpD / 252 Spe", by Cobblemon's stat names. */
+    internal fun readStats(statsString: String): Map<String, Int> {
+        val stats = mutableMapOf<String, Int>()
         for (part in statsString.split("/")) {
             val tokens = part.trim().split(WHITESPACE)
             if (tokens.size < 2) continue
@@ -430,7 +492,8 @@ object ShowdownTeamParser {
                 continue
             }
 
-            builder.append(" ${statName}_$suffix=$value")
+            stats[statName] = value
         }
+        return stats
     }
 }
