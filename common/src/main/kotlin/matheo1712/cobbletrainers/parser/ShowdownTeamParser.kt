@@ -137,6 +137,14 @@ object ShowdownTeamParser {
     fun countPokemon(teamEntries: List<String>): Int = teamEntries.sumOf { splitIntoBlocks(it).size }
 
     /**
+     * The Pokémon of a team, one Showdown text each - the split [parse] makes, without parsing
+     * anything. What a team pool is drawn from: an entry holding a whole export counts as the
+     * Pokémon it holds, not as one.
+     */
+    fun entries(teamEntries: List<String>): List<String> =
+        teamEntries.flatMap(::splitIntoBlocks).map { it.joinToString("\n") }
+
+    /**
      * Builds a Pokémon from [properties], filling in the Tera type the pack left unsaid.
      *
      * Cobblemon does not leave that field empty: a Pokémon created without one is rolled against

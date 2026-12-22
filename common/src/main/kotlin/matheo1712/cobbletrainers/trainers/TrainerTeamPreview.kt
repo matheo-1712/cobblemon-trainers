@@ -24,10 +24,30 @@ object TrainerTeamPreview {
      * A trainer whose `battle.level` is automatic is shown at the level it would fight [player] at,
      * over every `Level:` line, exactly as [TrainerLevelScaling] sets it in battle - and with the
      * level tier of `teams` the battle would pick, see [TrainerTeams].
+     *
+     * One with a `teamPool` is shown with the team this player last beat: the next draw is not
+     * made yet. A victory with no team on record - from before the pool, or written by a command -
+     * shows the head of the pool.
      */
     fun of(definition: TrainerDefinition, trainerId: ResourceLocation, player: ServerPlayer): List<TrainerTeamMember> {
+        val level = TrainerLevelScaling.battleLevel(player, definition)
+        val team = if (TrainerTeams.draws(definition, level)) {
+            TrainerProgress.of(player.server).facedTeam(trainerId, player.uuid)
+                ?: TrainerTeams.sampleFor(definition, level)
+        } else {
+            TrainerTeams.teamFor(definition, level)
+        }
+        return of(definition, trainerId, player, team)
+    }
+
+    /** [team] - Showdown entries - at the levels this trainer would fight [player] at. */
+    fun of(
+        definition: TrainerDefinition,
+        trainerId: ResourceLocation,
+        player: ServerPlayer,
+        team: List<String>
+    ): List<TrainerTeamMember> {
         val scaled = TrainerLevelScaling.levelFor(player, definition)
-        val team = TrainerTeams.teamFor(definition, TrainerLevelScaling.battleLevel(player, definition))
         return ShowdownTeamParser.parse(team).mapNotNull { properties ->
             if (scaled != null) properties.level = scaled
             else if (properties.level == null) properties.level = definition.battle.level.value

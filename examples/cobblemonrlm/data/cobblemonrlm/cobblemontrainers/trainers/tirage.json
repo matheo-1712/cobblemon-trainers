@@ -1,0 +1,24 @@
+{
+  "name": "Dresseur au tirage",
+  "skin": {
+    "type": "player_username",
+    "value": "Notch"
+  },
+  "battle": {
+    "level": 40,
+    "difficulty": 4
+  },
+  "team": [
+    "Lapras\nAbility: Water Absorb\n- Surf\n- Ice Beam"
+  ],
+  "teamPool": {
+    "count": 2,
+    "pokemon": [
+      "Vaporeon\nAbility: Water Absorb\n- Surf\n- Bite",
+      "Starmie\nAbility: Natural Cure\n- Psychic\n- Surf",
+      "Gyarados\nAbility: Intimidate\n- Waterfall\n- Crunch",
+      "Slowbro\nAbility: Own Tempo\n- Yawn\n- Psychic",
+      "Kingdra\nAbility: Swift Swim\n- Dragon Pulse\n- Surf"
+    ]
+  }
+}

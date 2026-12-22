@@ -290,25 +290,67 @@ const Validate = (() => {
       }
       highest = Math.max(highest, max);
     });
-    if (tiers.length && !(doc.team || []).length && highest < Infinity) {
+    // The mod draws no more than there are, nor than the core leaves room for in a party of six.
+    const drawnFrom = (holder) => {
+      const pool = holder && holder.teamPool;
+      if (!pool) return 0;
+      const room = Math.max(0, 6 - (holder.team || []).length);
+      const asked = Number.isInteger(pool.count) ? pool.count : room;
+      return Math.max(0, Math.min(asked, room, (pool.pokemon || []).length));
+    };
+    const checkPool = (holder, name) => {
+      const pool = holder && holder.teamPool;
+      if (!pool) return;
+      const size = (pool.pokemon || []).length;
+      const room = Math.max(0, 6 - (holder.team || []).length);
+      if (size === 0) {
+        say(found, 'warn', name + ' n’a aucun Pokémon à tirer.', name + ' has no Pokémon to draw from.');
+      } else if (Number.isInteger(pool.count) && pool.count < 1) {
+        say(found, 'warn',
+          name + ' ne tire personne : count doit valoir au moins 1.',
+          name + ' draws nobody: count has to be at least 1.');
+      } else if (room === 0) {
+        say(found, 'warn',
+          name + ' ne tire personne : l’équipe fixe remplit déjà les six places.',
+          name + ' draws nobody: the fixed team already fills all six places.');
+      } else if (Number.isInteger(pool.count) && pool.count > room) {
+        say(found, 'warn',
+          name + ' demande ' + pool.count + ' Pokémon, mais l’équipe fixe n’en laisse entrer que ' + room + '.',
+          name + ' asks for ' + pool.count + ' Pokémon, but the fixed team only leaves room for ' + room + '.');
+      } else if (drawnFrom(holder) === size) {
+        say(found, 'warn',
+          name + ' : tous ses Pokémon sont tirés à chaque fois, l’équipe ne change jamais. Ajoutes-en, ou baisse count.',
+          name + ': all of its Pokémon are drawn every time, so the team never changes. Add some, or lower count.');
+      }
+    };
+    const hasOwn = (doc.team || []).length > 0 || Boolean(doc.teamPool);
+    if (tiers.length && !hasOwn && highest < Infinity) {
       say(found, 'warn',
         'team est vide : au-delà du niveau ' + highest + ', la dernière tranche, le dresseur n’a aucun Pokémon.',
         'team is empty: past level ' + highest + ', the last tier, the trainer has no Pokémon.');
     }
 
-    const checkTeam = (team, where) => {
+    const checkTeam = (holder, where) => {
+      const team = (holder && holder.team) || [];
+      const reserve = ((holder && holder.teamPool) || {}).pokemon || [];
+      const size = team.length + drawnFrom(holder);
       const prefix = where ? where + ' · ' : '';
-      if (team.length === 0) {
+      if (size === 0) {
         say(found, 'warn',
           prefix + 'Aucun Pokémon : Cobblemon refusera le combat.',
           prefix + 'No Pokémon: Cobblemon will refuse the battle.');
       }
       const places = { doubles: 2, doubles_50: 2, triples: 3, triples_50: 3 }[battle.format] || 1;
-      if (team.length && team.length < places) {
+      if (size && size < places) {
         say(found, 'error',
           prefix + 'Ce format demande au moins ' + places + ' Pokémon de chaque côté.',
           prefix + 'This format needs at least ' + places + ' Pokémon on each side.');
       }
+      checkPool(holder, (where && where !== 'team' ? where + '.' : '') + 'teamPool');
+      checkMembers(team, prefix);
+      checkMembers(reserve, prefix + 'teamPool · ');
+    };
+    const checkMembers = (team, prefix) => {
       team.forEach((entry, index) => {
         const lines = String(entry).split('\n').map((line) => line.trim()).filter(Boolean);
         if (lines.length === 0) {
@@ -340,14 +382,14 @@ const Validate = (() => {
         }
       });
     };
-    if (tiers.length && (doc.team || []).length && highest === Infinity) {
+    if (tiers.length && hasOwn && highest === Infinity) {
       say(found, 'warn',
         'team ne sert jamais : une tranche sans plafond couvre déjà tous les niveaux.',
         'team is never used: a tier with no cap already covers every level.');
     }
     // The plain team is only checked when a battle can reach it; empty past the tiers is said above.
-    if (!tiers.length || (highest < Infinity && (doc.team || []).length)) checkTeam(doc.team || [], tiers.length ? 'team' : '');
-    tiers.forEach((tier, index) => checkTeam((tier && tier.team) || [], 'teams[' + index + ']'));
+    if (!tiers.length || (highest < Infinity && hasOwn)) checkTeam(doc, tiers.length ? 'team' : '');
+    tiers.forEach((tier, index) => checkTeam(tier, 'teams[' + index + ']'));
   };
 
   /* ---- an intro -------------------------------------------------------- */

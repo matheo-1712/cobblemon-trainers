@@ -103,6 +103,17 @@ const I18N = (() => {
     'team.tier.remove': ['Supprimer la tranche', 'Remove the tier'],
     'team.tier.count': ['+ %s tranches de niveau', '+ %s level tiers'],
 
+    'team.pool.title': ['Tirés au hasard', 'Drawn at random'],
+    'team.pool.hint': ['Avant chaque combat, des Pokémon tirés ici complètent l’équipe ci-dessus, qui devient le noyau fixe. L’ordre écrit est gardé.',
+      'Before each battle, Pokémon drawn from here complete the team above, which becomes the fixed core. The written order is kept.'],
+    'team.pool.add': ['Ajouter une réserve', 'Add a pool'],
+    'team.pool.remove': ['Supprimer la réserve', 'Remove the pool'],
+    'team.pool.count': ['Combien par combat', 'How many per battle'],
+    'team.pool.fill': ['jusqu’à 6', 'up to 6'],
+    'team.pool.empty': ['Aucun Pokémon à tirer.', 'No Pokémon to draw.'],
+    'team.pool.nocore': ['Aucun Pokémon fixe : toute l’équipe est tirée au hasard.', 'No fixed Pokémon: the whole team is drawn.'],
+    'team.pool.summary': ['+ réserve de %s', '+ a pool of %s'],
+
     'layers.add': ['Ajouter un calque', 'Add a layer'],
     'layers.empty': ['Aucun calque : l’écran serait noir.', 'No layer: the screen would be black.'],
     'layers.order': ['Dessinés dans cet ordre, le premier derrière.', 'Drawn in this order, the first one behind.'],

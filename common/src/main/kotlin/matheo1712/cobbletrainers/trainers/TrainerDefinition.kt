@@ -23,6 +23,8 @@ import net.minecraft.resources.ResourceLocation
  *   tier.
  * @param teams Teams by level tier: the first whose `maxLevel` covers the level of the battle
  *   replaces [team]. See [TrainerTeams].
+ * @param teamPool Pokémon drawn before each battle to complete [team], which is then the fixed
+ *   core. A tier of [teams] has its own. See [TrainerTeamPool].
  * @param battle How the fight goes.
  * @param messages What the trainer says.
  * @param progress What a victory over this trainer is worth, and for how long.
@@ -42,6 +44,7 @@ data class TrainerDefinition(
     val skin: TrainerSkin = TrainerSkin(),
     val team: List<String> = emptyList(),
     val teams: List<TrainerTeamTier> = emptyList(),
+    val teamPool: TrainerTeamPool? = null,
     val battle: TrainerBattleSettings = TrainerBattleSettings(),
     val messages: TrainerMessages = TrainerMessages(),
     val progress: TrainerProgressRules = TrainerProgressRules(),

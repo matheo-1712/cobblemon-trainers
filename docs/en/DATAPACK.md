@@ -20,7 +20,7 @@ language files included, with the `sounds.json` written for you.
   [Advancements](#advancements) · [Calling a trainer over](SPAWNING.md)
 - [Rematches and rewards](#rematches-and-rewards) ·
   [Farmable or not](#farmable-or-not) · [Progress tracking](#progress-tracking)
-- [The team format](#the-team-format) · [The `Aspects:` line](#the-aspects-line) ·
+- [The team format](#the-team-format) · [Randomly drawn team](#randomly-drawn-team) · [The `Aspects:` line](#the-aspects-line) ·
   [The `Fallback Item:` line](#the-fallback-item-line)
 - [Skins](#skins) · [Dressing a trainer](COSMETICS.md) ·
   [Battle music](#battle-music) ·
@@ -150,6 +150,7 @@ Everything is optional: `{}` is a valid trainer, if not a very interesting one.
 | `skin` | Steve | [Skin](#skins) |
 | `team` | `[]` | The team, **one Pokémon per entry**, in [Showdown format](#the-team-format) |
 | `teams` | `[]` | Teams by level tier: `{"maxLevel": 15, "team": [...]}`. When the battle opens, the first whose `maxLevel` ≥ the trainer's level replaces `team`; past all of them, `team` |
+| `teamPool` | - | Pokémon [drawn before each battle](#randomly-drawn-team) to complete `team` |
 | `battle` | - | The battle itself, below |
 | `messages` | - | What the trainer says |
 | `progress` | - | What beating them changes |
@@ -647,6 +648,41 @@ Three details that catch people out:
   in full (`minecraft:stick`) to settle any doubt.
 - **Stat abbreviations are translated by the mod**: `HP`, `Atk`, `Def`, `SpA`, `SpD`, `Spe`, and
   the long names. An abbreviation outside that list is ignored silently.
+
+## Randomly drawn team
+
+`teamPool` completes `team` with Pokémon **drawn before each battle**: a rematch is no longer the
+same fight. `team` becomes the fixed core, always there and always first.
+
+```json
+"team": ["Lapras\nLevel: 40\n- Surf"],
+"teamPool": {
+  "count": 2,
+  "pokemon": ["Vaporeon\n- Surf", "Starmie\n- Psychic", "Gyarados\n- Waterfall", "Slowbro\n- Yawn"]
+}
+```
+
+| Field | Default | What it does |
+| --- | --- | --- |
+| `count` | enough to reach 6 | How many are drawn, never the same one twice |
+| `pokemon` | `[]` | The pool, written like `team` |
+
+- **Without `team`**, the whole team is drawn.
+- **The written order is kept** among those drawn: an ace written last stays last when it comes out.
+- **With `teams`, each tier has its own `teamPool`**, beside its `team`. The one at the root only
+  serves past the tiers: a level 60 pool never completes a beginner's team.
+
+  ```json
+  "teams": [{ "maxLevel": 20, "team": ["Squirtle"], "teamPool": { "count": 1, "pokemon": ["Psyduck", "Poliwag"] } }]
+  ```
+
+- The [versus screen](INTROS.md) shows the team drawn, the one about to fight.
+- With `"healParty": false`, a worn team is kept: drawing again would heal it. The next draw waits
+  until it is whole again.
+- The Battle Phone shows **the last team the player beat**. Neither a `/reload` nor a new draw
+  changes it.
+- A pool that changes nothing - empty, too small, or with no room left in the team - is reported
+  at load.
 
 ## The `Aspects:` line
 

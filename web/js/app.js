@@ -510,7 +510,54 @@ const App = (() => {
 
     wrap.appendChild(el('p', 'field-hint', T('team.hint')));
     wrap.appendChild(el('p', 'field-hint', T('team.extra')));
+    const holder = tier || entry.doc;
+    wrap.appendChild(renderMembers(entry, team, store, holder.teamPool ? 'team.pool.nocore' : 'team.empty'));
+    wrap.appendChild(renderPool(entry, holder));
+    return wrap;
+  };
 
+  /** The `teamPool` beside a `team`: what is drawn to complete it before each battle. */
+  const renderPool = (entry, holder) => {
+    const wrap = el('div', 'team');
+    wrap.appendChild(el('h4', null, T('team.pool.title')));
+    wrap.appendChild(el('p', 'field-hint', T('team.pool.hint')));
+
+    const pool = holder.teamPool;
+    if (!pool) {
+      const start = el('button', 'btn btn-small', '+ ' + T('team.pool.add'));
+      start.type = 'button';
+      start.addEventListener('click', () => { holder.teamPool = { pokemon: [''] }; Pack.changed(); });
+      wrap.appendChild(start);
+      return wrap;
+    }
+
+    const row = el('div', 'row');
+    row.appendChild(el('span', 'muted', T('team.pool.count')));
+    const count = el('input', 'input');
+    count.type = 'number';
+    count.min = '1';
+    count.max = '6';
+    count.placeholder = T('team.pool.fill');
+    count.value = Number.isInteger(pool.count) ? pool.count : '';
+    count.addEventListener('change', () => {
+      const value = parseInt(count.value, 10);
+      if (Number.isInteger(value)) pool.count = value; else delete pool.count;
+      Pack.changed();
+    });
+    row.appendChild(count);
+    const kill = el('button', 'btn btn-ghost btn-small', T('team.pool.remove'));
+    kill.type = 'button';
+    kill.addEventListener('click', () => { delete holder.teamPool; Pack.changed(); });
+    row.appendChild(kill);
+    wrap.appendChild(row);
+
+    wrap.appendChild(renderMembers(entry, pool.pokemon || [], (list) => { pool.pokemon = list; }, 'team.pool.empty'));
+    return wrap;
+  };
+
+  /** One editable list of Showdown entries; `store` writes the list back where it came from. */
+  const renderMembers = (entry, team, store, emptyKey) => {
+    const wrap = el('div', 'team');
     team.forEach((member, index) => {
       const card = el('div', 'card');
       const head = el('div', 'card-head');
@@ -553,7 +600,7 @@ const App = (() => {
       wrap.appendChild(card);
     });
 
-    if (team.length === 0) wrap.appendChild(el('p', 'muted', T('team.empty')));
+    if (team.length === 0) wrap.appendChild(el('p', 'muted', T(emptyKey)));
 
     const bar = el('div', 'row');
     const add = el('button', 'btn btn-small', '+ ' + T('team.add'));
@@ -638,6 +685,9 @@ const App = (() => {
     const card = el('div', 'side-card');
     card.appendChild(el('h4', null, T('team.title')));
     card.appendChild(el('p', 'muted small', T('team.count', team.length)));
+    if (entry.doc.teamPool) {
+      card.appendChild(el('p', 'muted small', T('team.pool.summary', (entry.doc.teamPool.pokemon || []).length)));
+    }
     if ((entry.doc.teams || []).length) {
       card.appendChild(el('p', 'muted small', T('team.tier.count', entry.doc.teams.length)));
     }

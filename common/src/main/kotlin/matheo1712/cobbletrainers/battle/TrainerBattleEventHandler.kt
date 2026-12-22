@@ -11,11 +11,13 @@ import matheo1712.cobbletrainers.advancement.TrainerDefeatedTrigger
 import matheo1712.cobbletrainers.dialogue.TrainerDialogue
 import matheo1712.cobbletrainers.league.LeagueRuns
 import matheo1712.cobbletrainers.platform.Platform
+import matheo1712.cobbletrainers.trainers.TrainerAspects
 import matheo1712.cobbletrainers.trainers.TrainerCalls
 import matheo1712.cobbletrainers.trainers.TrainerDefinition
 import matheo1712.cobbletrainers.trainers.TrainerProgress
 import matheo1712.cobbletrainers.trainers.TrainerRegistry
 import matheo1712.cobbletrainers.trainers.TrainerRewards
+import matheo1712.cobbletrainers.trainers.TrainerTeams
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.entity.Entity
@@ -129,7 +131,7 @@ object TrainerBattleEventHandler {
             TrainerDialogue.farewell(npc, player, definition, won = player in winningPlayers)
         }
 
-        recordVictory(trainerId, definition, winningPlayers)
+        recordVictory(npc, trainerId, definition, winningPlayers)
 
         // Every loss pays, so there is nothing to record and no first time to tell apart: the
         // `firstWin` passed is what makes each entry due, `firstWinOnly` included (warned at load).
@@ -153,12 +155,22 @@ object TrainerBattleEventHandler {
      * Marks the trainer as beaten by every winning player, and hands out its rewards. A winner who
      * disconnected is not among [winners]: nothing is given nor recorded, so the trainer still
      * waits for them.
+     *
+     * With a `teamPool`, the team they faced is recorded too: it is what the battle phone shows,
+     * and the trainer will have drawn another one by the time they look.
      */
-    private fun recordVictory(trainerId: ResourceLocation, definition: TrainerDefinition, winners: Set<ServerPlayer>) {
+    private fun recordVictory(
+        npc: NPCEntity,
+        trainerId: ResourceLocation,
+        definition: TrainerDefinition,
+        winners: Set<ServerPlayer>
+    ) {
         val progress = TrainerProgress.of(winners.firstOrNull()?.server ?: return)
         val at = definition.progress.cooldownMillis?.let { System.currentTimeMillis() }
+        val faced = if (TrainerAspects.DRAW.isIn(npc.appliedAspects)) TrainerTeams.heldBy(npc, definition) else null
         winners.forEach { player ->
             val firstWin = progress.recordVictory(trainerId, player.uuid, at)
+            faced?.let { progress.recordTeam(trainerId, player.uuid, it) }
             // After the record, never before: a `count` condition scores itself on it.
             TrainerDefeatedTrigger.trigger(player, trainerId)
 

@@ -244,6 +244,13 @@ class TrainerBattleInteraction : NPCInteractConfiguration {
             }
 
             val trainerId = TrainerRegistry.idFromAspects(npc.aspects)
+            // Not for a player already battling, whom Cobblemon is about to turn down, nor under
+            // the versus screen this very player is watching: it shows the team already drawn.
+            if (definition != null && trainerId != null &&
+                !player.isInBattle() && !TrainerBattleIntro.isPendingFor(npc)
+            ) {
+                TrainerSpawner.redraw(npc, definition, trainerId, TrainerLevelScaling.battleLevel(player, definition))
+            }
             if (definition != null && trainerId != null &&
                 TrainerBattleIntro.begin(npc, player, trainerId, definition)
             ) {

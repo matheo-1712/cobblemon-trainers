@@ -75,12 +75,15 @@ object TrainerHealing {
         val team = party.toList()
         if (team.isEmpty()) return false
         if (!definition.battle.healParty) return team.all { it.isFainted() }
-        return team.any { pokemon ->
-            pokemon.isFainted() ||
-                pokemon.currentHealth < pokemon.maxHealth ||
-                pokemon.status != null ||
-                pokemon.moveSet.any { it.currentPp < it.maxPp }
-        }
+        return isHurt(party)
+    }
+
+    /** Whether anything at all is missing from [party]: HP, PP, or a clean bill of health. */
+    fun isHurt(party: PartyStore): Boolean = party.toList().any { pokemon ->
+        pokemon.isFainted() ||
+            pokemon.currentHealth < pokemon.maxHealth ||
+            pokemon.status != null ||
+            pokemon.moveSet.any { it.currentPp < it.maxPp }
     }
 
     /**

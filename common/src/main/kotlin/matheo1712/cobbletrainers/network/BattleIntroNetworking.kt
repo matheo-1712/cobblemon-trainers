@@ -70,6 +70,9 @@ object BattleIntroNetworking {
             .orEmpty()
 
         val level = TrainerLevelScaling.battleLevel(player, definition)
+        // A pool has been drawn from just before this screen: what the trainer holds is the answer.
+        val team = if (TrainerTeams.draws(definition, level)) TrainerTeams.heldBy(npc, definition)
+        else TrainerTeams.teamFor(definition, level)
         Platform.current.send(
             player,
             BattleIntroPayload(
@@ -78,12 +81,12 @@ object BattleIntroNetworking {
                 trainerName = definition.name,
                 category = category,
                 level = level,
-                teamSize = ShowdownTeamParser.countPokemon(TrainerTeams.teamFor(definition, level)),
+                teamSize = ShowdownTeamParser.countPokemon(team),
                 npcId = npc.id,
                 scene = intro,
                 // Only a scene that draws one pays for building it - and only such a scene ever
                 // shows the player what they are about to fight.
-                team = if (intro.needsTeam()) TrainerTeamPreview.of(definition, trainerId, player) else emptyList()
+                team = if (intro.needsTeam()) TrainerTeamPreview.of(definition, trainerId, player, team) else emptyList()
             )
         )
     }

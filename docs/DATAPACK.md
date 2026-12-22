@@ -20,7 +20,7 @@ les skins et les fichiers de langue compris, avec le `sounds.json` écrit pour t
   [Advancements](#advancements) · [Faire venir un dresseur](SPAWNING.md)
 - [Revanches et récompenses](#revanches-et-récompenses) ·
   [Farmable ou pas](#farmable-ou-pas) · [Le suivi de progression](#le-suivi-de-progression)
-- [Le format d'équipe](#le-format-déquipe) · [La ligne `Aspects:`](#la-ligne-aspects) ·
+- [Le format d'équipe](#le-format-déquipe) · [Équipe tirée au hasard](#équipe-tirée-au-hasard) · [La ligne `Aspects:`](#la-ligne-aspects) ·
   [La ligne `Fallback Item:`](#la-ligne-fallback-item)
 - [Skins](#skins) · [Habiller un dresseur](COSMETIQUES.md) ·
   [Musique de combat](#musique-de-combat) ·
@@ -152,6 +152,7 @@ Tout est facultatif : `{}` donne un dresseur valide, quoique peu intéressant.
 | `skin` | Steve | [Skin](#skins) |
 | `team` | `[]` | L'équipe, **un Pokémon par entrée**, au [format Showdown](#le-format-déquipe) |
 | `teams` | `[]` | Équipes par tranche : `{"maxLevel": 15, "team": [...]}`. À l'ouverture du combat, la première dont `maxLevel` ≥ niveau du dresseur remplace `team` ; au-delà de toutes, `team` |
+| `teamPool` | - | Pokémon [tirés avant chaque combat](#équipe-tirée-au-hasard) pour compléter `team` |
 | `battle` | - | Le combat, ci-dessous |
 | `messages` | - | [Ce que le dresseur dit](#messages) |
 | `progress` | - | Ce que le battre change |
@@ -673,6 +674,42 @@ Trois détails qui piègent :
   doute, écris l'ID en entier (`minecraft:stick`).
 - **Les abréviations de stats sont traduites par le mod** : `HP`, `Atk`, `Def`, `SpA`, `SpD`,
   `Spe`, et les noms longs. Une abréviation hors de cette liste est ignorée en silence.
+
+## Équipe tirée au hasard
+
+`teamPool` complète `team` par des Pokémon **tirés avant chaque combat** : une revanche n'est plus
+le même combat. `team` devient le noyau fixe, toujours là et toujours en premier.
+
+```json
+"team": ["Lapras\nLevel: 40\n- Surf"],
+"teamPool": {
+  "count": 2,
+  "pokemon": ["Vaporeon\n- Surf", "Starmie\n- Psychic", "Gyarados\n- Waterfall", "Slowbro\n- Yawn"]
+}
+```
+
+| Champ | Défaut | Rôle |
+| --- | --- | --- |
+| `count` | de quoi arriver à 6 | Combien sont tirés, sans doublon |
+| `pokemon` | `[]` | La réserve, écrite comme `team` |
+
+- **Sans `team`**, toute l'équipe est tirée.
+- **L'ordre écrit est gardé** parmi les tirés : un as écrit en dernier reste dernier quand il sort.
+- **Avec `teams`, chaque tranche a son propre `teamPool`**, à côté de son `team`. Celui de la racine
+  ne sert qu'au-delà des tranches : une réserve de niveau 60 ne complète jamais une équipe de
+  débutant.
+
+  ```json
+  "teams": [{ "maxLevel": 20, "team": ["Squirtle"], "teamPool": { "count": 1, "pokemon": ["Psyduck", "Poliwag"] } }]
+  ```
+
+- L'[écran de versus](INTROS.md) montre l'équipe tirée, celle qui va se battre.
+- Avec `"healParty": false`, une équipe entamée est gardée : la retirer la soignerait. Le tirage
+  suivant attend qu'elle soit de nouveau entière.
+- Le Battle Phone montre **la dernière équipe que le joueur a battue**. Un `/reload` ou un nouveau
+  tirage n'y change rien.
+- Une réserve qui ne change rien - vide, trop petite, ou sans place dans l'équipe - est signalée
+  au chargement.
 
 ## La ligne `Aspects:`
 
