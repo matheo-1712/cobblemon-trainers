@@ -262,6 +262,7 @@ sortir de la conversation, et personne n'y est retenu pour se faire parler.
 Un dresseur qui refuse le combat le dit dans la même boîte, à la place du `greeting` et sans
 bouton Combattre : déjà battu et sans revanche, [condition](#conditions-pour-combattre) non
 remplie, ou équipe du joueur K.O.
+Tout est revérifié quand le joueur clique sur Combattre.
 
 ### `progress`
 
