@@ -5,6 +5,7 @@ import com.cobblemon.mod.common.api.moves.categories.DamageCategories
 import com.cobblemon.mod.common.api.pokemon.stats.Stat
 import com.cobblemon.mod.common.api.pokemon.stats.Stats
 import com.cobblemon.mod.common.api.types.ElementalType
+import com.cobblemon.mod.common.battles.MoveTarget
 import com.cobblemon.mod.common.battles.pokemon.BattlePokemon
 import java.util.Locale
 import java.util.UUID
@@ -17,7 +18,7 @@ import java.util.UUID
  * `StrongBattleAI.calculateDamage` - but it takes the `TrackerPokemon` of its own private
  * `activeTracker`, which has no getter, so it cannot be called from outside.
  *
- * This is the mainline formula for a single target, with stat stages and burn. Weather, screens,
+ * This is the mainline formula, with stat stages, burn and the spread penalty. Weather, screens,
  * held items and the damage roll spread are all left out: they would each need battle state this
  * layer does not read, and the two questions above tolerate being a little wrong. Where it
  * matters the error is towards *under*-estimating - the average roll is used rather than the
@@ -36,6 +37,9 @@ object BattleDamage {
     private const val STAB = 1.5
     private const val BURN_PENALTY = 0.5
     private const val BURN = "brn"
+
+    /** What a move keeps of its damage on each target once it hits more than one. */
+    private const val SPREAD_PENALTY = 0.75
 
     /**
      * Abilities that change the type a move comes out as and are paid 1.2x for doing it: the four
@@ -88,7 +92,29 @@ object BattleDamage {
         val converted = conversionBoost(move, attacker, type)
         val burn = if (physical && isBurned(attacker)) BURN_PENALTY else 1.0
 
-        return base * sameType * converted * multiplier * burn * AVERAGE_ROLL
+        // A Z-Move and a Max Move hit a single target, whatever the move they come from does.
+        val spread = if (power == null) spreadPenalty(move, attacker) else 1.0
+
+        return base * sameType * converted * multiplier * burn * spread * AVERAGE_ROLL
+    }
+
+    /**
+     * The quarter a move loses on every target when it hits several: an Earthquake in a double
+     * battle, the partner included. Left out, it announced knockouts the target survived.
+     *
+     * Counted on who is standing, since that is what the game does: the same move is back to full
+     * damage once a single target is left.
+     */
+    private fun spreadPenalty(move: MoveTemplate, attacker: BattlePokemon): Double {
+        val hitsPartner = when (move.target) {
+            MoveTarget.allAdjacent -> true
+            MoveTarget.allAdjacentFoes -> false
+            else -> return 1.0
+        }
+        val slot = attacker.actor.activePokemon.firstOrNull { it.battlePokemon?.uuid == attacker.uuid } ?: return 1.0
+        val reached = slot.getAllActivePokemon()
+            .count { it !== slot && it.isAlive() && (hitsPartner || !it.isAllied(slot)) }
+        return if (reached > 1) SPREAD_PENALTY else 1.0
     }
 
     /**
