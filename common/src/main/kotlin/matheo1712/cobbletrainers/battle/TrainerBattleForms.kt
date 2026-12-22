@@ -26,21 +26,36 @@ object TrainerBattleForms {
     /** The features of each Pokémon of [npc]'s team as they stand, by feature name. */
     class Snapshot internal constructor(internal val teams: List<Pair<Pokemon, Map<String, CompoundTag>>>)
 
+    /**
+     * A feature is another mod's code as often as Cobblemon's, so each Pokémon is on its own: one
+     * whose features cannot be read is left out, and only it misses the restoration.
+     */
     fun snapshot(npc: NPCEntity): Snapshot =
-        Snapshot(npc.party?.map { it to Features.capture(it.features, SPECIES_FEATURES) } ?: emptyList())
+        Snapshot(
+            npc.party?.mapNotNull { pokemon ->
+                ForeignCode.guard("note the form of ${pokemon.species.name}") {
+                    pokemon to Features.capture(pokemon.features, SPECIES_FEATURES)
+                }
+            } ?: emptyList()
+        )
 
-    /** Writes [snapshot] back, re-deriving aspects and form only for a Pokémon that changed. */
+    /** Writes [snapshot] back, one Pokémon failing never keeping the others in their battle form. */
     fun restore(snapshot: Snapshot) {
         snapshot.teams.forEach { (pokemon, before) ->
-            val changes = Features.restore(pokemon.features, before, SPECIES_FEATURES)
-            if (!changes.any) return@forEach
-            // The client is told feature by feature, then the aspects - and the form they pick -
-            // are worked out again from the features, as Cobblemon does when one is set. A dropped
-            // feature has nothing to sync on its own: the aspects it gave are what goes.
-            changes.rewritten.forEach { pokemon.markFeatureDirty(it) }
-            pokemon.updateAspects()
-            pokemon.updateForm()
+            ForeignCode.guard("restore the form of ${pokemon.species.name}") { restore(pokemon, before) }
         }
+    }
+
+    /** Re-derives aspects and form only for a Pokémon that changed. */
+    private fun restore(pokemon: Pokemon, before: Map<String, CompoundTag>) {
+        val changes = Features.restore(pokemon.features, before, SPECIES_FEATURES)
+        if (!changes.any) return
+        // The client is told feature by feature, then the aspects - and the form they pick -
+        // are worked out again from the features, as Cobblemon does when one is set. A dropped
+        // feature has nothing to sync on its own: the aspects it gave are what goes.
+        changes.rewritten.forEach { pokemon.markFeatureDirty(it) }
+        pokemon.updateAspects()
+        pokemon.updateForm()
     }
 
     private val SPECIES_FEATURES = Features.Access<SpeciesFeature>(

@@ -4,6 +4,7 @@ import com.cobblemon.mod.common.api.battles.model.PokemonBattle
 import com.cobblemon.mod.common.api.battles.model.actor.BattleActor
 import com.cobblemon.mod.common.battles.BattleRegistry
 import com.cobblemon.mod.common.battles.actor.PlayerBattleActor
+import com.cobblemon.mod.common.net.messages.client.battle.BattleEndPacket
 import matheo1712.cobbletrainers.CobblemonTrainers
 import net.minecraft.ChatFormatting
 import net.minecraft.server.level.ServerPlayer
@@ -36,9 +37,24 @@ object TrainerBattleState {
 internal fun Iterable<BattleActor>.onlinePlayers(): List<ServerPlayer> =
     filterIsInstance<PlayerBattleActor>().mapNotNull { it.entity }
 
-/** Stops a trainer battle that cannot go on, telling its players why first. */
+/**
+ * Stops a trainer battle that cannot go on, telling its players why first.
+ *
+ * Called from the server tick and from an entity's death, so nothing may be thrown out of here -
+ * see [ForeignCode]. And the battle has to be closed for good: Cobblemon runs the end handlers one
+ * after the other and only then forgets the battle, so a single one throwing would leave its
+ * players "in a battle" that no longer exists, unable to start another. Hence each handler on its
+ * own, and the closing done here when `stop()` did not get that far.
+ */
 internal fun PokemonBattle.stopWith(reasonKey: String) {
     val notice = CobblemonTrainers.lang(reasonKey).withStyle(ChatFormatting.GRAY)
     actors.onlinePlayers().forEach { it.sendSystemMessage(notice) }
-    stop()
+
+    ForeignCode.isolate(onEndHandlers, "run an end handler of battle $battleId")
+    ForeignCode.guard("stop battle $battleId") { stop() }
+    if (BattleRegistry.getBattle(battleId) == null) return
+
+    // What takes the battle interface off their screen.
+    ForeignCode.guard("hide battle $battleId") { sendUpdate(BattleEndPacket()) }
+    ForeignCode.guard("close battle $battleId") { BattleRegistry.closeBattle(this) }
 }
