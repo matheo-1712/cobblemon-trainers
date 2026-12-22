@@ -186,6 +186,7 @@ After that:
 | Event | What happens |
 | --- | --- |
 | The battle ends | The trainer leaves a few seconds later, won or lost |
+| The player starts a rematch before they leave | The trainer stays until that battle ends |
 | The player walks off, changes dimension or disconnects | The trainer leaves |
 | The player calls somebody else | The first one leaves |
 | The trainer dies | The call is lost, and they sulk at that player for 5 minutes |
