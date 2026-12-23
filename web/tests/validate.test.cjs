@@ -61,3 +61,14 @@ test('a team pool counts towards the team and is flagged when it changes nothing
   assert.deepEqual(levels({ teams: [{ maxLevel: 10, teamPool: { count: 1, pokemon } }], team: ['Mew'] }), []);
   assert.deepEqual(levels({ team: ['Mew'], teamPool: { count: 1, pokemon: ['Pikachu', ''] } }), ['error']);
 });
+
+test('rules on the player team are checked for what they cannot mean', () => {
+  const { Validate } = editor(['validate']);
+  const levels = team => [...Validate.file({ kind: 'trainer', path: 'erika', doc: { team: ['Pikachu'], requires: { team } } })
+    .map(message => message.level)];
+  assert.deepEqual(levels({ maxLevel: 50, allowedLabels: ['gen1'], bannedLabels: ['Legendary'], heal: 'both' }), []);
+  assert.deepEqual(levels({ maxLevel: 0 }), ['error']);
+  assert.deepEqual(levels({ allowedLabels: ['gen1'], bannedLabels: ['gen1'] }), ['warn']);
+  assert.deepEqual(levels({ bannedLabels: ['legendery'] }), ['info']);
+  assert.deepEqual(levels({ heal: 'always' }), ['warn']);
+});

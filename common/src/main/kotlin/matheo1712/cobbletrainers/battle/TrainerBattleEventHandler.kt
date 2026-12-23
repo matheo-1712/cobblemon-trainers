@@ -6,6 +6,7 @@ import com.cobblemon.mod.common.api.events.CobblemonEvents
 import com.cobblemon.mod.common.battles.BattleRegistry
 import com.cobblemon.mod.common.entity.npc.NPCBattleActor
 import com.cobblemon.mod.common.entity.npc.NPCEntity
+import com.cobblemon.mod.common.util.party
 import matheo1712.cobbletrainers.CobblemonTrainers
 import matheo1712.cobbletrainers.advancement.TrainerDefeatedTrigger
 import matheo1712.cobbletrainers.dialogue.TrainerDialogue
@@ -108,6 +109,12 @@ object TrainerBattleEventHandler {
             // handlers before BATTLE_VICTORY is emitted, so the farewell box does not exist
             // yet - TrainerCalls waits on TrainerDialogue.isTalking rather than on this.
             TrainerCalls.dismissAfterBattle(npc)
+            // Won, lost or forfeited. Not in a league, which answers to no `requires`.
+            if (definition.teamRules()?.healsAfter == true && !LeagueRuns.isOpponent(npc)) {
+                ForeignCode.guard("heal the players of battle ${ended.battleId}") {
+                    ended.players.forEach { it.party().heal() }
+                }
+            }
             // A trainer who won would otherwise keep the form they ended the battle in. Last: it
             // runs other mods' code, and nothing above should ever wait on that.
             TrainerBattleForms.restore(forms)

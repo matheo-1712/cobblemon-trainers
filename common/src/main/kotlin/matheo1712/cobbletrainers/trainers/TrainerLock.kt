@@ -2,11 +2,13 @@ package matheo1712.cobbletrainers.trainers
 
 import com.cobblemon.mod.common.api.pokemon.PokemonProperties
 import com.cobblemon.mod.common.api.pokemon.PokemonSpecies
+import com.cobblemon.mod.common.pokemon.Pokemon
 import com.cobblemon.mod.common.util.party
 import matheo1712.cobbletrainers.CobblemonTrainers
 import net.minecraft.ChatFormatting
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.ComponentUtils
 import net.minecraft.network.chat.MutableComponent
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.level.ServerPlayer
@@ -59,6 +61,16 @@ object TrainerLock {
         definition: TrainerDefinition
     ): List<Component> {
         val requirements = definition.requirements() ?: return emptyList()
+        return unmetMilestones(player, trainerId, requirements) +
+            requirements.team?.let { teamRefusals(player, trainerId, it) }.orEmpty()
+    }
+
+    /** What is missing besides the rules on the team, which never hide a trainer. */
+    private fun unmetMilestones(
+        player: ServerPlayer,
+        trainerId: ResourceLocation,
+        requirements: TrainerRequirements
+    ): List<Component> {
         val progress = TrainerProgress.of(player.server)
         val advancement = requirements.advancement?.takeIf { it.isNotBlank() }
         return requirements.defeated.mapNotNull { defeatedRefusal(player, progress, trainerId, it) } +
@@ -189,6 +201,49 @@ object TrainerLock {
         }
     }
 
+    /** One line per rule the party breaks, naming who has to stay behind. */
+    private fun teamRefusals(player: ServerPlayer, trainerId: ResourceLocation, rules: TrainerTeamRules): List<Component> {
+        val party = player.party().toList()
+        warnUnknownLabels(trainerId, party, rules)
+
+        val tooHigh = party.filterNot { rules.acceptsLevel(it.level) }
+        val notAllowed = party.filterNot { rules.hasAllowed(it.form.labels) }
+        val banned = party.filter { rules.hasBanned(it.form.labels) }
+        return listOfNotNull(
+            tooHigh.takeIf { it.isNotEmpty() }?.let { found ->
+                val names = found.map { it.getDisplayName(false).append(" (${it.level})") }
+                CobblemonTrainers.lang("requirement.team_level", rules.maxLevel ?: 0, joined(names))
+            },
+            notAllowed.takeIf { it.isNotEmpty() }?.let { found ->
+                CobblemonTrainers.lang("requirement.team_allowed", labelNames(rules.allowed()), joined(found.map { it.getDisplayName(false) }))
+            },
+            banned.takeIf { it.isNotEmpty() }?.let { found ->
+                CobblemonTrainers.lang("requirement.team_banned", labelNames(rules.banned()), joined(found.map { it.getDisplayName(false) }))
+            }
+        )
+    }
+
+    /**
+     * Says so when a label exists on no species. An allowed one that is a typo matches nobody,
+     * which closes the trainer like every other typo here; a banned one bans nobody, and the log
+     * is then the only place it shows.
+     */
+    private fun warnUnknownLabels(trainerId: ResourceLocation, party: List<Pokemon>, rules: TrainerTeamRules) {
+        fun Collection<String>.names(label: String) = any { it.equals(label, ignoreCase = true) }
+        (rules.allowed() + rules.banned()).filter { label ->
+            // The party first: it usually answers, and spares going through every species.
+            party.none { it.form.labels.names(label) } && PokemonSpecies.species.none { species ->
+                species.labels.names(label) || species.forms.any { it.labels.names(label) }
+            }
+        }.forEach { warnTrainer(trainerId, "requires.team names a label no Pokémon has: '{}'", it) }
+    }
+
+    /** Labels as the player reads them. A pack names its own under the same key. */
+    private fun labelNames(labels: Collection<String>): Component =
+        joined(labels.map { Component.translatableWithFallback("${CobblemonTrainers.MOD_ID}.label.$it", it) })
+
+    private fun joined(parts: List<Component>): Component = ComponentUtils.formatList(parts, Component.literal(", "))
+
     /** Whether the trainer refuses to battle this player for now. */
     fun isLocked(player: ServerPlayer, trainerId: ResourceLocation, definition: TrainerDefinition): Boolean =
         unmet(player, trainerId, definition).isNotEmpty()
@@ -196,11 +251,11 @@ object TrainerLock {
     /**
      * Whether the trainer should be left out of the battle phone for this player: a locked
      * trainer that declares itself hidden is not something the player is supposed to know
-     * about yet.
+     * about yet. Locked by a requirement, that is - the rules on the team never hide anyone.
      */
     fun isHiddenFrom(player: ServerPlayer, trainerId: ResourceLocation, definition: TrainerDefinition): Boolean {
         val requirements = definition.requirements() ?: return false
-        return requirements.hidden && isLocked(player, trainerId, definition)
+        return requirements.hidden && unmetMilestones(player, trainerId, requirements).isNotEmpty()
     }
 
     /**

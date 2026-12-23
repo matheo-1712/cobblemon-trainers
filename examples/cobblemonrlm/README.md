@@ -57,6 +57,7 @@ un nom traduit et une place dans la liste ; les autres dresseurs restent à la r
 | `cobblemonrlm:debutants/recompense_unique` | Rejouable autant qu'on veut, et **deux récompenses de régimes différents** : le Câble Liaison en `firstWinOnly` ne tombe qu'une fois, les bonbons Exp tombent à chaque victoire |
 | `cobblemonrlm:quotidien` | `"cooldown": "24h"` : une fois battu, il ne reprend le combat que le lendemain, et dit combien de temps il reste |
 | `cobblemonrlm:tirage` | `teamPool` : Lokhlass est toujours là, deux autres Pokémon sont tirés parmi cinq avant chaque combat |
+| `cobblemonrlm:coupe_kanto` | `requires.team` : niveau 50 au plus, Pokémon de la 1re génération, ni légendaire ni fabuleux, et l'équipe du joueur soignée avant et après |
 | `cobblemonrlm:formes` | Lignes `Aspects:` : un Raichu d'Alola et un Smogogo de Galar (caractéristiques à drapeau, `alolan` / `galarian`), un Motisma-Lavage (caractéristique à choix, `appliance=wash`) |
 | `cobblemonrlm:terastal` | `battle.gimmicks` en `["terastal"]` et des lignes `Tera Type:` - dont un `Stellar`. Le dresseur garde son téracristal jusqu'au tour où il décide quelque chose, voir [GIMMICKS.md](../../docs/GIMMICKS.md) |
 | `cobblemonrlm:zmove` | `battle.gimmicks` en `["zmove"]` et un cristal Z en objet tenu sur chacun : trois cristaux **de type** et un cristal **spécifique** (`Aloraichium Z` sur un Raichu d'Alola, pour sa Tonnerre). Chacun a son `Fallback Item:`, sans quoi ils combattraient les mains vides quand Mega Showdown n'est pas là |

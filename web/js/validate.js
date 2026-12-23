@@ -13,6 +13,13 @@
 const Validate = (() => {
   const ID = /^[a-z0-9_.-]+$/;
   const PATH = /^[a-z0-9_.\-/]+$/;
+  /** The labels Cobblemon 1.8.4 really gives a species or a form. A pack may add its own. */
+  const COBBLEMON_LABELS = new Set(('legendary restricted mythical ultra_beast fossil powerhouse baby starter paradox '
+    + 'mega primal gmax ultra_burst customized_official cobblemon '
+    + 'gen1 gen2 gen3 gen4 gen5 gen6 gen7 gen7b gen8 gen8a gen9 '
+    + 'kantonian_form johtonian_form hoennian_form sinnohan_form unovan_form '
+    + 'kalosian_form alolan_form galarian_form hisuian_form paldean_form').split(' '));
+
   const NAMESPACED = /^[a-z0-9_.-]+:[a-z0-9_.\-/]+$/;
   const SHIPPED_INTROS = ['bw', 'rerebleue', 'kagumi', 'griff501', 'octavien29', 'theazertor',
                           'aeliothys', 'ultra_rerebleue'];
@@ -196,6 +203,32 @@ const Validate = (() => {
           'scores condition #' + (index + 1) + ': min above max, no score meets it.');
       }
     });
+    const rules = requires.team || {};
+    const labels = (list) => (list || []).map((label) => String(label).trim().toLowerCase()).filter(Boolean);
+    if (rules.maxLevel !== undefined && rules.maxLevel !== null
+        && (!Number.isInteger(rules.maxLevel) || rules.maxLevel < 1)) {
+      say(found, 'error',
+        'requires.team.maxLevel doit être un nombre entier d’au moins 1.',
+        'requires.team.maxLevel must be a whole number of at least 1.');
+    }
+    const torn = labels(rules.allowedLabels).filter((label) => labels(rules.bannedLabels).includes(label));
+    if (torn.length) {
+      say(found, 'warn',
+        'requires.team autorise et interdit à la fois ' + torn.join(', ') + ' : l’interdiction l’emporte.',
+        'requires.team both allows and bans ' + torn.join(', ') + ': banned wins.');
+    }
+    const strange = [...new Set(labels(rules.allowedLabels).concat(labels(rules.bannedLabels)))]
+      .filter((label) => !COBBLEMON_LABELS.has(label));
+    if (strange.length) {
+      say(found, 'info',
+        'requires.team : Cobblemon n’a pas de label ' + strange.join(', ') + '. Normal s’il vient d’un pack de Pokémon ; sinon, vérifie l’orthographe.',
+        'requires.team: Cobblemon has no label ' + strange.join(', ') + '. Fine if it comes from a Pokémon pack; otherwise check the spelling.');
+    }
+    if (rules.heal && !['before', 'after', 'both'].includes(String(rules.heal).toLowerCase())) {
+      say(found, 'warn',
+        'requires.team.heal « ' + rules.heal + ' » inconnu : personne n’est soigné. Attendu : before, after ou both.',
+        'Unknown requires.team.heal “' + rules.heal + '”: nobody is healed. Expected before, after or both.');
+    }
     if (requires.hint && requires.details !== false) {
       say(found, 'warn',
         'requires.hint n’est montré que si details vaut false.',

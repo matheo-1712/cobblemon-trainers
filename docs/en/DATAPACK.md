@@ -358,6 +358,7 @@ in the Battle Phone.
 | `party` | Pokémon the player has to have with them: `pokemon` is written the way `/pokespawn` takes it, `count` says how many. **Never taken** |
 | `advancement` | An advancement that must have been earned, vanilla or from a pack |
 | `scores` | Scoreboard scores: `objective`, `min` and/or `max` (inclusive; with neither, at least 1), `label` to replace the objective's display name |
+| `team` | [Rules on the player's whole party](#rules-on-the-players-team): maximum level, labels, healing |
 | `hidden` | `true` by default: the trainer is absent from the Battle Phone while locked. `false` keeps them there, locked and with their conditions shown |
 | `message` | What the trainer answers. By default, a line from the mod - the list of what is missing is appended either way |
 | `details` | `true` by default. `false` keeps the list of what is missing quiet, in the refusal as in the Battle Phone |
@@ -378,6 +379,42 @@ in the Battle Phone.
 - `details: false` only hides **what** the conditions are: `/cobblemontrainers list` still
   counts them, being the operator's view.
 - The refusal is returned **before** the battle is built: no healed team, no music.
+
+### Rules on the player's team
+
+`party` asks for one given Pokémon; `team` says what **the whole party** has to respect.
+
+```json
+"requires": {
+  "team": {
+    "maxLevel": 50,
+    "allowedLabels": ["gen1", "gen2"],
+    "bannedLabels": ["legendary", "mythical"],
+    "heal": "before"
+  }
+}
+```
+
+| Field | Default | What it does |
+| --- | --- | --- |
+| `maxLevel` | - | Maximum level, inclusive. The Pokémon's real level, even in a format that adjusts it |
+| `allowedLabels` | `[]` | Every Pokémon needs **at least one** of these labels |
+| `bannedLabels` | `[]` | No Pokémon may have any. Banned wins over allowed |
+| `heal` | - | Heals the player's party: `before`, `after` (won or lost) or `both` |
+
+- **Labels are those of Cobblemon's species**: `gen1` to `gen9`, `legendary`, `mythical`,
+  `restricted`, `ultra_beast`, `paradox`, `powerhouse`, `starter`, `baby`, `fossil`,
+  `alolan_form`, `galarian_form`, `hisuian_form`... Those a pack adds to its species work too; to
+  name them, translate `cobblemon-trainers.label.<label>`.
+- **The form is what counts**: an Alolan Raichu is `gen7`, not `gen1`.
+- The refusal names the Pokémon to leave behind. A fainted one counts like the others.
+- **These rules never hide the trainer**, even with `hidden: true`: they would vanish from the
+  Battle Phone for a legendary taken along, without a word to the player. `hidden` only follows
+  the other conditions.
+- `heal` alone locks nothing. With `before` or `both`, a player whose party is wiped out may
+  battle; the healing only happens if the battle opens.
+- A label no species has is reported in the log when a player shows up.
+- A [league](LEAGUES.md) looks at none of this, healing included.
 
 ## Advancements
 

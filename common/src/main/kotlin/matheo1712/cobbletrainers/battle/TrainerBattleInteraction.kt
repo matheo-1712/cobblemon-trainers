@@ -138,7 +138,8 @@ class TrainerBattleInteraction : NPCInteractConfiguration {
             val missing = TrainerLock.unmet(player, trainerId, definition)
             if (missing.isNotEmpty()) return TrainerLock.refusalLines(definition, missing)
 
-            partyRefusal(player, TrainerBattleFormats.of(definition.battle.format))?.let { return listOf(it) }
+            val healed = definition.teamRules()?.healsBefore == true
+            partyRefusal(player, TrainerBattleFormats.of(definition.battle.format), healed)?.let { return listOf(it) }
 
             return emptyList()
         }
@@ -166,10 +167,14 @@ class TrainerBattleInteraction : NPCInteractConfiguration {
          * Too few standing for a doubles or triples line-up is the second, and there our rule
          * and Cobblemon's agree exactly. The empty party, and any party shorter than the slots
          * it has to fill, is left to Cobblemon: it refuses those too and names the count.
+         *
+         * Neither is asked of a party about to be [healed] by `requires.team.heal`: there the pack
+         * chose to hand out that full team, and a wiped player is who it is for.
          */
-        private fun partyRefusal(player: ServerPlayer, format: BattleFormat): MutableComponent? {
+        private fun partyRefusal(player: ServerPlayer, format: BattleFormat, healed: Boolean): MutableComponent? {
             val party = player.party()
             if (!party.any()) return CobblemonTrainers.lang("chat.no_pokemon")
+            if (healed) return null
 
             val standing = party.count { !it.isFainted() }
             if (standing == 0) return CobblemonTrainers.lang("chat.no_healthy_pokemon")
@@ -237,7 +242,7 @@ class TrainerBattleInteraction : NPCInteractConfiguration {
             val gone = if (isGone(npc, player)) CobblemonTrainers.lang("chat.intro.trainer_gone") else null
             val refusal = gone
                 ?: busyRefusal(npc, player, definition)
-                ?: partyRefusal(player, TrainerBattleFormats.of(definition?.battle?.format))
+                ?: partyRefusal(player, TrainerBattleFormats.of(definition?.battle?.format), healsBefore(npc, definition))
             refusal?.let { refused ->
                 player.sendSystemMessage(refused.withStyle(ChatFormatting.GRAY))
                 return
@@ -280,6 +285,13 @@ class TrainerBattleInteraction : NPCInteractConfiguration {
             return false
         }
 
+        /**
+         * Whether the player's party is healed on the way in. Not in a league, which answers to no
+         * `requires` and runs its battles back to back on the same party.
+         */
+        private fun healsBefore(npc: NPCEntity, definition: TrainerDefinition?): Boolean =
+            definition?.teamRules()?.healsBefore == true && !LeagueRuns.isOpponent(npc)
+
         /** Asks Cobblemon for the battle, and passes its refusal on to the player. */
         private fun requestBattle(npc: NPCEntity, player: ServerPlayer, definition: TrainerDefinition?): Boolean {
             val format = TrainerBattleFormats.of(definition?.battle?.format)
@@ -298,6 +310,15 @@ class TrainerBattleInteraction : NPCInteractConfiguration {
                     TrainerHealing.beforeBattle(npc, definition)
                 }
                 TrainerLevelScaling.apply(npc, player, definition)
+            }
+
+            // Only for a battle that can open: `pvn` turns the others down, and a refusal must
+            // not be a free heal. Before the lead is picked, which skips the fainted.
+            val party = player.party()
+            if (healsBefore(npc, definition) && !player.isInBattle() && npc.party?.any() == true &&
+                party.count() >= format.battleType.slotsPerActor && TrainerHealing.isHurt(party)
+            ) {
+                party.heal()
             }
 
             val result = BattleBuilder.pvn(

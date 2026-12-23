@@ -373,6 +373,7 @@ le Battle Phone.
 | `party` | Pokémon à avoir dans son équipe : `pokemon` s'écrit comme pour `/pokespawn`, `count` dit combien. **Jamais pris** |
 | `advancement` | Un advancement à avoir obtenu, vanilla ou d'un pack |
 | `scores` | Scores du scoreboard : `objective`, `min` et/ou `max` (bornes incluses ; sans aucune, au moins 1), `label` pour remplacer le nom d'affichage de l'objectif |
+| `team` | [Règles sur toute l'équipe du joueur](#règles-sur-léquipe-du-joueur) : niveau maximum, labels, soin |
 | `hidden` | `true` par défaut : le dresseur est absent du Battle Phone tant qu'il est verrouillé. `false` l'y laisse, verrouillé et avec ses conditions affichées |
 | `message` | Ce que le dresseur répond. Par défaut, une phrase du mod - la liste de ce qui manque est ajoutée dans les deux cas |
 | `details` | `true` par défaut. `false` tait la liste de ce qui manque, dans le refus comme dans le Battle Phone |
@@ -397,6 +398,42 @@ le Battle Phone.
   compte toujours, c'est la vue de l'opérateur.
 - Le refus est renvoyé **avant** que le combat ne se construise : ni équipe soignée, ni
   musique.
+
+### Règles sur l'équipe du joueur
+
+`party` demande d'avoir un Pokémon précis ; `team` dit ce que **toute l'équipe** doit respecter.
+
+```json
+"requires": {
+  "team": {
+    "maxLevel": 50,
+    "allowedLabels": ["gen1", "gen2"],
+    "bannedLabels": ["legendary", "mythical"],
+    "heal": "before"
+  }
+}
+```
+
+| Champ | Défaut | Rôle |
+| --- | --- | --- |
+| `maxLevel` | - | Niveau maximum, inclus. C'est le vrai niveau du Pokémon, même dans un format qui l'ajuste |
+| `allowedLabels` | `[]` | Chaque Pokémon doit avoir **au moins un** de ces labels |
+| `bannedLabels` | `[]` | Aucun Pokémon ne doit en avoir. L'interdiction l'emporte sur l'autorisation |
+| `heal` | - | Soigne l'équipe du joueur : `before` (avant), `after` (après, gagné ou perdu) ou `both` |
+
+- **Les labels sont ceux des espèces de Cobblemon** : `gen1` à `gen9`, `legendary`, `mythical`,
+  `restricted`, `ultra_beast`, `paradox`, `powerhouse`, `starter`, `baby`, `fossil`,
+  `alolan_form`, `galarian_form`, `hisuian_form`... Ceux qu'un pack ajoute à ses espèces marchent
+  aussi ; pour leur donner un nom, traduis `cobblemon-trainers.label.<label>`.
+- **C'est la forme qui compte** : un Raichu d'Alola est `gen7`, pas `gen1`.
+- Le refus nomme les Pokémon à retirer. Un Pokémon K.O. compte comme les autres.
+- **Ces règles ne cachent jamais le dresseur**, même avec `hidden: true` : il disparaîtrait du
+  Battle Phone pour un légendaire emporté, sans rien dire au joueur. `hidden` ne suit que les
+  autres conditions.
+- `heal` seul ne ferme rien. Avec `before` ou `both`, un joueur dont l'équipe est K.O. peut
+  combattre ; le soin n'a lieu que si le combat s'ouvre.
+- Un label qu'aucune espèce ne porte est signalé dans les logs quand un joueur se présente.
+- Une [ligue](LIGUES.md) ne consulte rien de tout cela, soin compris.
 
 ## Advancements
 

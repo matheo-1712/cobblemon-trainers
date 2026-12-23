@@ -57,8 +57,18 @@ data class TrainerDefinition(
     val entity: TrainerEntitySettings = TrainerEntitySettings()
 ) {
 
-    /** The requirements to challenge this trainer, or null when it declares none that matter. */
+    /**
+     * The requirements to challenge this trainer, or null when it declares none that matter.
+     *
+     * A trainer that only sets rules on the player's team reads as not `hidden`, whatever it
+     * says: it would otherwise vanish from the battle phone for a legendary taken along, and
+     * come back once it is left at the PC, with nothing to tell the player why.
+     */
     fun requirements(): TrainerRequirements? = requires?.takeIf { !it.isEmpty }
+        ?.let { if (it.hidden && !it.hasMilestones) it.copy(hidden = false) else it }
+
+    /** The rules on the player's team, with the healing [requirements] says nothing about. */
+    fun teamRules(): TrainerTeamRules? = requires?.team
 
     /**
      * Whether a player may summon this trainer from the battle phone. [location] only restricts

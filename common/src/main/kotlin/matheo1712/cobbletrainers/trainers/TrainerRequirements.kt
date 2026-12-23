@@ -21,6 +21,8 @@ import net.minecraft.resources.ResourceLocation
  * @param advancement An advancement the player must have completed. Any ID works, vanilla or
  *   from a pack, which is how a requirement the mod knows nothing about gets expressed.
  * @param scores Scoreboard values the player must hold - see [TrainerScoreRequirement].
+ * @param team What the whole party has to respect - level, labels - and whether the player is
+ *   healed around the battle. See [TrainerTeamRules]: it refuses, but never hides.
  * @param hidden Whether the trainer is left out of the battle phone while locked. True by
  *   default: a locked trainer is a secret until it is not. Set it to false for a league whose
  *   road you want players to see ahead of time.
@@ -39,6 +41,7 @@ data class TrainerRequirements(
     val party: List<TrainerPartyRequirement> = emptyList(),
     val advancement: String? = null,
     val scores: List<TrainerScoreRequirement> = emptyList(),
+    val team: TrainerTeamRules? = null,
     val hidden: Boolean = true,
     val message: String? = null,
     val details: Boolean = true,
@@ -47,8 +50,12 @@ data class TrainerRequirements(
 
     /** A block holding only presentation fields locks nothing. */
     val isEmpty: Boolean
-        get() = defeated.isEmpty() && victories?.isEmpty != false && items.isEmpty() && party.isEmpty() &&
-            advancement.isNullOrBlank() && scores.isEmpty()
+        get() = !hasMilestones && team?.isEmpty != false
+
+    /** Whether anything but [team] is asked: what a player achieves once, and what may hide a trainer. */
+    val hasMilestones: Boolean
+        get() = !(defeated.isEmpty() && victories?.isEmpty != false && items.isEmpty() && party.isEmpty() &&
+            advancement.isNullOrBlank() && scores.isEmpty())
 
     /** The pack's [hint] as a component, or null when it wrote none. */
     fun hintLine(): Component? = hint?.takeIf { it.isNotBlank() }?.let { Component.translatable(it) }
@@ -56,6 +63,7 @@ data class TrainerRequirements(
     /** Logs what Gson accepted and the pack cannot have meant. */
     fun validate(id: ResourceLocation) {
         scores.forEach { it.validate(id) }
+        team?.validate(id)
         if (!hint.isNullOrBlank() && details) {
             warnTrainer(id, "requires.hint is only shown when requires.details is false. Set it, or remove the hint.")
         }
