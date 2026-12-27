@@ -1,6 +1,6 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "cobblemon-trainers:item/template_battle_phone",
   "textures": {
-    "layer0": "cobblemon-trainers:item/battle_phone_yellow"
+    "phone": "cobblemon-trainers:item/battle_phone_yellow"
   }
 }
