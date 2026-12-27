@@ -1,0 +1,6 @@
+{
+  "parent": "cobblemon-trainers:item/template_battle_phone",
+  "textures": {
+    "phone": "cobblemon-trainers:item/battle_phone_black"
+  }
+}

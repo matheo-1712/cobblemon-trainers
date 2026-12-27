@@ -20,7 +20,7 @@ language files included, with the `sounds.json` written for you.
   [Advancements](#advancements) · [Calling a trainer over](SPAWNING.md)
 - [Rematches and rewards](#rematches-and-rewards) ·
   [Farmable or not](#farmable-or-not) · [Progress tracking](#progress-tracking)
-- [The team format](#the-team-format) · [The `Aspects:` line](#the-aspects-line) ·
+- [The team format](#the-team-format) · [Randomly drawn team](#randomly-drawn-team) · [The `Aspects:` line](#the-aspects-line) ·
   [The `Fallback Item:` line](#the-fallback-item-line)
 - [Skins](#skins) · [Dressing a trainer](COSMETICS.md) ·
   [Battle music](#battle-music) ·
@@ -150,6 +150,7 @@ Everything is optional: `{}` is a valid trainer, if not a very interesting one.
 | `skin` | Steve | [Skin](#skins) |
 | `team` | `[]` | The team, **one Pokémon per entry**, in [Showdown format](#the-team-format) |
 | `teams` | `[]` | Teams by level tier: `{"maxLevel": 15, "team": [...]}`. When the battle opens, the first whose `maxLevel` ≥ the trainer's level replaces `team`; past all of them, `team` |
+| `teamPool` | - | Pokémon [drawn before each battle](#randomly-drawn-team) to complete `team` |
 | `battle` | - | The battle itself, below |
 | `messages` | - | What the trainer says |
 | `progress` | - | What beating them changes |
@@ -255,7 +256,7 @@ in the dialogue box, before the battle, rather than let it lock up.
 All of them go through Cobblemon's dialogue box, never the chat. `hit` is only said by an
 invulnerable trainer, and only to a melee blow; anywhere else it is ignored and the load says so.
 Without `alreadyDefeated`, the mod answers with its own line; it is only said by a
-`"rematch": "never"` trainer or one with a `cooldown`, and anywhere else the load says so. It is also the chat answer to a
+`"rematch": "never"` trainer or one with a `cooldown`, and anywhere else the load says so. It is also the answer to a
 call from the [Battle Phone](SPAWNING.md).
 
 A trainer who refuses the battle says so in the same box, in place of `greeting` and without the
@@ -357,6 +358,7 @@ in the Battle Phone.
 | `party` | Pokémon the player has to have with them: `pokemon` is written the way `/pokespawn` takes it, `count` says how many. **Never taken** |
 | `advancement` | An advancement that must have been earned, vanilla or from a pack |
 | `scores` | Scoreboard scores: `objective`, `min` and/or `max` (inclusive; with neither, at least 1), `label` to replace the objective's display name |
+| `team` | [Rules on the player's whole party](#rules-on-the-players-team): maximum level, labels, healing |
 | `hidden` | `true` by default: the trainer is absent from the Battle Phone while locked. `false` keeps them there, locked and with their conditions shown |
 | `message` | What the trainer answers. By default, a line from the mod - the list of what is missing is appended either way |
 | `details` | `true` by default. `false` keeps the list of what is missing quiet, in the refusal as in the Battle Phone |
@@ -377,6 +379,42 @@ in the Battle Phone.
 - `details: false` only hides **what** the conditions are: `/cobblemontrainers list` still
   counts them, being the operator's view.
 - The refusal is returned **before** the battle is built: no healed team, no music.
+
+### Rules on the player's team
+
+`party` asks for one given Pokémon; `team` says what **the whole party** has to respect.
+
+```json
+"requires": {
+  "team": {
+    "maxLevel": 50,
+    "allowedLabels": ["gen1", "gen2"],
+    "bannedLabels": ["legendary", "mythical"],
+    "heal": "before"
+  }
+}
+```
+
+| Field | Default | What it does |
+| --- | --- | --- |
+| `maxLevel` | - | Maximum level, inclusive. The Pokémon's real level, even in a format that adjusts it |
+| `allowedLabels` | `[]` | Every Pokémon needs **at least one** of these labels |
+| `bannedLabels` | `[]` | No Pokémon may have any. Banned wins over allowed |
+| `heal` | - | Heals the player's party: `before`, `after` (won or lost) or `both` |
+
+- **Labels are those of Cobblemon's species**: `gen1` to `gen9`, `legendary`, `mythical`,
+  `restricted`, `ultra_beast`, `paradox`, `powerhouse`, `starter`, `baby`, `fossil`,
+  `alolan_form`, `galarian_form`, `hisuian_form`... Those a pack adds to its species work too; to
+  name them, translate `cobblemon-trainers.label.<label>`.
+- **The form is what counts**: an Alolan Raichu is `gen7`, not `gen1`.
+- The refusal names the Pokémon to leave behind. A fainted one counts like the others.
+- **These rules never hide the trainer**, even with `hidden: true`: they would vanish from the
+  Battle Phone for a legendary taken along, without a word to the player. `hidden` only follows
+  the other conditions.
+- `heal` alone locks nothing. With `before` or `both`, a player whose party is wiped out may
+  battle; the healing only happens if the battle opens.
+- A label no species has is reported in the log when a player shows up.
+- A [league](LEAGUES.md) looks at none of this, healing included.
 
 ## Advancements
 
@@ -584,9 +622,14 @@ Trainers - 0 / 1
 ```
 
 The **Battle Phone** item (`cobblemon-trainers:battle_phone`) shows an ordinary player the same
-thing, in a screen: one tab per datapack, a heading per category, each trainer's skin and their
-state. It also shows **a trainer's team once they have been beaten**, models and all - before
-that the six slots stay empty, the server flatly refusing to send the team.
+thing, in a screen: one page per datapack, a heading per category, each trainer's skin and their
+state, with a search field and filters. It also shows **a trainer's team once they have been
+beaten**, models and all - before that, one Poké Ball per Pokémon only says how many there are,
+the server refusing to send the team.
+
+The trainer's page tells the rest before the battle: the conditions still missing, the rules on
+the team and whether the player's own follows them (unless `requires.details` is `false`), the
+wait before a rematch, and the free healing.
 
 After a victory, the music button plays the trainer's theme if they have one. Clicking again, selecting another trainer or closing the phone stops the preview; battle music takes priority.
 
@@ -596,7 +639,7 @@ Three differences between the two:
   shows them, along with how many conditions are left. That is the operator's view.
 - `"listed": false` takes the trainer out of both. It is a display setting, not a memory one:
   wins are still recorded, so `rematch` and `firstWinOnly` keep working.
-- The demo trainers shipped with the mod appear in both, in their own tab - your namespace
+- The demo trainers shipped with the mod appear in both, on their own page - your namespace
   makes yours.
 
 ## The team format
@@ -647,6 +690,41 @@ Three details that catch people out:
   in full (`minecraft:stick`) to settle any doubt.
 - **Stat abbreviations are translated by the mod**: `HP`, `Atk`, `Def`, `SpA`, `SpD`, `Spe`, and
   the long names. An abbreviation outside that list is ignored silently.
+
+## Randomly drawn team
+
+`teamPool` completes `team` with Pokémon **drawn before each battle**: a rematch is no longer the
+same fight. `team` becomes the fixed core, always there and always first.
+
+```json
+"team": ["Lapras\nLevel: 40\n- Surf"],
+"teamPool": {
+  "count": 2,
+  "pokemon": ["Vaporeon\n- Surf", "Starmie\n- Psychic", "Gyarados\n- Waterfall", "Slowbro\n- Yawn"]
+}
+```
+
+| Field | Default | What it does |
+| --- | --- | --- |
+| `count` | enough to reach 6 | How many are drawn, never the same one twice |
+| `pokemon` | `[]` | The pool, written like `team` |
+
+- **Without `team`**, the whole team is drawn.
+- **The written order is kept** among those drawn: an ace written last stays last when it comes out.
+- **With `teams`, each tier has its own `teamPool`**, beside its `team`. The one at the root only
+  serves past the tiers: a level 60 pool never completes a beginner's team.
+
+  ```json
+  "teams": [{ "maxLevel": 20, "team": ["Squirtle"], "teamPool": { "count": 1, "pokemon": ["Psyduck", "Poliwag"] } }]
+  ```
+
+- The [versus screen](INTROS.md) shows the team drawn, the one about to fight.
+- With `"healParty": false`, a worn team is kept: drawing again would heal it. The next draw waits
+  until it is whole again.
+- The Battle Phone shows **the last team the player beat**. Neither a `/reload` nor a new draw
+  changes it.
+- A pool that changes nothing - empty, too small, or with no room left in the team - is reported
+  at load.
 
 ## The `Aspects:` line
 

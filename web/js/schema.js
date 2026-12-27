@@ -229,6 +229,22 @@ const SCHEMA = (() => {
           { k: 'label', t: 'str', def: '', l: t('Nom affiché', 'Label'),
             h: t('Vide = le nom d’affichage de l’objectif.', 'Empty = the objective’s display name.') }
         ] },
+      { k: 'team', t: 'group', l: t('Règles sur l’équipe du joueur', 'Rules on the player’s team'),
+        doc: 'DATAPACK.md#règles-sur-léquipe-du-joueur',
+        h: t('Toute l’équipe doit les respecter. Elles ne cachent jamais le dresseur.',
+             'The whole party has to follow them. They never hide the trainer.'),
+        fields: [
+          { k: 'maxLevel', t: 'num', def: null, min: 1, l: t('Niveau maximum', 'Maximum level') },
+          { k: 'allowedLabels', t: 'strlist', def: [], l: t('Labels autorisés', 'Allowed labels'),
+            h: t('Chaque Pokémon doit en avoir au moins un : gen1, starter… Vide = tous.',
+                 'Every Pokémon needs at least one: gen1, starter… Empty = any.') },
+          { k: 'bannedLabels', t: 'strlist', def: [], l: t('Labels interdits', 'Banned labels'),
+            h: t('Aucun Pokémon ne doit en avoir : legendary, mythical, paradox…',
+                 'No Pokémon may have one: legendary, mythical, paradox…') },
+          { k: 'heal', t: 'sel', def: '', l: t('Soigner l’équipe du joueur', 'Heal the player’s party'),
+            options: [['', t('Non', 'No')], ['before', t('Avant le combat', 'Before the battle')],
+                      ['after', t('Après, gagné ou perdu', 'After, won or lost')], ['both', t('Avant et après', 'Before and after')]] }
+        ] },
       { k: 'hidden', t: 'bool', def: true, l: t('Caché tant qu’il est verrouillé', 'Hidden while locked') },
       { k: 'message', t: 'text', def: '', l: t('Ce qu’il répond', 'What he answers') },
       { k: 'details', t: 'bool', def: true, l: t('Détailler ce qui manque', 'Spell out what is missing'),

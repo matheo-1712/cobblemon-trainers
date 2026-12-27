@@ -142,4 +142,6 @@ last battle of a tournament that counts.
   blocks away, on the same floor. If there is none, the tournament stops.
 - A `/reload` or a restart in the middle of a tournament loses it; the trainer left in the world
   is removed on load.
-- The Battle Phone does not show leagues yet.
+- The Battle Phone shows leagues in their own tab: the host, the trainers in order, the rewards.
+  An unlisted trainer, or a locked and hidden one, stays "???" there until the player has beaten
+  them. A league cannot be entered from the phone.

@@ -2,10 +2,11 @@ package matheo1712.cobbletrainers.network
 
 import io.netty.buffer.ByteBuf
 import matheo1712.cobbletrainers.CobblemonTrainers
+import matheo1712.cobbletrainers.league.TrainerLeagues
+import matheo1712.cobbletrainers.phone.BattlePhoneListing
 import matheo1712.cobbletrainers.platform.Platform
-import matheo1712.cobbletrainers.trainers.TrainerDefinition
-import matheo1712.cobbletrainers.trainers.TrainerLock
 import matheo1712.cobbletrainers.trainers.TrainerRegistry
+import matheo1712.cobbletrainers.trainers.TrainerSkin
 import matheo1712.cobbletrainers.trainers.TrainerSkins
 import net.minecraft.network.codec.ByteBufCodecs
 import net.minecraft.network.codec.StreamCodec
@@ -44,19 +45,29 @@ object TrainerSkinNetworking {
     private fun sendSkin(player: ServerPlayer, rawId: String) {
         if (!Platform.current.canSend(player, TrainerSkinPayload.TYPE)) return
 
-        val id = ResourceLocation.tryParse(rawId) ?: return
-        // Only trainers a listing could have shown this player: the request comes from a
-        // client, so it is the client's word that the ID is one it was offered - and a hidden
-        // trainer was never offered.
-        val definition = TrainerRegistry.get(id)
-            ?.takeIf { it.progress.listed && !TrainerLock.isHiddenFrom(player, id, it) }
-            ?: run {
-                Platform.current.send(player, TrainerSkinPayload(rawId, "default", ByteArray(0)))
-                return
-            }
-
-        pushSkin(player, rawId, definition)
+        val skin = askedFor(player, rawId)
+        if (skin == null) Platform.current.send(player, TrainerSkinPayload(rawId, "default", ByteArray(0)))
+        else pushSkin(player, rawId, skin)
     }
+
+    /**
+     * The skin behind a requested ID, or null when this player has no business asking: the
+     * request comes from a client, so it is the client's word that it was offered this one.
+     */
+    private fun askedFor(player: ServerPlayer, rawId: String): TrainerSkin? {
+        if (rawId.startsWith(LEAGUE_HOST)) {
+            return ResourceLocation.tryParse(rawId.removePrefix(LEAGUE_HOST))
+                ?.let(TrainerLeagues::get)?.definition?.host?.skin
+        }
+        val id = ResourceLocation.tryParse(rawId) ?: return null
+        return TrainerRegistry.get(id)?.takeIf { BattlePhoneListing.isKnownTo(player, id, it) }?.skin
+    }
+
+    /**
+     * What a league's host is asked for under, in front of the league's ID. The mark is one no
+     * [ResourceLocation] can hold, so it never collides with a trainer.
+     */
+    const val LEAGUE_HOST = "league!"
 
     /**
      * Sends a trainer's skin to a client that has not asked for it, for a screen about to need
@@ -67,11 +78,11 @@ object TrainerSkinNetworking {
      * The resolution is the same, so a skin resolved for one screen is served to the other from
      * the [TrainerSkins] cache, and the client files both under one entry.
      */
-    fun pushSkin(player: ServerPlayer, rawId: String, definition: TrainerDefinition) {
+    fun pushSkin(player: ServerPlayer, rawId: String, skin: TrainerSkin) {
         if (!Platform.current.canSend(player, TrainerSkinPayload.TYPE)) return
 
         val server = player.server
-        TrainerSkins.resolveAsync(server, definition.skin) { texture ->
+        TrainerSkins.resolveAsync(server, skin) { texture ->
             server.execute {
                 if (player.hasDisconnected()) return@execute
                 Platform.current.send(
@@ -80,9 +91,9 @@ object TrainerSkinNetworking {
                         trainerId = rawId,
                         model = texture?.model?.name?.lowercase() ?: "default",
                         texture = texture?.texture ?: ByteArray(0),
-                        modelResource = definition.skin.modelId()?.toString() ?: "",
-                        aspects = definition.skin.modelAspects().toList(),
-                        textureResource = definition.skin.textureId()?.toString() ?: ""
+                        modelResource = skin.modelId()?.toString() ?: "",
+                        aspects = skin.modelAspects().toList(),
+                        textureResource = skin.textureId()?.toString() ?: ""
                     )
                 )
             }

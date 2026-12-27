@@ -4,6 +4,7 @@ import matheo1712.cobbletrainers.CobblemonTrainers
 import net.minecraft.core.HolderLookup
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.nbt.ListTag
+import net.minecraft.nbt.LongTag
 import net.minecraft.nbt.StringTag
 import net.minecraft.nbt.Tag
 import net.minecraft.resources.ResourceLocation
@@ -40,6 +41,13 @@ class TrainerProgress : SavedData() {
      */
     private val lastWins = mutableMapOf<ResourceLocation, MutableMap<UUID, Long>>()
 
+    /**
+     * Trainer ID -> the team each player last beat it with, for a trainer that draws from a
+     * [TrainerTeamPool]. Kept as the Showdown entries rather than as indices: a `/reload` that
+     * reorders the pool must not change what a player remembers facing.
+     */
+    private val facedTeams = mutableMapOf<ResourceLocation, MutableMap<UUID, List<String>>>()
+
     fun hasDefeated(trainer: ResourceLocation, player: UUID): Boolean =
         defeatedBy[trainer]?.contains(player) == true
 
@@ -67,6 +75,15 @@ class TrainerProgress : SavedData() {
         return firstWin
     }
 
+    /** Remembers the team that player has just beaten. */
+    fun recordTeam(trainer: ResourceLocation, player: UUID, team: List<String>) {
+        facedTeams.getOrPut(trainer) { mutableMapOf() }[player] = team.toList()
+        setDirty()
+    }
+
+    /** The team that player last beat this trainer with, or null when none was recorded. */
+    fun facedTeam(trainer: ResourceLocation, player: UUID): List<String>? = facedTeams[trainer]?.get(player)
+
     /**
      * Takes a victory back, for `/defeattrainer … reset`. A trainer nobody has beaten any more
      * drops out of the map rather than keeping an empty set around.
@@ -77,12 +94,16 @@ class TrainerProgress : SavedData() {
         val players = defeatedBy[trainer] ?: return false
         if (!players.remove(player)) return false
         if (players.isEmpty()) defeatedBy.remove(trainer)
-        lastWins[trainer]?.let { times ->
-            times.remove(player)
-            if (times.isEmpty()) lastWins.remove(trainer)
-        }
+        lastWins.forget(trainer, player)
+        facedTeams.forget(trainer, player)
         setDirty()
         return true
+    }
+
+    private fun <V> MutableMap<ResourceLocation, MutableMap<UUID, V>>.forget(trainer: ResourceLocation, player: UUID) {
+        val players = this[trainer] ?: return
+        players.remove(player)
+        if (players.isEmpty()) remove(trainer)
     }
 
     fun hasCompletedLeague(league: ResourceLocation, player: UUID): Boolean =
@@ -104,15 +125,18 @@ class TrainerProgress : SavedData() {
     override fun save(tag: CompoundTag, registries: HolderLookup.Provider): CompoundTag {
         tag.put(DEFEATED_KEY, write(defeatedBy))
         tag.put(LEAGUES_KEY, write(completedBy))
-        tag.put(LAST_WINS_KEY, writeTimes(lastWins))
+        tag.put(LAST_WINS_KEY, writePerPlayer(lastWins, LongTag::valueOf))
+        tag.put(TEAMS_KEY, writePerPlayer(facedTeams) { team ->
+            ListTag().apply { team.forEach { add(StringTag.valueOf(it)) } }
+        })
         return tag
     }
 
-    private fun writeTimes(records: Map<ResourceLocation, Map<UUID, Long>>): CompoundTag {
+    private fun <V> writePerPlayer(records: Map<ResourceLocation, Map<UUID, V>>, write: (V) -> Tag): CompoundTag {
         val entries = CompoundTag()
-        records.forEach { (id, times) ->
+        records.forEach { (id, values) ->
             val players = CompoundTag()
-            times.forEach { (player, at) -> players.putLong(player.toString(), at) }
+            values.forEach { (player, value) -> players.put(player.toString(), write(value)) }
             if (!players.isEmpty) entries.put(id.toString(), players)
         }
         return entries
@@ -136,6 +160,7 @@ class TrainerProgress : SavedData() {
         private const val DEFEATED_KEY = "defeated"
         private const val LEAGUES_KEY = "leagues"
         private const val LAST_WINS_KEY = "last_wins"
+        private const val TEAMS_KEY = "faced_teams"
 
         /**
          * The data fixer type is only consulted when the saved version is older than the
@@ -156,7 +181,10 @@ class TrainerProgress : SavedData() {
             read(tag.getCompound(DEFEATED_KEY), progress.defeatedBy)
             // Absent from a file written before leagues existed, which reads as an empty one.
             read(tag.getCompound(LEAGUES_KEY), progress.completedBy)
-            readTimes(tag.getCompound(LAST_WINS_KEY), progress.lastWins)
+            readPerPlayer(tag.getCompound(LAST_WINS_KEY), progress.lastWins) { players, key -> players.getLong(key) }
+            readPerPlayer(tag.getCompound(TEAMS_KEY), progress.facedTeams) { players, key ->
+                players.getList(key, Tag.TAG_STRING.toInt()).map { it.asString }
+            }
             return progress
         }
 
@@ -172,13 +200,17 @@ class TrainerProgress : SavedData() {
             }
         }
 
-        private fun readTimes(entries: CompoundTag, into: MutableMap<ResourceLocation, MutableMap<UUID, Long>>) {
+        private fun <V> readPerPlayer(
+            entries: CompoundTag,
+            into: MutableMap<ResourceLocation, MutableMap<UUID, V>>,
+            read: (CompoundTag, String) -> V
+        ) {
             for (key in entries.allKeys) {
                 val id = parseId(key) ?: continue
                 val players = entries.getCompound(key)
-                val times = players.allKeys
-                    .mapNotNull { raw -> parseUuid(raw)?.let { it to players.getLong(raw) } }
-                if (times.isNotEmpty()) into[id] = times.toMap(mutableMapOf())
+                val values = players.allKeys
+                    .mapNotNull { raw -> parseUuid(raw)?.let { it to read(players, raw) } }
+                if (values.isNotEmpty()) into[id] = values.toMap(mutableMapOf())
             }
         }
 

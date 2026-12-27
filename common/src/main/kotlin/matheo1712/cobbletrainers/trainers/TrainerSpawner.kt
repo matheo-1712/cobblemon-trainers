@@ -4,6 +4,7 @@ import com.cobblemon.mod.common.api.npc.NPCClasses
 import com.cobblemon.mod.common.api.storage.party.NPCPartyStore
 import com.cobblemon.mod.common.entity.npc.NPCEntity
 import matheo1712.cobbletrainers.CobblemonTrainers
+import matheo1712.cobbletrainers.life.TrainerHealing
 import matheo1712.cobbletrainers.parser.ShowdownTeamParser
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.ResourceLocation
@@ -176,15 +177,34 @@ object TrainerSpawner {
     }
 
     /**
-     * Builds the party of the level tier [level] falls in, and records that tier on the entity.
-     * The caller refreshes the aspects.
+     * Draws a new team before a battle, for a trainer with a `teamPool` at this [level]. Called
+     * before the versus screen, which may show the team: what it shows is what is fought.
+     *
+     * A `battle.healParty: false` trainer keeps the team it has while that team is hurt. Carrying
+     * damage over is the point of that setting, and a fresh draw would be a full heal; once the
+     * team is whole again - a healing machine - the next battle draws another.
+     */
+    fun redraw(npc: NPCEntity, definition: TrainerDefinition, trainerId: ResourceLocation, level: Int) {
+        if (!TrainerTeams.draws(definition, level)) return
+        if (!definition.battle.healParty && npc.party?.let(TrainerHealing::isHurt) == true) return
+
+        applyTeam(npc, definition, trainerId, level)
+        npc.updateAspects()
+    }
+
+    /**
+     * Builds the party of the level tier [level] falls in, drawing from its pool if it has one,
+     * and records both on the entity. The caller refreshes the aspects.
      */
     private fun applyTeam(npc: NPCEntity, definition: TrainerDefinition, trainerId: ResourceLocation, level: Int) {
         TrainerAspects.TEAM.set(npc.appliedAspects, TrainerTeams.keyFor(definition, level))
+        val drawn = TrainerTeams.draw(definition, level)
+        npc.appliedAspects.removeIf(TrainerAspects.DRAW::matches)
+        if (drawn.isNotEmpty()) npc.appliedAspects += TrainerAspects.DRAW.of(drawn)
 
         // The party is replaced even when this tier has nobody to give: keeping the previous tier's
         // Pokémon under the new tier's name would fight with a team no screen describes.
-        val team = TrainerTeams.teamFor(definition, level)
+        val team = TrainerTeams.teamFor(definition, level, drawn)
         if (team.isEmpty()) {
             if (npc.party != null) npc.party = NPCPartyStore(npc)
             return

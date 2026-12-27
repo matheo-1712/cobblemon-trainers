@@ -145,18 +145,24 @@ auront jamais. Un dresseur repéré par une structure ou une `area` mérite donc
 
 ## Ce que voit le joueur
 
-Sur la fiche du dresseur, sous son équipe :
+Sur la fiche du dresseur :
 
-- **Une ligne de lieu**, `Se trouve : dans les mesas, la nuit`. Elle est visible avant d'avoir
+- **Une ligne de lieu**, `Lieu : dans les mesas, la nuit`. Elle est visible avant d'avoir
   battu le dresseur - contrairement à son équipe, qui est une récompense.
-- **Un bouton Appeler**, à droite. Il n'existe que pour un dresseur appelable.
+- **Un bouton Appeler**, en bas à droite. Le même est sur la ligne du dresseur, dans la liste,
+  quand l'appeler marcherait tout de suite.
 
-Le bouton est grisé pour un dresseur déjà battu qui refuse la revanche
-(`"progress": { "rematch": "never" }`). Le survoler dit pourquoi.
+Le bouton est grisé quand l'appel ne donnerait rien, et le survoler dit pourquoi : dresseur en
+`notCallable`, conditions à remplir, équipe refusée, délai avant la revanche, ou dresseur battu
+qui la refuse (`"progress": { "rematch": "never" }`).
 
-Le bouton n'est **pas** grisé quand le joueur est au mauvais endroit : le client ne sait pas où
-le joueur se trouve par rapport à la condition, il sait seulement comment elle se lit. C'est le
-serveur qui répond, dans le chat, en listant ce qui manque :
+Il est grisé aussi quand le joueur n'est pas au bon endroit : la fiche dit alors où aller, et
+passe au vert une fois sur place. Le téléphone le sait **au moment où il s'ouvre** : arrivé dans
+le bon biome, il faut le rouvrir. Le filtre **Appelables ici** ne garde que ceux qui viendraient.
+
+L'appel se passe dans le téléphone. Ça sonne, puis le dresseur répond : il dit où il arrive et le
+téléphone se range, ou il refuse et l'écran dit pourquoi, sans rien fermer. C'est toujours le
+serveur qui décide ; si la nuit est tombée entre-temps, par exemple, il répond :
 
 ```
 Ace du Solo n'est pas ici. Cherche-le :
@@ -164,15 +170,15 @@ Ace du Solo n'est pas ici. Cherche-le :
 - la nuit
 ```
 
-Appuyer sur le bouton ferme le Battle Phone : la réponse est un message de chat, et il faut
-pouvoir le lire.
+Seule l'arrivée est aussi écrite dans le chat, pour retrouver les coordonnées une fois le
+téléphone rangé.
 
 ## Ce que fait le mod
 
 À l'appel, dans cet ordre :
 
 1. Le dresseur existe, est listé, et n'est pas masqué pour ce joueur.
-2. Il déclare un bloc `location`.
+2. Il ne porte pas `notCallable: true`.
 3. Le joueur remplit son `requires` - voir [les conditions de
    combat](DATAPACK.md#conditions-pour-combattre). **Un dresseur verrouillé n'est jamais
    appelable.**
@@ -187,7 +193,7 @@ Puis :
 - Le dresseur qu'avait déjà appelé ce joueur est renvoyé. **Un seul dresseur appelé par
   joueur.**
 - Le nouveau apparaît entre 10 et 20 blocs, tourné vers le joueur.
-- Le joueur reçoit un message avec les coordonnées. **Lui seul.**
+- Le joueur reçoit les coordonnées, dans le téléphone et dans le chat. **Lui seul.**
 
 Ensuite :
 
@@ -255,7 +261,7 @@ l'appel est refusé - le joueur regagne la terre ferme et réessaie.
 Puis, en jeu :
 
 - `/cobblemontrainers list` dit quels dresseurs sont chargés.
-- Ouvre le Battle Phone : un dresseur appelable a une ligne de lieu et un bouton.
+- Ouvre le Battle Phone : la fiche d'un dresseur appelable a une ligne de lieu et un bouton.
 - `/cobblemontrainers spawn <id>` reste le moyen de tester un dresseur **sans** passer par son
   lieu.
 - Une valeur non comprise dans `location` est signalée dans le log du serveur au chargement -

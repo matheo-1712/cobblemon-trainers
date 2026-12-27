@@ -76,6 +76,18 @@ object TrainerAspects {
     val TEAM = text("trainer_team:")
 
     /**
+     * Which Pokémon of a `teamPool` the entity's party was completed with, as indices into the
+     * pool of its [TEAM] tier: `trainer_draw:0,3,7`. Absent without a pool. Saved with the party,
+     * so what a trainer holds is still known after a restart - see [TrainerTeams.heldBy].
+     */
+    @JvmField
+    val DRAW = TrainerAspect<List<Int>>(
+        "trainer_draw:",
+        { it.joinToString(",") },
+        { body -> body.split(',').mapNotNull(String::toIntOrNull) }
+    )
+
+    /**
      * One trinket a trainer wears: the place it hangs, then the item ID
      * (`trainer_trinket:wrist:mega_showdown:mega_bracelet`). These have no vanilla equipment
      * slot to sit in - see [TrainerOutfit].

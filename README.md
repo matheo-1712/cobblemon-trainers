@@ -10,14 +10,14 @@ Aucun dresseur n'apparaît tout seul : il est là parce qu'un administrateur l'a
 - **Équipes Showdown** : colle un export de Pokémon Showdown, objets, talents, natures, EV/IV et chromatiques compris
 - **Écran de versus** : annonce un champion avant le combat, façon Noir et Blanc, et se dessine calque par calque en datapack
 - **Bloc de dresseur** : un bloc invisible qui garde un dresseur à son poste et le fait revenir s'il est battu ou s'éloigne, même dans une structure
-- **Appel depuis le Battle Phone** : un dresseur ne vient que là où il l'a dit (biome, structure, heure, météo…)
+- **Battle Phone** : l'objet qui liste les dresseurs et les ligues du monde, et qui appelle un dresseur là où il l'a dit (biome, structure, heure, météo…)
 - **Skins** : celui d'un compte Minecraft, une image livrée par le pack ou un modèle NPC personnalisé
 - **Tenues** : armure, Poké Ball en main et objets clés portés sur sept endroits du corps
 - **Progression** : catégories, conditions pour être défié, revanches, récompenses et advancements
 - **IA réglable** : six niveaux de difficulté, du premier adversaire au champion qui joue pour gagner
 - **Gimmicks** : méga-évolution, Z-Move, dynamax et téracristal
 - **Dresseurs inclus** : des dresseurs iconiques prêts à combattre, et quelques secrets à débloquer
-- Compatible avec **Cobblemon BattlePhone** et **Cobblemon: Mega Showdown** (optionnels)
+- Compatible avec **Cobblemon: Mega Showdown** (optionnel)
 
 ## Prérequis
 
@@ -26,7 +26,6 @@ Aucun dresseur n'apparaît tout seul : il est là parce qu'un administrateur l'a
 - **Fabric** : Fabric Loader 0.19.5+, [Fabric API](https://modrinth.com/mod/fabric-api) et [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin)
 - **NeoForge** : NeoForge 21.1.251+ et [Kotlin for Forge](https://modrinth.com/mod/kotlin-for-forge) 5.12+
 - [Cobblemon](https://modrinth.com/mod/cobblemon) 1.8.0+
-- Cobblemon BattlePhone (optionnel)
 - [Cobblemon: Mega Showdown](https://modrinth.com/mod/cobblemon-mega-showdown) (optionnel, pour la méga-évolution, le Z-Move et le dynamax)
 
 ## Installation
@@ -49,7 +48,19 @@ Toutes demandent d'être opérateur. Le détail de chaque commande et du bloc de
 
 ## Le Battle Phone
 
-Les joueurs n'ont pas de commande : ils ont le **Battle Phone**, livré par le mod compagnon **Cobblemon BattlePhone**. Il liste les dresseurs du monde, ce qu'ils rapportent, ceux déjà vaincus, et permet d'appeler ceux qui déclarent un lieu.
+Les joueurs n'ont pas de commande : ils ont le **Battle Phone**. Clic droit pour l'ouvrir, ou la touche **B** (réglable) quand il est n'importe où dans l'inventaire. Il se rouvre là où on l'a laissé.
+
+Il a deux écrans : on agit sur celui du bas, et celui du haut montre ce qui aide à décider - ta progression et qui est appelable dans ton biome, l'aperçu du dresseur ou de la ligue que tu survoles, ta propre équipe avec ses niveaux et ses PV face à un adversaire, et le dresseur en personne pendant un appel. Les deux touches de gauche changent d'onglet, celles de droite passent au dresseur ou au pack précédent et suivant, comme les flèches du clavier.
+
+- **Dresseurs** : la liste par pack et par catégorie, avec une recherche et des filtres (à battre, appelables ici, revanche, verrouillés). La fiche d'un dresseur montre son équipe une fois vaincu, ses récompenses, son lieu, ce qu'il manque pour le défier et le délai avant la revanche.
+- **Ligues** : l'hôte, les dresseurs à battre dans l'ordre et les récompenses. Pour s'inscrire, il faut toujours aller voir l'hôte.
+- **Appeler** : le dresseur répond dans le téléphone, et dit où il arrive ou pourquoi il ne vient pas.
+
+Il existe en bleu, noir, vert, rose, rouge, blanc et jaune, et se fabrique avec un noigrume de sa couleur :
+
+<p align="center"><img src="https://raw.githubusercontent.com/matheo-1712/cobblemon-trainers/refs/heads/master/assets/battle_phone_craft.png" alt="Battle Phone recipe"></p>
+
+> **Cobblemon BattlePhone**, le mod à part qui livrait le téléphone, ne sert plus et n'est pas compatible : retire-le. Les téléphones déjà dans un monde sont conservés.
 
 ## Datapack
 

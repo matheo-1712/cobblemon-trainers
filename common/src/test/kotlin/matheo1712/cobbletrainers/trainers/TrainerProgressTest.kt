@@ -73,4 +73,17 @@ class TrainerProgressTest {
         val loaded = TrainerProgress.load(CompoundTag().apply { put("defeated", entries) })
         assertEquals(setOf(trainer), loaded.defeatedTrainersOf(player))
     }
+
+    @Test fun `the team faced is the last one, and goes with the victory`() {
+        val progress = TrainerProgress()
+        progress.recordVictory(trainer, player)
+        assertNull(progress.facedTeam(trainer, player))
+        progress.recordTeam(trainer, player, listOf("Pikachu"))
+        progress.recordTeam(trainer, player, listOf("Pikachu\n- Surf", "Snorlax"))
+        val loaded = TrainerProgress.load(progress.save(CompoundTag(), RegistryAccess.EMPTY))
+        assertEquals(listOf("Pikachu\n- Surf", "Snorlax"), loaded.facedTeam(trainer, player))
+        assertNull(loaded.facedTeam(trainer, other))
+        loaded.forgetVictory(trainer, player)
+        assertNull(loaded.facedTeam(trainer, player))
+    }
 }

@@ -51,10 +51,11 @@ def verify(path, version, loader="fabric"):
         jar.getinfo("matheo1712/cobbletrainers/CobblemonTrainers.class")
         jar.getinfo("matheo1712/cobbletrainers/battle/ai/TrainerBattleAI.class")
         jar.getinfo("assets/cobblemon-trainers/lang/en_us.json")
-        # The battle phone is its own mod now, Cobblemon BattlePhone: a copy left in this jar
-        # would register its items twice.
-        if any("battle_phone" in name or "/battlephone/" in name for name in names):
-            raise ValueError("Battle phone content in the Cobblemon Trainers jar")
+        # The battle phone is part of this mod: its items, its screen and its frame.
+        jar.getinfo("matheo1712/cobbletrainers/phone/BattlePhoneItems.class")
+        jar.getinfo("matheo1712/cobbletrainers/client/phone/BattlePhoneScreen.class")
+        jar.getinfo("assets/cobblemon-trainers/textures/gui/battle_phone/frame.png")
+        jar.getinfo("data/cobblemon-trainers/recipe/battle_phone.json")
         if any(name.startswith("data/cobblemonrlm/") for name in names):
             raise ValueError("Example trainers must not be bundled in the mod")
     print(f"Verified {loader} release {version}: {path}")

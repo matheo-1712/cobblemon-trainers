@@ -5,6 +5,7 @@ import matheo1712.cobbletrainers.client.cache.TrainerSkinCache
 import matheo1712.cobbletrainers.client.cache.TrainerSkinOverrides
 import matheo1712.cobbletrainers.client.gui.BattleIntroScreen
 import matheo1712.cobbletrainers.client.gui.TrainerSpawnerScreen
+import matheo1712.cobbletrainers.client.phone.BattlePhoneClient
 import matheo1712.cobbletrainers.client.platform.ClientPlatform
 import matheo1712.cobbletrainers.client.render.TrainerOutfitRenderer
 import matheo1712.cobbletrainers.network.BattleIntroPayload
@@ -18,27 +19,28 @@ import net.minecraft.server.packs.PackType
  * Client entrypoint.
  *
  * Trainers come from datapacks and fight on the server; what lives here is what only a client
- * can decide. Two screens - the trainer spawner's and the versus screen - and the skins a
- * screen draws without an entity to read them from. Two reports to the server: the party slot
- * the player has selected, which Cobblemon keeps client-side, and the trainers this client is
- * drawing, which catches the ghosts. And the battle theme, played here so that it can loop.
+ * can decide. Three screens - the trainer spawner's, the versus screen and the battle phone, the
+ * last looked after by [BattlePhoneClient] - and the skins a screen draws without an entity to
+ * read them from. Two reports to the server: the party slot the player has selected, which
+ * Cobblemon keeps client-side, and the trainers this client is drawing, which catches the ghosts.
+ * And the battle theme, played here so that it can loop.
  *
  * A trainer's clothes are drawn too, by [TrainerOutfitRenderer], but out of a mixin rather than
  * from here - all this owes it is a chance to drop what it baked when the resource packs change.
- * The battle phone is a mod of its own now, Cobblemon BattlePhone, built on this one.
  */
 object CobblemonTrainersClient {
 
     fun onInitializeClient() {
         ClientPokemonSelection.register()
         ClientTrainerSightings.register()
+        BattlePhoneClient.register()
 
         ClientPlatform.current.receive(OpenTrainerSpawnerPayload.TYPE) { payload, client ->
             client.setScreen(TrainerSpawnerScreen(payload))
         }
 
-        // Skins a screen draws without an entity to read them from: the versus screen, and
-        // any listing built on the mod - see TrainerSkinNetworking.
+        // Skins a screen draws without an entity to read them from: the versus screen and
+        // the battle phone - see TrainerSkinNetworking.
         ClientPlatform.current.receive(TrainerSkinPayload.TYPE) { payload, _ ->
             TrainerSkinCache.accept(payload)
         }

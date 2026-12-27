@@ -142,4 +142,6 @@ c'est le dernier combat d'un tournoi qui compte.
   à quelques blocs, au même étage. S'il n'en trouve pas, le tournoi s'arrête.
 - Un `/reload` ou un redémarrage en plein tournoi le fait perdre ; le dresseur resté dans le
   monde est retiré au chargement.
-- Le Battle Phone ne montre pas encore les ligues.
+- Le Battle Phone montre les ligues dans leur onglet : l'hôte, les dresseurs dans l'ordre, les
+  récompenses. Un dresseur non listé, ou verrouillé et caché, y reste « ??? » jusqu'à ce que le
+  joueur l'ait battu. On ne s'inscrit pas depuis le téléphone.

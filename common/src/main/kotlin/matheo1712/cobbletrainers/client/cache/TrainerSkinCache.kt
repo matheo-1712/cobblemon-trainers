@@ -145,5 +145,5 @@ object TrainerSkinCache {
      * one path.
      */
     private fun textureLocation(trainerId: String): ResourceLocation =
-        CobblemonTrainers.id("trainer_skin/" + trainerId.replace(':', '/'))
+        CobblemonTrainers.id("trainer_skin/" + trainerId.replace(':', '/').replace('!', '/'))
 }

@@ -20,7 +20,7 @@ les skins et les fichiers de langue compris, avec le `sounds.json` écrit pour t
   [Advancements](#advancements) · [Faire venir un dresseur](SPAWNING.md)
 - [Revanches et récompenses](#revanches-et-récompenses) ·
   [Farmable ou pas](#farmable-ou-pas) · [Le suivi de progression](#le-suivi-de-progression)
-- [Le format d'équipe](#le-format-déquipe) · [La ligne `Aspects:`](#la-ligne-aspects) ·
+- [Le format d'équipe](#le-format-déquipe) · [Équipe tirée au hasard](#équipe-tirée-au-hasard) · [La ligne `Aspects:`](#la-ligne-aspects) ·
   [La ligne `Fallback Item:`](#la-ligne-fallback-item)
 - [Skins](#skins) · [Habiller un dresseur](COSMETIQUES.md) ·
   [Musique de combat](#musique-de-combat) ·
@@ -152,6 +152,7 @@ Tout est facultatif : `{}` donne un dresseur valide, quoique peu intéressant.
 | `skin` | Steve | [Skin](#skins) |
 | `team` | `[]` | L'équipe, **un Pokémon par entrée**, au [format Showdown](#le-format-déquipe) |
 | `teams` | `[]` | Équipes par tranche : `{"maxLevel": 15, "team": [...]}`. À l'ouverture du combat, la première dont `maxLevel` ≥ niveau du dresseur remplace `team` ; au-delà de toutes, `team` |
+| `teamPool` | - | Pokémon [tirés avant chaque combat](#équipe-tirée-au-hasard) pour compléter `team` |
 | `battle` | - | Le combat, ci-dessous |
 | `messages` | - | [Ce que le dresseur dit](#messages) |
 | `progress` | - | Ce que le battre change |
@@ -264,8 +265,8 @@ lance le combat directement. Sans `decline`, Annuler ferme simplement la boîte.
 `lose`, rien ne s'ouvre après le combat. `hit` n'est dit que par un dresseur invulnérable, et
 seulement à un coup au corps à corps ; ailleurs il est ignoré et le chargement le signale.
 Sans `alreadyDefeated`, le mod répond par sa phrase à lui ; il n'est dit que par un dresseur en
-`"rematch": "never"` ou avec un `cooldown`, et ailleurs le chargement le signale. C'est aussi la réponse, dans le
-chat, à un appel depuis le [Battle Phone](SPAWNING.md).
+`"rematch": "never"` ou avec un `cooldown`, et ailleurs le chargement le signale. C'est aussi la réponse
+à un appel depuis le [Battle Phone](SPAWNING.md).
 
 `decline` répond au **bouton** Annuler, pas à la touche Échap : échapper, c'est demander à
 sortir de la conversation, et personne n'y est retenu pour se faire parler.
@@ -372,6 +373,7 @@ le Battle Phone.
 | `party` | Pokémon à avoir dans son équipe : `pokemon` s'écrit comme pour `/pokespawn`, `count` dit combien. **Jamais pris** |
 | `advancement` | Un advancement à avoir obtenu, vanilla ou d'un pack |
 | `scores` | Scores du scoreboard : `objective`, `min` et/ou `max` (bornes incluses ; sans aucune, au moins 1), `label` pour remplacer le nom d'affichage de l'objectif |
+| `team` | [Règles sur toute l'équipe du joueur](#règles-sur-léquipe-du-joueur) : niveau maximum, labels, soin |
 | `hidden` | `true` par défaut : le dresseur est absent du Battle Phone tant qu'il est verrouillé. `false` l'y laisse, verrouillé et avec ses conditions affichées |
 | `message` | Ce que le dresseur répond. Par défaut, une phrase du mod - la liste de ce qui manque est ajoutée dans les deux cas |
 | `details` | `true` par défaut. `false` tait la liste de ce qui manque, dans le refus comme dans le Battle Phone |
@@ -396,6 +398,42 @@ le Battle Phone.
   compte toujours, c'est la vue de l'opérateur.
 - Le refus est renvoyé **avant** que le combat ne se construise : ni équipe soignée, ni
   musique.
+
+### Règles sur l'équipe du joueur
+
+`party` demande d'avoir un Pokémon précis ; `team` dit ce que **toute l'équipe** doit respecter.
+
+```json
+"requires": {
+  "team": {
+    "maxLevel": 50,
+    "allowedLabels": ["gen1", "gen2"],
+    "bannedLabels": ["legendary", "mythical"],
+    "heal": "before"
+  }
+}
+```
+
+| Champ | Défaut | Rôle |
+| --- | --- | --- |
+| `maxLevel` | - | Niveau maximum, inclus. C'est le vrai niveau du Pokémon, même dans un format qui l'ajuste |
+| `allowedLabels` | `[]` | Chaque Pokémon doit avoir **au moins un** de ces labels |
+| `bannedLabels` | `[]` | Aucun Pokémon ne doit en avoir. L'interdiction l'emporte sur l'autorisation |
+| `heal` | - | Soigne l'équipe du joueur : `before` (avant), `after` (après, gagné ou perdu) ou `both` |
+
+- **Les labels sont ceux des espèces de Cobblemon** : `gen1` à `gen9`, `legendary`, `mythical`,
+  `restricted`, `ultra_beast`, `paradox`, `powerhouse`, `starter`, `baby`, `fossil`,
+  `alolan_form`, `galarian_form`, `hisuian_form`... Ceux qu'un pack ajoute à ses espèces marchent
+  aussi ; pour leur donner un nom, traduis `cobblemon-trainers.label.<label>`.
+- **C'est la forme qui compte** : un Raichu d'Alola est `gen7`, pas `gen1`.
+- Le refus nomme les Pokémon à retirer. Un Pokémon K.O. compte comme les autres.
+- **Ces règles ne cachent jamais le dresseur**, même avec `hidden: true` : il disparaîtrait du
+  Battle Phone pour un légendaire emporté, sans rien dire au joueur. `hidden` ne suit que les
+  autres conditions.
+- `heal` seul ne ferme rien. Avec `before` ou `both`, un joueur dont l'équipe est K.O. peut
+  combattre ; le soin n'a lieu que si le combat s'ouvre.
+- Un label qu'aucune espèce ne porte est signalé dans les logs quand un joueur se présente.
+- Une [ligue](LIGUES.md) ne consulte rien de tout cela, soin compris.
 
 ## Advancements
 
@@ -608,10 +646,14 @@ Dresseurs - 0 / 1
 ```
 
 L'objet **Battle Phone** (`cobblemon-trainers:battle_phone`) montre la même chose à un joueur
-ordinaire, dans un écran : un onglet par datapack, un titre par catégorie, le skin de chaque
-dresseur et son état. Il affiche aussi **l'équipe d'un dresseur une fois celui-ci vaincu**,
-modèles à l'appui - avant, les six cases restent vides, le serveur refusant purement et
-simplement d'envoyer l'équipe.
+ordinaire, dans un écran : une page par datapack, un titre par catégorie, le skin de chaque
+dresseur et son état, avec une recherche et des filtres. Il affiche aussi **l'équipe d'un
+dresseur une fois celui-ci vaincu**, modèles à l'appui - avant, une Poké Ball par Pokémon dit
+seulement combien ils sont, le serveur refusant d'envoyer l'équipe.
+
+La fiche donne le reste avant le combat : les conditions qui manquent, les règles sur l'équipe et
+si celle du joueur les respecte (sauf avec `requires.details: false`), le délai avant la revanche
+et les soins offerts.
 
 Après une victoire, le bouton musical permet d'écouter le thème du dresseur s'il en possède un. Un second clic, un changement de dresseur ou la fermeture du téléphone arrête la préécoute ; la musique d'un combat reste prioritaire.
 
@@ -623,7 +665,7 @@ Trois différences entre les deux :
   les victoires restent enregistrées, donc `rematch` et `firstWinOnly` continuent de
   fonctionner.
 - Les dresseurs de démonstration livrés par le mod apparaissent dans les deux, dans leur
-  propre onglet - ton namespace fait le tien.
+  propre page - ton namespace fait la sienne.
 
 ## Le format d'équipe
 
@@ -673,6 +715,42 @@ Trois détails qui piègent :
   doute, écris l'ID en entier (`minecraft:stick`).
 - **Les abréviations de stats sont traduites par le mod** : `HP`, `Atk`, `Def`, `SpA`, `SpD`,
   `Spe`, et les noms longs. Une abréviation hors de cette liste est ignorée en silence.
+
+## Équipe tirée au hasard
+
+`teamPool` complète `team` par des Pokémon **tirés avant chaque combat** : une revanche n'est plus
+le même combat. `team` devient le noyau fixe, toujours là et toujours en premier.
+
+```json
+"team": ["Lapras\nLevel: 40\n- Surf"],
+"teamPool": {
+  "count": 2,
+  "pokemon": ["Vaporeon\n- Surf", "Starmie\n- Psychic", "Gyarados\n- Waterfall", "Slowbro\n- Yawn"]
+}
+```
+
+| Champ | Défaut | Rôle |
+| --- | --- | --- |
+| `count` | de quoi arriver à 6 | Combien sont tirés, sans doublon |
+| `pokemon` | `[]` | La réserve, écrite comme `team` |
+
+- **Sans `team`**, toute l'équipe est tirée.
+- **L'ordre écrit est gardé** parmi les tirés : un as écrit en dernier reste dernier quand il sort.
+- **Avec `teams`, chaque tranche a son propre `teamPool`**, à côté de son `team`. Celui de la racine
+  ne sert qu'au-delà des tranches : une réserve de niveau 60 ne complète jamais une équipe de
+  débutant.
+
+  ```json
+  "teams": [{ "maxLevel": 20, "team": ["Squirtle"], "teamPool": { "count": 1, "pokemon": ["Psyduck", "Poliwag"] } }]
+  ```
+
+- L'[écran de versus](INTROS.md) montre l'équipe tirée, celle qui va se battre.
+- Avec `"healParty": false`, une équipe entamée est gardée : la retirer la soignerait. Le tirage
+  suivant attend qu'elle soit de nouveau entière.
+- Le Battle Phone montre **la dernière équipe que le joueur a battue**. Un `/reload` ou un nouveau
+  tirage n'y change rien.
+- Une réserve qui ne change rien - vide, trop petite, ou sans place dans l'équipe - est signalée
+  au chargement.
 
 ## La ligne `Aspects:`
 

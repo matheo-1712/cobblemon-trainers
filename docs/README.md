@@ -32,7 +32,7 @@ sous le nom `exemple_trainer_datapack.zip`.
 **Huit dresseurs sont livrés avec le mod**, dans le namespace `cobblemon-trainers` : des
 dresseurs iconiques niveau 80, appelables chacun depuis un biome, et un dernier niveau 100
 verrouillé derrière l'un d'eux, qui ne répond que dans l'End. Ils apparaissent dans le Battle
-Phone sous leur propre onglet, à côté de ceux de tes packs.
+Phone sur leur propre page, à côté de ceux de tes packs.
 
 ## Par question
 

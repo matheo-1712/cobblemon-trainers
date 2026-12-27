@@ -1,0 +1,25 @@
+{
+  "name": "Arbitre de la Coupe Kanto",
+  "skin": {
+    "type": "player_username",
+    "value": "Notch"
+  },
+  "battle": {
+    "level": 50,
+    "difficulty": 4
+  },
+  "requires": {
+    "message": "La Coupe Kanto a ses règles.",
+    "team": {
+      "maxLevel": 50,
+      "allowedLabels": ["gen1"],
+      "bannedLabels": ["legendary", "mythical"],
+      "heal": "both"
+    }
+  },
+  "team": [
+    "Arcanine\nAbility: Intimidate\n- Flamethrower\n- Crunch",
+    "Machamp\nAbility: Guts\n- Cross Chop\n- Rock Slide",
+    "Alakazam\nAbility: Synchronize\n- Psychic\n- Shadow Ball"
+  ]
+}

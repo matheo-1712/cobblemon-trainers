@@ -10,14 +10,14 @@ No trainer ever spawns on its own: a trainer is there because an admin placed th
 - **Showdown teams**: paste a Pokémon Showdown export, items, abilities, natures, EVs/IVs and shinies included
 - **Versus screen**: announce a champion before the battle, Black-and-White style, drawn layer by layer in a datapack
 - **Trainer spawner block**: an invisible block that keeps a trainer at their post and brings them back if beaten or wandering off, even inside a structure
-- **Calling from the Battle Phone**: a trainer only comes where they said they would be (biome, structure, time, weather…)
+- **Battle Phone**: the item that lists the world's trainers and leagues, and calls a trainer over where they said they would be (biome, structure, time, weather…)
 - **Skins**: a Minecraft account's skin, an image shipped in the pack, or a custom NPC model
 - **Outfits**: armour, a Poké Ball in hand, and key items worn on seven places of the body
 - **Progression**: categories, requirements to be challenged, rematches, rewards and advancements
 - **Adjustable AI**: six difficulty levels, from a first opponent to a champion who plays to win
 - **Gimmicks**: Mega Evolution, Z-Moves, Dynamax and Terastallization
 - **Included trainers**: iconic trainers ready to fight, and a few secret ones to unlock
-- Compatible with **Cobblemon BattlePhone** and **Cobblemon: Mega Showdown** (optional)
+- Compatible with **Cobblemon: Mega Showdown** (optional)
 
 ## Requirements
 
@@ -26,7 +26,6 @@ No trainer ever spawns on its own: a trainer is there because an admin placed th
 - **Fabric**: Fabric Loader 0.19.5+, [Fabric API](https://modrinth.com/mod/fabric-api) and [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin)
 - **NeoForge**: NeoForge 21.1.251+ and [Kotlin for Forge](https://modrinth.com/mod/kotlin-for-forge) 5.12+
 - [Cobblemon](https://modrinth.com/mod/cobblemon) 1.8.0+
-- Cobblemon BattlePhone (optional)
 - [Cobblemon: Mega Showdown](https://modrinth.com/mod/cobblemon-mega-showdown) (optional, for Mega Evolution, Z-Moves and Dynamax)
 
 ## Installation
@@ -49,7 +48,19 @@ They all require operator permission. Every command and the trainer spawner bloc
 
 ## The Battle Phone
 
-Players get no commands: they get the **Battle Phone**, shipped by the companion mod **Cobblemon BattlePhone**. It lists the world's trainers, what they pay out, which ones are already beaten, and calls the ones that declare a place.
+Players get no commands: they get the **Battle Phone**. Right-click to open it, or press **B** (configurable) with the phone anywhere in the inventory. It opens again where you left it.
+
+It has two screens: you act on the lower one, and the upper one shows what helps you decide - your progress and who can be called in your biome, a preview of the trainer or league you hover, your own team with its levels and HP when facing an opponent, and the trainer in person during a call. The two keys on the left switch tabs, the two on the right go to the previous and next trainer or pack, as the arrow keys do.
+
+- **Trainers**: the list by pack and category, with a search field and filters (to beat, callable here, rematch, locked). A trainer's page shows their team once beaten, their rewards, their place, what is missing before you can challenge them and the wait before a rematch.
+- **Leagues**: the host, the trainers to beat in order, and the rewards. Entering one still means going to see the host.
+- **Calling**: the trainer answers in the phone, and says where they will be or why they are not coming.
+
+It comes in blue, black, green, pink, red, white and yellow, crafted with an apricorn of that colour:
+
+<p align="center"><img src="https://raw.githubusercontent.com/matheo-1712/cobblemon-trainers/refs/heads/master/assets/battle_phone_craft.png" alt="Battle Phone recipe"></p>
+
+> **Cobblemon BattlePhone**, the separate mod that used to ship the phone, is no longer needed and is not compatible: remove it. Phones already in a world are kept.
 
 ## Datapack
 

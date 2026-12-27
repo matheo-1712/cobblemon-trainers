@@ -35,5 +35,8 @@
 		"fabric-api": "*",
 		"fabric-language-kotlin": "*",
 		"cobblemon": ">=1.8.0"
+	},
+	"breaks": {
+		"cobblemon_battlephone": "*"
 	}
 }
