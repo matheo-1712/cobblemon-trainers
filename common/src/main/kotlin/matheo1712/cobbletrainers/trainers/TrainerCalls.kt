@@ -6,10 +6,8 @@ import matheo1712.cobbletrainers.battle.TrainerBattleIntro
 import matheo1712.cobbletrainers.battle.TrainerBattleState
 import matheo1712.cobbletrainers.dialogue.TrainerDialogue
 import matheo1712.cobbletrainers.platform.Platform
-import net.minecraft.ChatFormatting
 import net.minecraft.core.BlockPos
 import net.minecraft.network.chat.Component
-import net.minecraft.network.chat.MutableComponent
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerLevel
@@ -90,99 +88,85 @@ object TrainerCalls {
     }
 
     /**
-     * Answers a player pressing the call button, and tells them how it went either way.
+     * What a call comes to, for the phone to show.
      *
-     * Every refusal is a message, never silence: a button that does nothing is indistinguishable
-     * from a broken one.
+     * @param accepted Whether the trainer is on their way.
+     * @param spoken Whether the first of [lines] is the trainer talking, rather than the mod.
      */
-    fun call(player: ServerPlayer, trainerId: ResourceLocation) {
+    class Answer(val accepted: Boolean, val spoken: Boolean, val lines: List<Component>)
+
+    /**
+     * Answers a player pressing the call button.
+     *
+     * Every refusal has words, never silence: a button that does nothing is indistinguishable
+     * from a broken one. The caller shows them - only the arrival also goes to chat, because its
+     * coordinates have to outlive the phone being put away.
+     */
+    fun call(player: ServerPlayer, trainerId: ResourceLocation): Answer {
         // Callability is the location block naming a *place*, never merely existing: a block
         // holding only a label says where the trainer is without offering to fetch them.
         val definition = TrainerRegistry.get(trainerId)
             ?.takeIf { it.progress.listed && !TrainerLock.isHiddenFrom(player, trainerId, it) }
-        if (definition == null) {
-            deny(player, CobblemonTrainers.lang("chat.call.unknown"))
-            return
-        }
+            ?: return refused(CobblemonTrainers.lang("chat.call.unknown"))
 
         val name = Component.translatable(definition.name)
 
-        if (!definition.callable()) {
-            deny(player, CobblemonTrainers.lang("chat.call.not_callable", name))
-            return
-        }
+        if (!definition.callable()) return refused(CobblemonTrainers.lang("chat.call.not_callable", name))
 
         val missing = TrainerLock.unmet(player, trainerId, definition)
         if (missing.isNotEmpty()) {
-            player.sendSystemMessage(TrainerLock.refusal(definition, missing))
-            return
+            // The pack's own words are the trainer speaking; the mod's default is not.
+            val spoken = !definition.requirements()?.message.isNullOrBlank()
+            return Answer(accepted = false, spoken, TrainerLock.refusalLines(definition, missing))
         }
 
         if (!definition.progress.allowsRematch &&
             TrainerProgress.of(player.server).hasDefeated(trainerId, player.uuid)
         ) {
-            // The pack's own line is the trainer speaking, so it is named like `busy` and
-            // `arrival`; the mod's default already names them inside the sentence.
-            val line = definition.messages.alreadyDefeatedLine()
-            if (line != null) {
-                speak(player, name, line)
-            } else {
-                deny(player, CobblemonTrainers.lang("chat.already_defeated", name))
-            }
-            return
+            return definition.messages.alreadyDefeatedLine()?.let { said(it) }
+                ?: refused(CobblemonTrainers.lang("chat.already_defeated", name))
         }
 
         TrainerCooldown.remaining(player, trainerId, definition)?.let { left ->
-            definition.messages.alreadyDefeatedLine()?.let { speak(player, name, it) }
-            deny(player, TrainerCooldown.refusalLines(definition, left).last().copy())
-            return
+            val lines = TrainerCooldown.refusalLines(definition, left)
+            return Answer(accepted = false, spoken = definition.messages.alreadyDefeatedLine() != null, lines)
         }
 
         // Refused rather than silently orphaning the previous one: dismiss() rightly refuses to
         // remove a trainer mid-battle, so overwriting the record here would leave an entity
         // nothing tracks any more - and it would never be sent home.
-        calls[player.uuid]?.takeIf { it.inBattle() }?.let {
-            deny(player, CobblemonTrainers.lang("chat.call.in_battle"))
-            return
-        }
+        if (calls[player.uuid]?.inBattle() == true) return refused(CobblemonTrainers.lang("chat.call.in_battle"))
 
         val level = player.serverLevel()
         remainingSulk(player.uuid, trainerId, level)?.let { seconds ->
-            deny(player, CobblemonTrainers.lang("chat.call.sulking", name, seconds))
-            return
+            return refused(CobblemonTrainers.lang("chat.call.sulking", name, seconds))
         }
 
         val wrongPlace = TrainerPlace.unmet(level, player.blockPosition(), definition.location)
         if (wrongPlace.isNotEmpty()) {
             // Built like a locked trainer's refusal: the lines are the conditions themselves,
             // so the message never says anything other than what was tested.
-            val header = CobblemonTrainers.lang("chat.call.wrong_place", name)
-            player.sendSystemMessage(TrainerLock.chatList(header, wrongPlace))
-            return
+            return refused(
+                CobblemonTrainers.lang("chat.call.wrong_place", name),
+                *wrongPlace.map { CobblemonTrainers.lang("requirement.line", it) }.toTypedArray()
+            )
         }
 
         if (alreadyNearby(level, player, trainerId)) {
-            val line = definition.location?.busy?.takeIf { it.isNotBlank() }
-                ?.let { Component.translatable(it) }
-                ?: CobblemonTrainers.lang("chat.call.busy")
-            speak(player, name, line)
-            return
+            return said(
+                definition.location?.busy?.takeIf { it.isNotBlank() }?.let { Component.translatable(it) }
+                    ?: CobblemonTrainers.lang("chat.call.busy")
+            )
         }
 
         val spot = findSpot(level, player.blockPosition())
-        if (spot == null) {
-            deny(player, CobblemonTrainers.lang("chat.call.no_room", name))
-            return
-        }
+            ?: return refused(CobblemonTrainers.lang("chat.call.no_room", name))
 
         // Only now: a refused call must leave the trainer already standing there alone.
         dismiss(player.uuid)
 
         val npc = TrainerSummons.spawnFor(player, spot, definition, trainerId, TrainerAspects.CALL)
-        if (npc == null) {
-            deny(player, CobblemonTrainers.lang("chat.call.failed", name))
-            return
-        }
+            ?: return refused(CobblemonTrainers.lang("chat.call.failed", name))
 
         calls[player.uuid] = Call(npc)
 
@@ -190,10 +174,17 @@ object TrainerCalls {
         val arrival = definition.location?.arrival?.takeIf { it.isNotBlank() }
             ?.let { Component.translatable(it, x, y, z) }
             ?: CobblemonTrainers.lang("chat.call.arrival", x, y, z)
-        speak(player, name, arrival)
+        player.sendSystemMessage(CobblemonTrainers.lang("chat.trainer_message", name, arrival))
 
         CobblemonTrainers.LOGGER.debug("{} called trainer {} to {}, {}, {}", player.gameProfile.name, trainerId, x, y, z)
+        return Answer(accepted = true, spoken = true, listOf(arrival))
     }
+
+    /** The mod turning a call down, on the trainer's behalf. */
+    private fun refused(vararg lines: Component) = Answer(accepted = false, spoken = false, lines.toList())
+
+    /** The trainer turning it down in their own words. */
+    private fun said(line: Component) = Answer(accepted = false, spoken = true, listOf(line))
 
     /**
      * Called when a battle ends, so a trainer who came when called leaves once they are done.
@@ -369,15 +360,6 @@ object TrainerCalls {
             return null
         }
         return ((left + TICKS_PER_SECOND - 1) / TICKS_PER_SECOND).toInt()
-    }
-
-    private fun deny(player: ServerPlayer, message: MutableComponent) {
-        player.sendSystemMessage(message.withStyle(ChatFormatting.GRAY))
-    }
-
-    /** A line the trainer says, named like every other: `busy`, `arrival`, `alreadyDefeated`. */
-    private fun speak(player: ServerPlayer, name: Component, line: Component) {
-        player.sendSystemMessage(CobblemonTrainers.lang("chat.trainer_message", name, line))
     }
 
     private const val TICKS_PER_SECOND = 20L

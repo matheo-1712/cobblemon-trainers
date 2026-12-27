@@ -256,7 +256,7 @@ in the dialogue box, before the battle, rather than let it lock up.
 All of them go through Cobblemon's dialogue box, never the chat. `hit` is only said by an
 invulnerable trainer, and only to a melee blow; anywhere else it is ignored and the load says so.
 Without `alreadyDefeated`, the mod answers with its own line; it is only said by a
-`"rematch": "never"` trainer or one with a `cooldown`, and anywhere else the load says so. It is also the chat answer to a
+`"rematch": "never"` trainer or one with a `cooldown`, and anywhere else the load says so. It is also the answer to a
 call from the [Battle Phone](SPAWNING.md).
 
 A trainer who refuses the battle says so in the same box, in place of `greeting` and without the
@@ -622,9 +622,14 @@ Trainers - 0 / 1
 ```
 
 The **Battle Phone** item (`cobblemon-trainers:battle_phone`) shows an ordinary player the same
-thing, in a screen: one tab per datapack, a heading per category, each trainer's skin and their
-state. It also shows **a trainer's team once they have been beaten**, models and all - before
-that the six slots stay empty, the server flatly refusing to send the team.
+thing, in a screen: one page per datapack, a heading per category, each trainer's skin and their
+state, with a search field and filters. It also shows **a trainer's team once they have been
+beaten**, models and all - before that, one Poké Ball per Pokémon only says how many there are,
+the server refusing to send the team.
+
+The trainer's page tells the rest before the battle: the conditions still missing, the rules on
+the team and whether the player's own follows them (unless `requires.details` is `false`), the
+wait before a rematch, and the free healing.
 
 After a victory, the music button plays the trainer's theme if they have one. Clicking again, selecting another trainer or closing the phone stops the preview; battle music takes priority.
 
@@ -634,7 +639,7 @@ Three differences between the two:
   shows them, along with how many conditions are left. That is the operator's view.
 - `"listed": false` takes the trainer out of both. It is a display setting, not a memory one:
   wins are still recorded, so `rematch` and `firstWinOnly` keep working.
-- The demo trainers shipped with the mod appear in both, in their own tab - your namespace
+- The demo trainers shipped with the mod appear in both, on their own page - your namespace
   makes yours.
 
 ## The team format

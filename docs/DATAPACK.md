@@ -265,8 +265,8 @@ lance le combat directement. Sans `decline`, Annuler ferme simplement la boîte.
 `lose`, rien ne s'ouvre après le combat. `hit` n'est dit que par un dresseur invulnérable, et
 seulement à un coup au corps à corps ; ailleurs il est ignoré et le chargement le signale.
 Sans `alreadyDefeated`, le mod répond par sa phrase à lui ; il n'est dit que par un dresseur en
-`"rematch": "never"` ou avec un `cooldown`, et ailleurs le chargement le signale. C'est aussi la réponse, dans le
-chat, à un appel depuis le [Battle Phone](SPAWNING.md).
+`"rematch": "never"` ou avec un `cooldown`, et ailleurs le chargement le signale. C'est aussi la réponse
+à un appel depuis le [Battle Phone](SPAWNING.md).
 
 `decline` répond au **bouton** Annuler, pas à la touche Échap : échapper, c'est demander à
 sortir de la conversation, et personne n'y est retenu pour se faire parler.
@@ -646,10 +646,14 @@ Dresseurs - 0 / 1
 ```
 
 L'objet **Battle Phone** (`cobblemon-trainers:battle_phone`) montre la même chose à un joueur
-ordinaire, dans un écran : un onglet par datapack, un titre par catégorie, le skin de chaque
-dresseur et son état. Il affiche aussi **l'équipe d'un dresseur une fois celui-ci vaincu**,
-modèles à l'appui - avant, les six cases restent vides, le serveur refusant purement et
-simplement d'envoyer l'équipe.
+ordinaire, dans un écran : une page par datapack, un titre par catégorie, le skin de chaque
+dresseur et son état, avec une recherche et des filtres. Il affiche aussi **l'équipe d'un
+dresseur une fois celui-ci vaincu**, modèles à l'appui - avant, une Poké Ball par Pokémon dit
+seulement combien ils sont, le serveur refusant d'envoyer l'équipe.
+
+La fiche donne le reste avant le combat : les conditions qui manquent, les règles sur l'équipe et
+si celle du joueur les respecte (sauf avec `requires.details: false`), le délai avant la revanche
+et les soins offerts.
 
 Après une victoire, le bouton musical permet d'écouter le thème du dresseur s'il en possède un. Un second clic, un changement de dresseur ou la fermeture du téléphone arrête la préécoute ; la musique d'un combat reste prioritaire.
 
@@ -661,7 +665,7 @@ Trois différences entre les deux :
   les victoires restent enregistrées, donc `rematch` et `firstWinOnly` continuent de
   fonctionner.
 - Les dresseurs de démonstration livrés par le mod apparaissent dans les deux, dans leur
-  propre onglet - ton namespace fait le tien.
+  propre page - ton namespace fait la sienne.
 
 ## Le format d'équipe
 

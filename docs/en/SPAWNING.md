@@ -143,18 +143,24 @@ trainer pinned down by a structure or an `area` therefore deserves a `label`.
 
 ## What the player sees
 
-On the trainer's page, under their team:
+On the trainer's page:
 
-- **A location line**, `Found in: the badlands, at night`. It is visible before the trainer has
+- **A location line**, `Place: the badlands, at night`. It is visible before the trainer has
   been beaten - unlike their team, which is a reward.
-- **A Call button**, on the right. It only exists for a callable trainer.
+- **A Call button**, at the bottom right. The same one sits on the trainer's row, in the list,
+  when calling them would work right now.
 
-The button is greyed out for a trainer already beaten who refuses a rematch
-(`"progress": { "rematch": "never" }`). Hovering it says why.
+The button is greyed out when a call would come to nothing, and hovering it says why: a
+`notCallable` trainer, conditions still missing, a team they refuse, the wait before a rematch,
+or a beaten trainer who takes none (`"progress": { "rematch": "never" }`).
 
-The button is **not** greyed out when the player is in the wrong place: the client does not know
-where the player stands relative to the condition, it only knows how the condition reads. The
-server is what answers, in the chat, listing what is missing:
+It is also greyed out when the player is in the wrong place: the page then says where to go, and
+turns green once there. The phone knows this **as of when it was opened**: having walked into the
+right biome, open it again. The **Callable here** filter only keeps those who would come.
+
+The call happens in the phone. It rings, then the trainer answers: they say where they will be and
+the phone puts itself away, or they refuse and the screen says why, without closing anything. The
+server is still what decides; if night has fallen in the meantime, for example, it answers:
 
 ```
 Singles Ace is not here. Look for them in:
@@ -162,15 +168,15 @@ Singles Ace is not here. Look for them in:
 - by night
 ```
 
-Pressing the button closes the Battle Phone: the answer is a chat message, and it has to be
-readable.
+Only the arrival is also written in chat, so that the coordinates can be found again once the
+phone is away.
 
 ## What the mod does
 
 On a call, in this order:
 
 1. The trainer exists, is listed, and is not hidden from this player.
-2. They declare a `location` block.
+2. They are not `notCallable: true`.
 3. The player meets their `requires` - see [locking a
    trainer](DATAPACK.md#locking-a-trainer). **A locked trainer can never be called.**
 4. The player has not already beaten a trainer who refuses a rematch, or whose
@@ -249,7 +255,7 @@ refused - the player gets back to dry land and tries again.
 Then, in game:
 
 - `/cobblemontrainers list` says which trainers are loaded.
-- Open the Battle Phone: a callable trainer has a location line and a button.
+- Open the Battle Phone: a callable trainer's page has a location line and a button.
 - `/cobblemontrainers spawn <id>` is still the way to test a trainer **without** going through
   their location.
 - A value in `location` that is not understood is reported in the server log on load - look for

@@ -17,8 +17,9 @@ import matheo1712.cobbletrainers.network.TrainerChallengeNetworking
 import matheo1712.cobbletrainers.network.TrainerSightingsNetworking
 import matheo1712.cobbletrainers.network.TrainerSkinNetworking
 import matheo1712.cobbletrainers.network.TrainerSpawnerNetworking
+import matheo1712.cobbletrainers.phone.BattlePhoneItems
+import matheo1712.cobbletrainers.phone.BattlePhoneNetworking
 import matheo1712.cobbletrainers.platform.Platform
-import matheo1712.cobbletrainers.trainers.TrainerAspects
 import matheo1712.cobbletrainers.trainers.TrainerCalls
 import matheo1712.cobbletrainers.trainers.TrainerEntityRules
 import matheo1712.cobbletrainers.trainers.TrainerGaze
@@ -51,8 +52,8 @@ import org.slf4j.LoggerFactory
  * - `/cobblemontrainers list [player]` to review who has been beaten
  * - `/cobblemontrainers defeat <id|all> [players] [reset]` to record a victory without a battle
  * - A trainer spawner block, which keeps one trainer standing where it is placed
- * - Calling a trainer, for one that declares where it is to be found - the button lives in
- *   Cobblemon BattlePhone, a mod of its own built on this one
+ * - The Battle Phone, an item for every player: who there is to beat, what they give, the
+ *   leagues, and a button to call a trainer over
  * - Leagues: a host a player signs up with, then trainers one after the other with no healing
  */
 object CobblemonTrainers {
@@ -70,13 +71,6 @@ object CobblemonTrainers {
      */
     const val DATAPACK_ROOT = "cobblemontrainers"
 
-    /** Kept for the battle phone, which tags its preview NPC with it. */
-    @Deprecated(
-        "Use TrainerAspects.TRAINER",
-        ReplaceWith("TrainerAspects.TRAINER.prefix", "matheo1712.cobbletrainers.trainers.TrainerAspects")
-    )
-    val TRAINER_ASPECT_PREFIX: String get() = TrainerAspects.TRAINER.prefix
-
     @JvmField
     val LOGGER: Logger = LoggerFactory.getLogger(MOD_ID)
 
@@ -88,6 +82,8 @@ object CobblemonTrainers {
         TrainerDefeatedTrigger.register()
         LeagueCompletedTrigger.register()
         TrainerBlocks.register()
+        BattlePhoneItems.register()
+        BattlePhoneNetworking.register()
         TrainerSpawnerNetworking.register()
         TrainerSkinNetworking.register()
         BattleLeadNetworking.register()

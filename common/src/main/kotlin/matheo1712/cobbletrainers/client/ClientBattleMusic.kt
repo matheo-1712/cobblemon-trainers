@@ -33,14 +33,10 @@ object ClientBattleMusic {
     private var playing: SimpleSoundInstance? = null
     private var preview = false
 
-    // The three preview functions are called from Cobblemon BattlePhone, another repository
-    // built against the published jar, so nothing in this one uses them.
-
-    @Suppress("unused")
+    /** Whether what is playing was asked for from the battle phone, rather than by a battle. */
     fun isPreviewPlaying(): Boolean = preview && playing != null
 
     /** A phone preview must never replace a battle theme. */
-    @Suppress("unused")
     fun playPreview(track: ResourceLocation, volume: Float, pitch: Float): Boolean {
         if (playing != null && !preview) return false
         play(track, volume, pitch)
@@ -48,7 +44,6 @@ object ClientBattleMusic {
         return true
     }
 
-    @Suppress("unused")
     fun stopPreview() {
         if (preview) silence()
     }

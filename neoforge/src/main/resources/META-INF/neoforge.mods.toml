@@ -39,3 +39,12 @@ type="required"
 versionRange="[5.12,)"
 ordering="BEFORE"
 side="BOTH"
+
+# The Battle Phone used to be a mod of its own. It ships in this one again, under the same item
+# IDs: the two together would register every phone twice.
+[[dependencies.cobblemon_trainers]]
+modId="cobblemon_battlephone"
+type="incompatible"
+reason="The Battle Phone is part of Cobblemon Trainers again: remove the Cobblemon BattlePhone jar. Your phones are kept."
+ordering="NONE"
+side="BOTH"

@@ -32,7 +32,7 @@ under the name `exemple_trainer_datapack.zip`.
 
 **Eight trainers ship with the mod**, in the `cobblemon-trainers` namespace: iconic trainers
 at level 80, each callable from one biome, and a level 100 one locked behind them that only
-answers in the End. They show up in the Battle Phone in their own tab, next to the
+answers in the End. They show up in the Battle Phone on their own page, next to the
 ones from your packs.
 
 ## By question

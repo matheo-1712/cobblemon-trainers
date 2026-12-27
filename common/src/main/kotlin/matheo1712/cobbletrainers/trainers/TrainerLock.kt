@@ -5,11 +5,9 @@ import com.cobblemon.mod.common.api.pokemon.PokemonSpecies
 import com.cobblemon.mod.common.pokemon.Pokemon
 import com.cobblemon.mod.common.util.party
 import matheo1712.cobbletrainers.CobblemonTrainers
-import net.minecraft.ChatFormatting
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.ComponentUtils
-import net.minecraft.network.chat.MutableComponent
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.level.ServerPlayer
 import java.util.Locale
@@ -201,26 +199,46 @@ object TrainerLock {
         }
     }
 
-    /** One line per rule the party breaks, naming who has to stay behind. */
-    private fun teamRefusals(player: ServerPlayer, trainerId: ResourceLocation, rules: TrainerTeamRules): List<Component> {
+    /**
+     * One rule the pack set on the player's party, and who breaks it.
+     *
+     * @param key End of the translation key of the rule, the same for its refusal and its reminder.
+     */
+    private class TeamRule(val key: String, val value: Any, val offenders: List<Component>)
+
+    private fun teamRules(player: ServerPlayer, trainerId: ResourceLocation, rules: TrainerTeamRules): List<TeamRule> {
         val party = player.party().toList()
         warnUnknownLabels(trainerId, party, rules)
+        fun named(found: List<Pokemon>) = found.map { it.getDisplayName(false) }
 
-        val tooHigh = party.filterNot { rules.acceptsLevel(it.level) }
-        val notAllowed = party.filterNot { rules.hasAllowed(it.form.labels) }
-        val banned = party.filter { rules.hasBanned(it.form.labels) }
-        return listOfNotNull(
-            tooHigh.takeIf { it.isNotEmpty() }?.let { found ->
-                val names = found.map { it.getDisplayName(false).append(" (${it.level})") }
-                CobblemonTrainers.lang("requirement.team_level", rules.maxLevel ?: 0, joined(names))
-            },
-            notAllowed.takeIf { it.isNotEmpty() }?.let { found ->
-                CobblemonTrainers.lang("requirement.team_allowed", labelNames(rules.allowed()), joined(found.map { it.getDisplayName(false) }))
-            },
-            banned.takeIf { it.isNotEmpty() }?.let { found ->
-                CobblemonTrainers.lang("requirement.team_banned", labelNames(rules.banned()), joined(found.map { it.getDisplayName(false) }))
+        return buildList {
+            rules.maxLevel?.let { max ->
+                val tooHigh = party.filterNot { rules.acceptsLevel(it.level) }
+                add(TeamRule("team_level", max, tooHigh.map { it.getDisplayName(false).append(" (${it.level})") }))
             }
-        )
+            rules.allowed().takeIf { it.isNotEmpty() }?.let { labels ->
+                add(TeamRule("team_allowed", labelNames(labels), named(party.filterNot { rules.hasAllowed(it.form.labels) })))
+            }
+            rules.banned().takeIf { it.isNotEmpty() }?.let { labels ->
+                add(TeamRule("team_banned", labelNames(labels), named(party.filter { rules.hasBanned(it.form.labels) })))
+            }
+        }
+    }
+
+    /** One line per rule the party breaks, naming who has to stay behind. */
+    private fun teamRefusals(player: ServerPlayer, trainerId: ResourceLocation, rules: TrainerTeamRules): List<Component> =
+        teamRules(player, trainerId, rules).filter { it.offenders.isNotEmpty() }
+            .map { CobblemonTrainers.lang("requirement.${it.key}", it.value, joined(it.offenders)) }
+
+    /**
+     * The rules the player's team already follows, for a screen that reminds them of it before
+     * the fight - [unmet] has the others. Empty when the pack keeps its conditions quiet:
+     * `requires.details` covers these too.
+     */
+    fun metTeamRules(player: ServerPlayer, trainerId: ResourceLocation, definition: TrainerDefinition): List<Component> {
+        val rules = definition.requirements()?.takeIf { it.details }?.team ?: return emptyList()
+        return teamRules(player, trainerId, rules).filter { it.offenders.isEmpty() }
+            .map { CobblemonTrainers.lang("rule.${it.key}", it.value) }
     }
 
     /**
@@ -248,6 +266,10 @@ object TrainerLock {
     fun isLocked(player: ServerPlayer, trainerId: ResourceLocation, definition: TrainerDefinition): Boolean =
         unmet(player, trainerId, definition).isNotEmpty()
 
+    /** Whether something is still to be achieved, whatever the player's team looks like. */
+    fun hasUnmetMilestones(player: ServerPlayer, trainerId: ResourceLocation, definition: TrainerDefinition): Boolean =
+        definition.requirements()?.let { unmetMilestones(player, trainerId, it).isNotEmpty() } ?: false
+
     /**
      * Whether the trainer should be left out of the battle phone for this player: a locked
      * trainer that declares itself hidden is not something the player is supposed to know
@@ -262,19 +284,12 @@ object TrainerLock {
      * What the trainer says to a player it turns down: the pack's own words if it wrote any,
      * otherwise a line of the mod's, followed either way by what is missing.
      *
-     * One line per component, which is what a dialogue box wants - the box lays its own lines
-     * out and a `\n` inside one of them would fight it. [refusal] is the same thing joined up
-     * for chat, so the two can never end up wording a refusal differently.
+     * One line per component, which is what a dialogue box and the phone want: each lays its own
+     * lines out, and a `\n` inside one of them would fight it.
      */
     fun refusalLines(definition: TrainerDefinition, missing: List<Component>): List<Component> {
         val (header, items) = refusalParts(definition, missing)
         return listOf(header) + items.map { CobblemonTrainers.lang("requirement.line", it) }
-    }
-
-    /** [refusalLines] as the single greyed component chat takes. */
-    fun refusal(definition: TrainerDefinition, missing: List<Component>): Component {
-        val (header, items) = refusalParts(definition, missing)
-        return chatList(header, items)
     }
 
     private fun refusalParts(definition: TrainerDefinition, missing: List<Component>): Pair<Component, List<Component>> {
@@ -289,20 +304,6 @@ object TrainerLock {
             return header to emptyList()
         }
         return header to missing
-    }
-
-    /**
-     * A header and what it lists, as chat shows a refusal: the header in grey, then one darker
-     * line per item. Shared by every refusal that names what is missing - a locked trainer, a
-     * trainer called from the wrong place - so they all read alike.
-     */
-    internal fun chatList(header: Component, items: List<Component>): Component {
-        val message: MutableComponent = header.copy().withStyle(ChatFormatting.GRAY)
-        items.forEach { item ->
-            message.append(Component.literal("\n"))
-            message.append(CobblemonTrainers.lang("requirement.line", item).withStyle(ChatFormatting.DARK_GRAY))
-        }
-        return message
     }
 
     /**

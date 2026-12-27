@@ -63,7 +63,7 @@ object BattleIntroNetworking {
         introId: ResourceLocation,
         intro: TrainerIntro
     ) {
-        TrainerSkinNetworking.pushSkin(player, trainerId.toString(), definition)
+        TrainerSkinNetworking.pushSkin(player, trainerId.toString(), definition.skin)
 
         val category = TrainerRegistry.categoryOf(trainerId)
             ?.let { TrainerRegistry.categoryName(it) }
