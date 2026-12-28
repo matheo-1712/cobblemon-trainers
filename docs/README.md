@@ -15,6 +15,7 @@ pages restent la référence : c'est ici qu'on vient quand on veut savoir *pourq
 | Page | Ce qu'on y trouve |
 | --- | --- |
 | [COMMANDS.md](COMMANDS.md) | Les verbes de `/cobblemontrainers`, leurs arguments et ce qu'ils renvoient, et le bloc de dresseur |
+| [CONFIGURATION.md](CONFIGURATION.md) | Les réglages du serveur : l'appel des dresseurs, et ceux qui sont désactivés |
 | [DATAPACK.md](DATAPACK.md) | Créer un pack de dresseurs : arborescence, tous les champs, catégories, conditions, advancements, équipes Showdown, skins, musique, récompenses, traductions |
 | [SPAWNING.md](SPAWNING.md) | Faire venir un dresseur : le bloc `location` et l'appel depuis le Battle Phone |
 | [DIFFICULTE.md](DIFFICULTE.md) | Ce que fait exactement `battle.difficulty`, de `0` à `5` |
@@ -39,6 +40,8 @@ Phone sur leur propre page, à côté de ceux de tes packs.
 | Je veux… | Aller à |
 | --- | --- |
 | Connaître les commandes | [Les commandes](COMMANDS.md) |
+| Désactiver un dresseur ou un pack | [`disable` et `enable`](COMMANDS.md#disable-et-enable) |
+| Régler l'appel des dresseurs sur mon serveur | [La configuration](CONFIGURATION.md#calls) |
 | Écrire mon premier dresseur | [Le premier dresseur](DATAPACK.md#le-premier-dresseur) |
 | Savoir où poser mon pack | [Où poser le pack](DATAPACK.md#où-poser-le-pack) |
 | La liste de tous les champs JSON | [Tous les champs](DATAPACK.md#tous-les-champs) |
@@ -65,6 +68,7 @@ Phone sur leur propre page, à côté de ceux de tes packs.
 Chaque sujet n'est décrit qu'à un seul endroit, et les autres pages y renvoient :
 
 - les **commandes** sont dans `COMMANDS.md` ;
+- les **réglages du serveur** sont dans `CONFIGURATION.md` ;
 - le **format des dresseurs** est dans `DATAPACK.md` ;
 - tout ce qui touche à **l'appel d'un dresseur** est dans `SPAWNING.md` ;
 - tout ce que fait **l'IA** est dans `DIFFICULTE.md` ;

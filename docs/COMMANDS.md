@@ -4,9 +4,13 @@ Tout ce que le mod fait depuis le chat tient dans une seule commande, `/cobblemo
 un verbe.
 
 ```
+/cobblemontrainers help
 /cobblemontrainers spawn <id> [<x> <y> <z>]
 /cobblemontrainers list [<joueur>]
 /cobblemontrainers defeat <id|all> [<joueurs>] [reset]
+/cobblemontrainers disable (trainer <id> | pack <namespace> | list)
+/cobblemontrainers enable (trainer <id> | pack <namespace>)
+/cobblemontrainers config reload
 /cobblemontrainers debugai
 /cobblemontrainers testintro <intro> [nombre_pokemon] [niveau]
 ```
@@ -20,9 +24,12 @@ progression sans donner le moindre pouvoir.
 
 | Verbe | Ce qu'il fait |
 | --- | --- |
+| `help` | Liste les commandes en jeu, avec leur rôle ; un clic sur une ligne l'écrit dans le chat. `/cobblemontrainers` seul fait pareil |
 | [`spawn`](#spawn) | Fait apparaître un dresseur |
 | [`list`](#list) | Lit la progression d'un joueur |
 | [`defeat`](#defeat) | Écrit une victoire sans combat |
+| [`disable`, `enable`](#disable-et-enable) | Éteint ou rallume un dresseur, ou tout un pack |
+| [`config reload`](CONFIGURATION.md#appliquer-une-modification) | Relit les réglages du serveur |
 | [`debugai`](#debugai) | Montre en chat ce que le mod corrige chez l'IA |
 | [`testintro`](INTROS.md#tester-en-jeu) | Joue une intro sans combat |
 | [`league`](LIGUES.md#lhôte) | Pose l'hôte d'une ligue, et fixe [où ses dresseurs apparaissent](LIGUES.md#larène) |
@@ -116,6 +123,46 @@ son équipe - exactement ce qu'aurait fait une vraie victoire.
   `/advancement revoke`.
 - La commande rend le nombre de couples (dresseur, joueur) touchés.
 
+## `disable` et `enable`
+
+```
+/cobblemontrainers disable trainer <id>
+/cobblemontrainers disable pack <namespace>
+/cobblemontrainers disable list
+/cobblemontrainers enable trainer <id>
+/cobblemontrainers enable pack <namespace>
+```
+
+Éteint un dresseur, ou tous ceux d'un pack, sans toucher au datapack. Un pack est désigné par son
+**namespace**, la première moitié de l'ID de ses dresseurs ; `cobblemon-trainers` est celui des
+dresseurs livrés avec le mod.
+
+Un dresseur désactivé :
+
+- **n'est plus invoqué** : ni par `spawn`, ni par un appel, ni par un
+  [bloc de dresseur](#le-bloc-de-dresseur). Le bloc retire le sien, garde ses réglages, et le
+  remet en place une fois le dresseur réactivé ;
+- **n'apparaît plus dans le Battle Phone**, ni dans `list` ;
+- **refuse le combat** s'il est encore debout quelque part, posé par `spawn`. Un combat déjà
+  commencé va jusqu'au bout ;
+- **ferme les ligues où il figure**, qu'on ne pourrait plus finir. La commande nomme celles
+  qu'elle ferme, et un tournoi en cours s'arrête à l'arrivée du dresseur désactivé.
+
+À savoir :
+
+- **La progression est conservée** : les victoires reviennent avec le dresseur.
+- Une condition `victories` ne le compte plus. Mais un dresseur verrouillé derrière lui par
+  `defeated` reste verrouillé pour qui ne l'a pas battu.
+- **Un dresseur et son pack sont deux interrupteurs** : réactiver un dresseur ne suffit pas si son
+  pack est éteint, et la commande le dit.
+- `enable` propose en autocomplétion exactement ce qui est désactivé.
+- **`disable list` affiche tout ce qui est désactivé** : les packs éteints avec leurs dresseurs, puis
+  les dresseurs éteints un par un. Celui qui l'est des deux façons figure aux deux endroits, et n'est
+  compté qu'une fois dans le total, que la commande rend.
+- Le choix est écrit dans [`config/cobblemon-trainers.json`](CONFIGURATION.md#disabled) : il
+  survit au redémarrage, et en solo il vaut pour tous les mondes.
+- `disable` et `enable` rendent le nombre de dresseurs qui ont changé d'état.
+
 ## `debugai`
 
 ```
@@ -183,6 +230,7 @@ l'orientation suit la rotation et le miroir de la structure.
 | `Dresseur introuvable` | L'ID ne correspond à aucun dresseur chargé - vérifie le dossier `data/<ns>/cobblemontrainers/trainers/` |
 | `Aucun dresseur chargé` | Aucun pack n'a été lu du tout ; le log dit pourquoi |
 | `Tous les dresseurs chargés sont masqués des listes` | Ils sont tous en `"listed": false` |
+| `Ce dresseur est désactivé` | Il a été éteint, seul ou avec son pack - voir [`enable`](#disable-et-enable) |
 | `Position invalide` | Coordonnées hors des limites du monde |
 | `Le dresseur n'a pas pu être invoqué` | Le log du serveur donne le détail - typiquement une équipe qu'aucun Pokémon ne survit à parser |
 | La commande n'existe pas dans l'autocomplétion | Permission inférieure à 2, ou mod absent du serveur |

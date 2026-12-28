@@ -31,12 +31,13 @@ object SpawnTrainerCommand {
     private const val ARG_POS = "pos"
 
     private val TRAINER_NOT_FOUND = failure("command.spawn_trainer.unknown_trainer")
+    private val DISABLED = failure("command.spawn_trainer.disabled")
     private val SPAWN_FAILED = failure("command.spawn_trainer.spawn_failed")
 
     fun node(): LiteralArgumentBuilder<CommandSourceStack> =
         Commands.literal("spawn")
             .then(
-                idArgument(ARG_ID, TrainerRegistry::allIds)
+                idArgument(ARG_ID) { TrainerRegistry.allIds().filterNot(TrainerRegistry::isDisabled) }
                     .then(
                         Commands.argument(ARG_POS, Vec3Argument.vec3())
                             .executes { ctx -> execute(ctx, Vec3Argument.getVec3(ctx, ARG_POS)) }
@@ -49,6 +50,7 @@ object SpawnTrainerCommand {
         val trainerId = TrainerRegistry.resolveId(ResourceLocationArgument.getId(context, ARG_ID))
             ?: throw TRAINER_NOT_FOUND.create()
         val definition = TrainerRegistry.get(trainerId) ?: throw TRAINER_NOT_FOUND.create()
+        if (TrainerRegistry.isDisabled(trainerId)) throw DISABLED.create()
         requireSpawnable(pos)
 
         TrainerSpawner.spawn(

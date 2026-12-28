@@ -14,11 +14,15 @@ import net.minecraft.commands.Commands
  * `CommandSupport.kt`.
  *
  * ```
+ * /cobblemontrainers [help]
  * /cobblemontrainers spawn <id> [<x> <y> <z>]
  * /cobblemontrainers list [<player>]
  * /cobblemontrainers defeat <id|all> [<players>] [reset]
  * /cobblemontrainers league <league_id> [<x> <y> <z>]
  * /cobblemontrainers league <league_id> arena (set [<x> <y> <z>] | clear)
+ * /cobblemontrainers disable (trainer <id> | pack <namespace> | list)
+ * /cobblemontrainers enable (trainer <id> | pack <namespace>)
+ * /cobblemontrainers config reload
  * /cobblemontrainers debugai
  * /cobblemontrainers testintro <intro> [<pokemon_count>] [<level>]
  * ```
@@ -40,10 +44,15 @@ object TrainerCommands {
         dispatcher.register(
             Commands.literal(ROOT)
                 .requires { it.hasPermission(2) }
+                .executes(HelpCommand::execute)
+                .then(HelpCommand.node())
                 .then(SpawnTrainerCommand.node())
                 .then(ListTrainersCommand.node())
                 .then(DefeatTrainerCommand.node())
                 .then(LeagueCommand.node())
+                .then(DisableCommand.disableNode())
+                .then(DisableCommand.enableNode())
+                .then(ConfigCommand.node())
                 .then(DebugAiCommand.node())
                 .then(TestIntroCommand.node())
         )

@@ -4,6 +4,8 @@ import com.cobblemon.mod.common.entity.npc.NPCEntity
 import matheo1712.cobbletrainers.CobblemonTrainers
 import matheo1712.cobbletrainers.battle.TrainerBattleIntro
 import matheo1712.cobbletrainers.battle.TrainerBattleState
+import matheo1712.cobbletrainers.config.ServerConfig
+import matheo1712.cobbletrainers.config.ServerConfigFile
 import matheo1712.cobbletrainers.dialogue.TrainerDialogue
 import matheo1712.cobbletrainers.platform.Platform
 import net.minecraft.core.BlockPos
@@ -28,6 +30,9 @@ import java.util.UUID
  * What a call costs a player is being in the right place, nothing else. What it is worth is
  * bounded instead: **one called trainer per player at a time**, and no second copy of the same
  * trainer within [CROWD_RADIUS] of the first.
+ *
+ * How far they arrive, how far they wait and how long they sulk are the admin's to set, see
+ * [ServerConfig.CallSettings].
  *
  * Points worth not rediscovering:
  * - **Every check is redone here**, though the phone greys out the button it knows about. The
@@ -76,6 +81,11 @@ object TrainerCalls {
     /** Called trainers a restart left standing with no call behind them. */
     private val orphans = OrphanSweeper(TrainerAspects.CALL) { calls[it]?.entity }
 
+    private val settings: ServerConfig.CallSettings get() = ServerConfigFile.current.calls
+
+    /** Whether that trainer ever comes when called: the pack's word, then the admin's. */
+    fun answers(definition: TrainerDefinition): Boolean = definition.callable() && settings.enabled
+
     fun register() {
         Platform.current.onServerTick { server -> tick(server) }
         Platform.current.onLivingDeath { entity, _ -> onDeath(entity) }
@@ -106,12 +116,12 @@ object TrainerCalls {
         // Callability is the location block naming a *place*, never merely existing: a block
         // holding only a label says where the trainer is without offering to fetch them.
         val definition = TrainerRegistry.get(trainerId)
-            ?.takeIf { it.progress.listed && !TrainerLock.isHiddenFrom(player, trainerId, it) }
+            ?.takeIf { it.progress.listed && !TrainerRegistry.isDisabled(trainerId) && !TrainerLock.isHiddenFrom(player, trainerId, it) }
             ?: return refused(CobblemonTrainers.lang("chat.call.unknown"))
 
         val name = Component.translatable(definition.name)
 
-        if (!definition.callable()) return refused(CobblemonTrainers.lang("chat.call.not_callable", name))
+        if (!answers(definition)) return refused(CobblemonTrainers.lang("chat.call.not_callable", name))
 
         val missing = TrainerLock.unmet(player, trainerId, definition)
         if (missing.isNotEmpty()) {
@@ -251,23 +261,25 @@ object TrainerCalls {
      */
     private fun findSpot(level: ServerLevel, origin: BlockPos): Vec3? {
         val random = level.random
+        val nearest = settings.minDistance
+        val furthest = settings.maxDistance
 
         repeat(SCATTER_ATTEMPTS) {
-            val radius = MIN_DISTANCE + random.nextInt(MAX_DISTANCE - MIN_DISTANCE + 1)
+            val radius = nearest + random.nextInt(furthest - nearest + 1)
             val angle = random.nextDouble() * 2 * Math.PI
             TrainerSummons.spotAt(level, origin, radius.toDouble(), angle)?.let { return it }
         }
 
         // Inwards first, and nearest last: the closest ring that works wins, but the trainer is
-        // never put right on top of the player - CLOSEST_DISTANCE keeps a couple of blocks.
-        var radius = MIN_DISTANCE - RING_STEP
-        while (radius >= CLOSEST_DISTANCE) {
+        // never put right on top of the player - CLOSEST_ARRIVAL keeps a couple of blocks.
+        var radius = nearest - RING_STEP
+        while (radius >= ServerConfig.CLOSEST_ARRIVAL) {
             ringSpot(level, origin, radius)?.let { return it }
             radius -= RING_STEP
         }
 
-        radius = MAX_DISTANCE + RING_STEP
-        while (radius <= MAX_SEARCH_DISTANCE) {
+        radius = furthest + RING_STEP
+        while (radius <= ServerConfig.FURTHEST_ARRIVAL) {
             ringSpot(level, origin, radius)?.let { return it }
             radius += RING_STEP
         }
@@ -286,7 +298,7 @@ object TrainerCalls {
 
     /**
      * Sends home the trainers whose call is over: the caller left, went too far, or the battle
-     * they came for has finished.
+     * they came for has finished. One disabled since they came leaves as well.
      */
     private fun tick(server: MinecraftServer) {
         if (calls.isEmpty()) return
@@ -327,8 +339,10 @@ object TrainerCalls {
                 return@removeIf true
             }
 
+            val leash = settings.leashDistance.toDouble()
             val gone = player.level() !== entity.level() ||
-                player.distanceToSqr(entity) > LEASH_DISTANCE * LEASH_DISTANCE
+                player.distanceToSqr(entity) > leash * leash ||
+                TrainerRegistry.idFromAspects(entity.aspects)?.let(TrainerRegistry::isDisabled) == true
             if (gone) entity.discard()
             gone
         }
@@ -336,7 +350,7 @@ object TrainerCalls {
 
     /**
      * A called trainer killed by anything at all costs their caller the call, and holds it
-     * against them for [SULK_TICKS].
+     * against them for [ServerConfig.CallSettings.sulkSeconds].
      *
      * That delay is the only thing standing between the mod and a trainer farmed with a sword
      * rather than fought - and it is short enough that losing one to a creeper is an annoyance,
@@ -348,7 +362,7 @@ object TrainerCalls {
         val callerId = TrainerAspects.CALL.read(entity.aspects) ?: return
 
         calls.remove(callerId)
-        sulking[callerId to trainerId] = entity.level().gameTime + SULK_TICKS
+        sulking[callerId to trainerId] = entity.level().gameTime + settings.sulkSeconds * TICKS_PER_SECOND
     }
 
     /** Seconds left before that trainer answers this player again, or null when they already do. */
@@ -364,18 +378,6 @@ object TrainerCalls {
 
     private const val TICKS_PER_SECOND = 20L
 
-    /** The ring a called trainer arrives in: far enough to walk to, close enough to find. */
-    private const val MIN_DISTANCE = 10
-    private const val MAX_DISTANCE = 20
-
-    /**
-     * How close the search falls back to when that ring holds nowhere to stand. Not zero: a
-     * trainer materialising inside the player is worse than one standing three blocks away.
-     */
-    private const val CLOSEST_DISTANCE = 3
-
-    /** How far the search widens once even the close rings hold nothing. */
-    private const val MAX_SEARCH_DISTANCE = 64
     private const val RING_STEP = 2
     private const val RING_ANGLES = 12
     private const val SCATTER_ATTEMPTS = 24
@@ -383,14 +385,8 @@ object TrainerCalls {
     /** No second copy of one trainer within this many blocks of a call. */
     private const val CROWD_RADIUS = 100.0
 
-    /** Past this, the caller has left and the trainer stops waiting. */
-    private const val LEASH_DISTANCE = 128.0
-
     /** Long enough to speak their closing line before leaving. */
     private const val DISMISS_DELAY_TICKS = 5 * TICKS_PER_SECOND
-
-    /** Five minutes, after being killed rather than fought. */
-    private const val SULK_TICKS = 5 * 60 * TICKS_PER_SECOND
 
     private const val CHECK_INTERVAL_TICKS = 20L
 }

@@ -37,9 +37,13 @@ In multiplayer, the mod must be installed **on the server and for every player**
 ## Commands
 
 ```
+/cobblemontrainers help
 /cobblemontrainers spawn <id> [<x> <y> <z>]
 /cobblemontrainers list [<player>]
 /cobblemontrainers defeat <id|all> [<players>] [reset]
+/cobblemontrainers disable (trainer <id> | pack <namespace> | list)
+/cobblemontrainers enable (trainer <id> | pack <namespace>)
+/cobblemontrainers config reload
 /cobblemontrainers debugai
 /cobblemontrainers testintro <intro> [pokemon_count] [level]
 ```

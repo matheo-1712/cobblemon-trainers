@@ -16,6 +16,7 @@ the reference: this is where you come to find out *why*.
 | Page | What is in it |
 | --- | --- |
 | [COMMANDS.md](COMMANDS.md) | The verbs of `/cobblemontrainers`, their arguments and what they return, and the trainer spawner block |
+| [CONFIGURATION.md](CONFIGURATION.md) | The server settings: calling trainers over, and the ones that are disabled |
 | [DATAPACK.md](DATAPACK.md) | Making a trainer pack: layout, every field, categories, locks, advancements, Showdown teams, skins, music, rewards, translations |
 | [SPAWNING.md](SPAWNING.md) | Getting a trainer to turn up: the `location` block and calling one from the Battle Phone |
 | [DIFFICULTY.md](DIFFICULTY.md) | Exactly what `battle.difficulty` does, from `0` to `5` |
@@ -40,6 +41,8 @@ ones from your packs.
 | I want to… | Go to |
 | --- | --- |
 | Learn the commands | [The commands](COMMANDS.md) |
+| Disable a trainer or a pack | [`disable` and `enable`](COMMANDS.md#disable-and-enable) |
+| Set how calls work on my server | [The configuration](CONFIGURATION.md#calls) |
 | Write my first trainer | [Your first trainer](DATAPACK.md#your-first-trainer) |
 | Know where to put my pack | [Where to put the pack](DATAPACK.md#where-to-put-the-pack) |
 | See every JSON field | [Field reference](DATAPACK.md#field-reference) |
@@ -68,6 +71,7 @@ module and the Fabric and NeoForge builds.
 Each subject is described in exactly one place, and the other pages link to it:
 
 - the **commands** are in `COMMANDS.md`;
+- the **server settings** are in `CONFIGURATION.md`;
 - the **trainer format** is in `DATAPACK.md`;
 - anything about **calling a trainer over** is in `SPAWNING.md`;
 - anything the **AI** does is in `DIFFICULTY.md`;

@@ -122,6 +122,7 @@ object LeagueRuns {
      */
     fun refusal(player: ServerPlayer, league: LeagueEntry): List<Component> {
         if (player.uuid in runs) return listOf(CobblemonTrainers.lang("chat.league.busy"))
+        if (TrainerLeagues.isClosed(league)) return listOf(CobblemonTrainers.lang("chat.league.closed"))
 
         // One player at a time per league, whichever of its hosts they signed up with. Runs
         // end on disconnect, so a league is never held by somebody who is not there.
@@ -158,6 +159,8 @@ object LeagueRuns {
         val trainerId = run.league.members[run.step]
         val definition = TrainerRegistry.get(trainerId)
             ?: return fail(run, player, CobblemonTrainers.lang("chat.league.spawn_failed"))
+        // Disabled since the player signed up.
+        if (TrainerRegistry.isDisabled(trainerId)) return fail(run, player, CobblemonTrainers.lang("chat.league.closed"))
 
         if (!lowerTeam(run, player)) {
             return fail(run, player, CobblemonTrainers.lang("chat.league.team_changed"))

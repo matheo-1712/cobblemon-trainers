@@ -214,18 +214,19 @@ clears out the trainers left behind.
 ## The values the mod fixes
 
 These numbers cannot be set in a datapack. They are the same for every trainer, so that a player
-learns the rule once.
+learns the rule once. The ones marked ⚙ are defaults, which the admin changes for the whole server
+in [the configuration](CONFIGURATION.md#calls); calls can be switched off there too.
 
 | Setting | Value |
 | --- | --- |
-| Arrival distance | 10 to 20 blocks |
+| Arrival distance ⚙ | 10 to 20 blocks |
 | If nothing in that ring works | It looks **closer**, down to 3 blocks |
 | If nothing close works either | It looks further, up to 64 blocks |
 | Vertical search | 8 blocks above and below the player |
 | Refused if another copy is closer than | 100 blocks |
-| The trainer leaves if the player goes past | 128 blocks |
+| The trainer leaves if the player goes past ⚙ | 128 blocks |
 | Leaving after a battle | 5 seconds |
-| Sulking after a death | 5 minutes |
+| Sulking after a death ⚙ | 5 minutes |
 | Trainers called at once | 1 per player |
 
 **Why the trainer arrives far away.** A trainer materialising under the player's nose is not an
@@ -272,7 +273,7 @@ To test a place you are not standing in, `/locate biome`, `/locate structure` an
 | No button, but the place shows up | The block only has a `label`: that is intended, add a condition to make them callable |
 | No button, and `arrival` is ignored | The block names no place; the log says so on load |
 | No button, and the trainer is locked | An unmet `requires`; the button comes back once it is met |
-| The trainer is nowhere in the list | `"progress": { "listed": false }`, or a `requires` with `hidden` |
+| The trainer is nowhere in the list | `"progress": { "listed": false }`, a `requires` with `hidden`, or a [disabled](COMMANDS.md#disable-and-enable) trainer |
 | "is not here" while standing right there | A misspelled biome or structure ID; the mod counts it as unmet |
 | The place shown is an unreadable ID | A structure or an `area`: add a `label` |
 | The button is greyed out | Trainer already beaten with `"rematch": "never"` |

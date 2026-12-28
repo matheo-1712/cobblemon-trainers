@@ -2,6 +2,7 @@ package matheo1712.cobbletrainers.trainers
 
 import matheo1712.cobbletrainers.CobblemonTrainers
 import matheo1712.cobbletrainers.DatapackFiles
+import matheo1712.cobbletrainers.config.ServerConfigFile
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.MutableComponent
 import net.minecraft.resources.ResourceLocation
@@ -141,6 +142,15 @@ object TrainerRegistry {
     fun get(id: ResourceLocation): TrainerDefinition? = trainers[id]
 
     /**
+     * Whether the admin turned that trainer off, alone or with its pack.
+     *
+     * Asked at each door - what spawns a trainer, what lists them, what opens a battle - rather
+     * than hidden behind [get]: one still standing in the world, or in the middle of a battle,
+     * has to keep its definition, or it would fight with no rules and end with no result.
+     */
+    fun isDisabled(id: ResourceLocation): Boolean = id in ServerConfigFile.current.disabled
+
+    /**
      * The trainer's name as a player reads it, or its ID for one that no pack provides any more
      * or that has no name - a message naming nobody would say less than the ID does.
      */
@@ -173,9 +183,9 @@ object TrainerRegistry {
      * Everything that presents progress to a player goes through here rather than [allIds]: the
      * demo trainers shipped by this mod and by others are loaded in every world, and a player
      * has no reason to see them among the trainers they are meant to hunt down. See
-     * [TrainerProgressRules.listed].
+     * [TrainerProgressRules.listed]. Nor to see one the admin [turned off][isDisabled].
      */
-    fun listed(): List<Pair<ResourceLocation, TrainerDefinition>> = listedOrder
+    fun listed(): List<Pair<ResourceLocation, TrainerDefinition>> = listedOrder.filterNot { (id, _) -> isDisabled(id) }
 
     private fun sortForDisplay(
         entries: List<Pair<ResourceLocation, TrainerDefinition>>
@@ -195,13 +205,15 @@ object TrainerRegistry {
 
     /**
      * The listed trainers a `victories` requirement counts over: every one of them, or only
-     * those of one datapack, or only those of one category.
+     * those of one datapack, or only those of one category. A disabled one is not counted: "all of
+     * them" has to stay within reach.
      */
     fun listedIds(namespace: String? = null, category: ResourceLocation? = null): List<ResourceLocation> =
         listedOrder.mapNotNull { (id, _) ->
             id.takeIf {
                 (namespace == null || it.namespace == namespace) &&
-                    (category == null || categoryOf(it) == category)
+                    (category == null || categoryOf(it) == category) &&
+                    !isDisabled(it)
             }
         }
 

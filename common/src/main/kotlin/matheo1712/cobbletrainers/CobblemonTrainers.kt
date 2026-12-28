@@ -6,6 +6,7 @@ import matheo1712.cobbletrainers.battle.TrainerBattleEventHandler
 import matheo1712.cobbletrainers.battle.TrainerBattleInteraction
 import matheo1712.cobbletrainers.block.TrainerBlocks
 import matheo1712.cobbletrainers.command.TrainerCommands
+import matheo1712.cobbletrainers.config.ServerConfigFile
 import matheo1712.cobbletrainers.intro.TrainerIntros
 import matheo1712.cobbletrainers.league.LeagueRuns
 import matheo1712.cobbletrainers.league.TrainerLeagues
@@ -51,6 +52,7 @@ import org.slf4j.LoggerFactory
  * - `/cobblemontrainers spawn <id>` to summon a trainer
  * - `/cobblemontrainers list [player]` to review who has been beaten
  * - `/cobblemontrainers defeat <id|all> [players] [reset]` to record a victory without a battle
+ * - `/cobblemontrainers disable` and `enable` to turn off a trainer or a whole pack
  * - A trainer spawner block, which keeps one trainer standing where it is placed
  * - The Battle Phone, an item for every player: who there is to beat, what they give, the
  *   leagues, and a button to call a trainer over
@@ -75,6 +77,9 @@ object CobblemonTrainers {
     val LOGGER: Logger = LoggerFactory.getLogger(MOD_ID)
 
     fun onInitialize() {
+        // Before anything that reads a setting.
+        ServerConfigFile.reload()
+
         Platform.current.registerCommands(TrainerCommands::register)
 
         // Register blocks, items, network and the advancement trigger. The trigger has to be
