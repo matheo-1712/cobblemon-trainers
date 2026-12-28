@@ -8,6 +8,7 @@ import com.cobblemon.mod.common.client.render.models.blockbench.repository.Varyi
 import com.cobblemon.mod.common.entity.PoseType
 import com.cobblemon.mod.common.pokemon.RenderablePokemon
 import com.mojang.blaze3d.vertex.PoseStack
+import matheo1712.cobbletrainers.client.render.TrainerMountRenderer
 import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.client.gui.screens.inventory.InventoryScreen
 import net.minecraft.world.entity.LivingEntity
@@ -34,7 +35,11 @@ internal object IntroModels {
      * an entity no level ticks still holds the ones it was made with. The Pokémon on a trainer's
      * shoulder shook its head from one frame to the next for that.
      *
+     * A trainer who rides a Pokémon is drawn on foot, these pictures being framed on a standing
+     * figure - unless [height] says the frame was made for the two of them.
+     *
      * @param tall Screen height of the figure. [yaw] and [tilt] are in degrees.
+     * @param height What [tall] is the height of, in blocks, when it is not the entity alone.
      */
     fun drawEntity(
         guiGraphics: GuiGraphics,
@@ -43,9 +48,11 @@ internal object IntroModels {
         y: Float,
         tall: Float,
         yaw: Float,
-        tilt: Float
+        tilt: Float,
+        height: Float? = null
     ) {
-        val scale = tall / entity.bbHeight.coerceAtLeast(MIN_HEIGHT)
+        val framed = height ?: entity.bbHeight
+        val scale = tall / framed.coerceAtLeast(MIN_HEIGHT)
 
         val camera = Quaternionf().rotateX(Math.toRadians(tilt.toDouble()).toFloat())
         val rotation = Quaternionf().rotateZ(Math.PI.toFloat()).mul(camera)
@@ -68,9 +75,12 @@ internal object IntroModels {
         entity.yHeadRotO = entity.yRot
         entity.isCustomNameVisible = false
 
-        InventoryScreen.renderEntityInInventory(
-            guiGraphics, x, y, scale, Vector3f(0f, entity.bbHeight / 2f, 0f), rotation, camera, entity
-        )
+        val draw = {
+            InventoryScreen.renderEntityInInventory(
+                guiGraphics, x, y, scale, Vector3f(0f, framed / 2f, 0f), rotation, camera, entity
+            )
+        }
+        if (height == null) TrainerMountRenderer.onFoot(draw) else draw()
 
         entity.yBodyRot = bodyRot
         entity.yBodyRotO = bodyRotO

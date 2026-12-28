@@ -1,7 +1,7 @@
 # Dressing a trainer
 
-A trainer can wear armour, hold a Poké Ball, have a Mega Bracelet on their wrist and a Pokémon
-on their shoulder. That is the `cosmetics` block.
+A trainer can wear armour, hold a Poké Ball, have a Mega Bracelet on their wrist, a Pokémon on
+their shoulder, and ride another. That is the `cosmetics` block.
 
 To put the block in a trainer, see [DATAPACK.md](DATAPACK.md#field-reference).
 
@@ -29,7 +29,7 @@ To put the block in a trainer, see [DATAPACK.md](DATAPACK.md#field-reference).
 ```
 
 Six equipment slots and seven places on the body, one full item ID in each, plus two shoulders
-that take a Pokémon. All of them are optional.
+and a mount that take a Pokémon. All of them are optional.
 **None of it changes a battle**: no armour points, no weapon, nothing dropped on death. It is
 appearance, and nothing else.
 
@@ -136,6 +136,27 @@ The Pokémon is written **as for `/pokespawn`**: a species, then whatever change
   but those Cobblemon does not let onto a shoulder have no pose for it: they stand there, at
   their normal size.
 - **An unknown species is logged** when the trainer spawns, and the shoulder stays empty.
+
+## A trainer on a Pokémon
+
+```json
+"cosmetics": { "mount": "arcanine" }
+```
+
+`mount` is written like a shoulder: a species, then whatever changes its looks. The trainer sits
+on it, with their clothes and their shoulder Pokémon.
+
+- **The mount is drawn, it does not exist in the world**: nobody can catch it, battle it or lead
+  it away. It bumps into nothing either: leave it some room, or it goes through the walls.
+- **It has to be a species Cobblemon lets players ride** - about a hundred, such as Arcanine,
+  Charizard or Lapras. For any other, or an unknown one, the log says so when the trainer spawns,
+  and they stay on foot.
+- **If they send that Pokémon into battle, the trainer gets off**, and back on a few seconds after
+  the end.
+- **They are challenged as before**, by clicking them or their mount - the mount,
+  rather, when it is a very large one. They also ride it to the
+  [healing machine](DATAPACK.md#entity).
+- **On the versus screen they are on foot**: those pictures are framed on someone standing.
 
 ## What it does not do
 
