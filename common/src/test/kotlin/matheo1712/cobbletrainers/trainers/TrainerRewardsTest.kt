@@ -87,4 +87,19 @@ class TrainerRewardsTest {
         assertNull(TrainerOutfit.readTrinketAspect("trainer_trinket:unknown:minecraft:diamond"))
         assertNull(TrainerOutfit.readTrinketAspect("trainer_trinket:wrist:missing:item"))
     }
+
+    @Test fun `shoulder aspects keep the side and the whole description of the Pokémon`() {
+        for (shoulder in TrainerShoulder.entries) for (pokemon in listOf("mimikyu", "cobblemon:mimikyu shiny=true")) {
+            assertEquals(shoulder to pokemon, TrainerAspects.SHOULDER.parse(TrainerAspects.SHOULDER.of(shoulder to pokemon)))
+        }
+        assertNull(TrainerAspects.SHOULDER.parse("trainer_shoulder:head:mimikyu"))
+        assertNull(TrainerAspects.SHOULDER.parse("trainer_shoulder:left:"))
+    }
+
+    @Test fun `a Pokémon on a shoulder is an outfit of its own`() {
+        assertTrue(TrainerCosmetics().isEmpty)
+        assertTrue(TrainerCosmetics(leftShoulder = " ").isEmpty)
+        assertFalse(TrainerCosmetics(leftShoulder = "mimikyu").isEmpty)
+        assertFalse(TrainerCosmetics(rightShoulder = "mimikyu").isEmpty)
+    }
 }

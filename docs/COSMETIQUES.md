@@ -1,6 +1,7 @@
 # Habiller un dresseur
 
-Un dresseur peut porter une armure, tenir une Poké Ball et avoir un bracelet méga au poignet.
+Un dresseur peut porter une armure, tenir une Poké Ball, avoir un bracelet méga au poignet et un
+Pokémon sur l'épaule.
 C'est le bloc `cosmetics`.
 
 Pour poser le bloc dans un dresseur, voir [DATAPACK.md](DATAPACK.md#tous-les-champs).
@@ -22,13 +23,14 @@ Pour poser le bloc dans un dresseur, voir [DATAPACK.md](DATAPACK.md#tous-les-cha
       "wrist": "mega_showdown:mega_bracelet",
       "face": "mega_showdown:maxie_glasses",
       "belt": "mega_showdown:tera_orb"
-    }
+    },
+    "leftShoulder": "mimikyu"
   }
 }
 ```
 
-Six emplacements d'équipement, sept endroits du corps, un ID d'objet complet dans chacun, tout
-est facultatif. **Rien de tout ça ne change un combat** : pas de points d'armure, pas d'arme,
+Six emplacements d'équipement et sept endroits du corps, un ID d'objet complet dans chacun, plus
+deux épaules qui prennent un Pokémon. Tout est facultatif. **Rien de tout ça ne change un combat** : pas de points d'armure, pas d'arme,
 pas de drop à la mort. C'est de l'apparence, et rien d'autre.
 
 ## Les six emplacements d'équipement
@@ -115,6 +117,30 @@ c'est signalé une fois dans le log et le dresseur ne porte rien là.
 Deux endroits - `chest` et `belt` - sont posés en coordonnées de corps plutôt que sur un os,
 comme chez Mega Showdown : ils ne suivent donc pas une animation qui fait pivoter le torse. Les
 cinq autres suivent leur membre.
+
+## Un Pokémon sur l'épaule
+
+| Champ | Où il est assis |
+| --- | --- |
+| `leftShoulder` | Sur l'épaule gauche |
+| `rightShoulder` | Sur l'épaule droite |
+
+```json
+"cosmetics": { "leftShoulder": "mimikyu shiny=true" }
+```
+
+Le Pokémon s'écrit **comme pour `/pokespawn`** : une espèce, puis ce qui change son apparence -
+`shiny=true`, `gender=female`, une forme. Son niveau ou ses attaques ne changeraient rien ici.
+
+- **C'est une image, pas un membre de l'équipe.** Il n'est pas ajouté à `team`, et il peut être
+  sur l'épaule sans en faire partie.
+- **S'il est envoyé au combat, il quitte l'épaule**, et y revient quelques secondes après la
+  fin. Le mod le reconnaît à son espèce.
+- **Il se place comme sur l'épaule d'un joueur**, avec les poses de Cobblemon. N'importe quelle
+  espèce est acceptée, mais celles que Cobblemon ne laisse pas monter sur l'épaule n'ont pas de
+  pose pour ça : elles restent debout, à leur taille normale.
+- **Une espèce inconnue est signalée dans le log** quand le dresseur apparaît, et l'épaule reste
+  vide.
 
 ## Ce que ça ne fait pas
 

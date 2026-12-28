@@ -224,7 +224,7 @@ private fun RegistryFriendlyByteBuf.writeTrainer(trainer: PhoneTrainer) {
     STRINGS.encode(this, with(trainer.cosmetics) {
         listOf(
             head, chest, legs, feet, mainHand, offHand, trinkets.face, trinkets.chest, trinkets.wrist,
-            trinkets.forearm, trinkets.hand, trinkets.belt, trinkets.ankle
+            trinkets.forearm, trinkets.hand, trinkets.belt, trinkets.ankle, leftShoulder, rightShoulder
         ).map { it.orEmpty() }
     })
 }
@@ -254,7 +254,8 @@ private fun RegistryFriendlyByteBuf.readTrainer() = PhoneTrainer(
     cosmetics = STRINGS.decode(this).map { it.ifEmpty { null } }.let { worn ->
         TrainerCosmetics(
             worn[0], worn[1], worn[2], worn[3], worn[4], worn[5],
-            TrainerTrinkets(worn[6], worn[7], worn[8], worn[9], worn[10], worn[11], worn[12])
+            TrainerTrinkets(worn[6], worn[7], worn[8], worn[9], worn[10], worn[11], worn[12]),
+            worn[13], worn[14]
         )
     }
 )

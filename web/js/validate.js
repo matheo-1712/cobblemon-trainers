@@ -303,6 +303,9 @@ const Validate = (() => {
     const cosmetics = doc.cosmetics || {};
     const worn ={ ...cosmetics, ...(cosmetics.trinkets || {}) };
     delete worn.trinkets;
+    // A shoulder takes a Pokémon, whose namespace may be left out.
+    delete worn.leftShoulder;
+    delete worn.rightShoulder;
     Object.entries(worn).forEach(([slot, item]) => {
       if (item && !NAMESPACED.test(item)) {
         say(found, 'error',

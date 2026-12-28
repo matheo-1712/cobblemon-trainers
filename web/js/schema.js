@@ -309,7 +309,11 @@ const SCHEMA = (() => {
       { k: 'trinkets', t: 'group', l: t('Accessoires', 'Trinkets'),
         h: t('Un endroit du corps, pas un usage : n’importe quel objet peut y aller.',
              'A place on the body, not a use: any item can go there.'),
-        fields: TRINKET_SLOTS.map(([k, l, h]) => ({ k, t: 'str', def: '', l, h })) }
+        fields: TRINKET_SLOTS.map(([k, l, h]) => ({ k, t: 'str', def: '', l, h })) },
+      { k: 'leftShoulder', t: 'str', def: '', l: t('Épaule gauche', 'Left shoulder'),
+        h: t('Un Pokémon, écrit comme pour /pokespawn : mimikyu shiny=true.',
+             'A Pokémon, written as for /pokespawn: mimikyu shiny=true.') },
+      { k: 'rightShoulder', t: 'str', def: '', l: t('Épaule droite', 'Right shoulder') }
     ]
   };
 
