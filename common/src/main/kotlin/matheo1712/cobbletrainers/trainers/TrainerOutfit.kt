@@ -64,7 +64,8 @@ enum class TrainerTrinketSlot(val id: String) {
  * means the mod never has to remember, on either side, what a given trainer is wearing: the
  * entity carries it.
  *
- * **The Pokémon on the shoulders** travel the same way, as `trainer_shoulder:<side>:<Pokémon>`.
+ * **The Pokémon** - on the shoulders, and the one ridden - travel the same way, as
+ * `trainer_shoulder:<side>:<Pokémon>` and `trainer_mount:<Pokémon>`.
  *
  * What Cobblemon draws of all this is *nothing* - its NPC renderer has neither an armour layer
  * nor a held-item layer that the shipped trainer rig can feed. The drawing is the mod's own,
@@ -142,18 +143,34 @@ object TrainerOutfit {
         }
 
         for ((shoulder, field) in SHOULDERS) {
-            val pokemon = field(cosmetics)?.trim()?.takeIf { it.isNotEmpty() } ?: continue
-            // The one thing said here rather than at load: species come from datapacks too, and
-            // nothing promises that they are read before the trainers are.
-            if (TrainerShoulder.pokemon(pokemon) == null) {
-                LOGGER.warn(
-                    "cosmetics.{}Shoulder names '{}', which is no Pokémon. The shoulder stays empty.",
-                    shoulder.id, pokemon
-                )
-                continue
-            }
+            val pokemon = drawable("${shoulder.id}Shoulder", field(cosmetics)) ?: continue
             npc.appliedAspects.add(TrainerAspects.SHOULDER.of(shoulder to pokemon))
         }
+        drawable("mount", cosmetics.mount, seated = true)?.let { npc.appliedAspects.add(TrainerAspects.MOUNT.of(it)) }
+    }
+
+    /**
+     * The Pokémon a field describes, as written, or null when there is nothing there to draw.
+     *
+     * The one thing said here rather than at load: species come from datapacks too, and nothing
+     * promises that they are read before the trainers are.
+     *
+     * @param seated Whether it has to be one Cobblemon gave a seat.
+     */
+    private fun drawable(field: String, declared: String?, seated: Boolean = false): String? {
+        val description = declared?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val pokemon = PokemonDescription.read(description)
+        if (pokemon == null) {
+            LOGGER.warn("cosmetics.{} names '{}', which is no Pokémon. It is left out.", field, description)
+            return null
+        }
+        if (seated && PokemonDescription.seatOf(pokemon) == null) {
+            LOGGER.warn(
+                "cosmetics.{} names '{}', which Cobblemon gives no seat. The trainer stays on foot.", field, description
+            )
+            return null
+        }
+        return description
     }
 
     /**

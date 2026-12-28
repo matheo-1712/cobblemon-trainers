@@ -6,12 +6,14 @@ import com.cobblemon.mod.common.entity.npc.NPCPlayerModelType
 import com.cobblemon.mod.common.entity.npc.NPCPlayerTexture
 import matheo1712.cobbletrainers.client.cache.TrainerSkinCache
 import matheo1712.cobbletrainers.client.gui.IntroModels
+import matheo1712.cobbletrainers.client.render.TrainerMountRenderer
 import matheo1712.cobbletrainers.phone.PhoneTrainer
 import matheo1712.cobbletrainers.trainers.TrainerAspects
 import matheo1712.cobbletrainers.trainers.TrainerOutfit
 import matheo1712.cobbletrainers.trainers.TrainerSpawner
 import net.minecraft.client.Minecraft
 import net.minecraft.resources.ResourceLocation
+import kotlin.math.max
 
 /**
  * The trainer standing on their own page: a Cobblemon NPC that is in no world, dressed like the
@@ -29,10 +31,14 @@ internal class PhoneFigure {
             canvas.centered(PhoneText.of("no_picture"), area.x + area.width / 2, area.y + area.height / 2 - 4, canvas.theme.dim, area.width - 6)
             return
         }
+        // With a mount, whichever of its height and its width is the longer for the plate.
+        val height = TrainerMountRenderer.sizeOf(figure)?.let { (height, width) ->
+            max(height, width * LENGTHWAYS * area.height / area.width)
+        }
         canvas.clipped(area) {
             IntroModels.drawEntity(
                 canvas.graphics, figure, area.x + area.width / 2f, area.y + area.height / 2f + 4f,
-                area.height * FILL, YAW, 0f
+                area.height * FILL, if (height == null) YAW else MOUNTED_YAW, 0f, height
             )
         }
     }
@@ -96,6 +102,12 @@ internal class PhoneFigure {
         /** Share of the plate's height the figure stands in, the rest being for a hat. */
         const val FILL = 0.84f
         const val YAW = -12f
+
+        /** Turned further on a mount, whose head would hide the trainer from the front. */
+        const val MOUNTED_YAW = -50f
+
+        /** How much longer than wide a mount turned that way looks. */
+        const val LENGTHWAYS = 1.6f
 
         /** Height of the whole figure for one of its close-up, and what is left over its head. */
         const val CLOSE_UP = 2.2f

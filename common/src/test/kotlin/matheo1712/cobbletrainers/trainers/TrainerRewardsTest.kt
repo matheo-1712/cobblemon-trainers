@@ -96,10 +96,17 @@ class TrainerRewardsTest {
         assertNull(TrainerAspects.SHOULDER.parse("trainer_shoulder:left:"))
     }
 
+    @Test fun `the mount aspect keeps the whole description, and is not a shoulder`() {
+        val aspect = TrainerAspects.MOUNT.of("cobblemon:arcanine shiny=true")
+        assertEquals("cobblemon:arcanine shiny=true", TrainerAspects.MOUNT.parse(aspect))
+        assertNull(TrainerAspects.SHOULDER.parse(aspect))
+    }
+
     @Test fun `a Pokémon on a shoulder is an outfit of its own`() {
         assertTrue(TrainerCosmetics().isEmpty)
         assertTrue(TrainerCosmetics(leftShoulder = " ").isEmpty)
         assertFalse(TrainerCosmetics(leftShoulder = "mimikyu").isEmpty)
         assertFalse(TrainerCosmetics(rightShoulder = "mimikyu").isEmpty)
+        assertFalse(TrainerCosmetics(mount = "arcanine").isEmpty)
     }
 }

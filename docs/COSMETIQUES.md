@@ -1,7 +1,7 @@
 # Habiller un dresseur
 
-Un dresseur peut porter une armure, tenir une Poké Ball, avoir un bracelet méga au poignet et un
-Pokémon sur l'épaule.
+Un dresseur peut porter une armure, tenir une Poké Ball, avoir un bracelet méga au poignet, un
+Pokémon sur l'épaule, et en monter un autre.
 C'est le bloc `cosmetics`.
 
 Pour poser le bloc dans un dresseur, voir [DATAPACK.md](DATAPACK.md#tous-les-champs).
@@ -30,7 +30,7 @@ Pour poser le bloc dans un dresseur, voir [DATAPACK.md](DATAPACK.md#tous-les-cha
 ```
 
 Six emplacements d'équipement et sept endroits du corps, un ID d'objet complet dans chacun, plus
-deux épaules qui prennent un Pokémon. Tout est facultatif. **Rien de tout ça ne change un combat** : pas de points d'armure, pas d'arme,
+deux épaules et une monture qui prennent un Pokémon. Tout est facultatif. **Rien de tout ça ne change un combat** : pas de points d'armure, pas d'arme,
 pas de drop à la mort. C'est de l'apparence, et rien d'autre.
 
 ## Les six emplacements d'équipement
@@ -141,6 +141,28 @@ Le Pokémon s'écrit **comme pour `/pokespawn`** : une espèce, puis ce qui chan
   pose pour ça : elles restent debout, à leur taille normale.
 - **Une espèce inconnue est signalée dans le log** quand le dresseur apparaît, et l'épaule reste
   vide.
+
+## Un dresseur sur un Pokémon
+
+```json
+"cosmetics": { "mount": "arcanine" }
+```
+
+`mount` s'écrit comme une épaule : une espèce, puis ce qui change son apparence. Le dresseur est
+assis dessus, avec ses vêtements et son Pokémon d'épaule.
+
+- **La monture est dessinée, elle n'existe pas dans le monde** : personne ne peut la capturer, la
+  combattre ou l'emmener. Elle ne se cogne à rien non plus : laisse-lui de la place, sinon elle
+  passe à travers les murs.
+- **Il faut une espèce que Cobblemon laisse monter** - une centaine, comme Arcanin, Dracaufeu ou
+  Lokhlass. Pour une autre, ou une espèce inconnue, le log le dit quand le dresseur apparaît, et
+  il reste à pied.
+- **S'il envoie ce Pokémon au combat, le dresseur met pied à terre**, et remonte quelques secondes
+  après la fin.
+- **Il se défie comme avant**, en cliquant sur lui ou sur sa monture - sur la
+  monture, plutôt, si elle est très grande. Il va aussi à la
+  [machine de soin](DATAPACK.md#entity) dessus.
+- **Sur l'écran de versus, il est à pied** : ces images sont cadrées pour quelqu'un debout.
 
 ## Ce que ça ne fait pas
 

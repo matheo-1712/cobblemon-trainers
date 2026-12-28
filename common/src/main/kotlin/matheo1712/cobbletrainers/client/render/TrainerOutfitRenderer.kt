@@ -86,6 +86,7 @@ object TrainerOutfitRenderer {
         armour.clear()
         TrainerRig.clear()
         TrainerShoulderRenderer.clear()
+        TrainerMountRenderer.clear()
     }
 
     /**

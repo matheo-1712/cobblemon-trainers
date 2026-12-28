@@ -22,7 +22,8 @@ import net.minecraft.resources.ResourceLocation
  *
  * **The two shoulders take a Pokémon, not an item**, written as `/pokespawn` takes it:
  * `mimikyu`, or `mimikyu shiny=true`. It is there to be seen - the team is written elsewhere, and
- * a Pokémon may sit on a shoulder without being in it.
+ * a Pokémon may sit on a shoulder without being in it. **[mount] is the same, under the trainer**:
+ * the Pokémon they are seen riding.
  *
  * @param head Worn on the head.
  * @param chest Worn on the body.
@@ -33,6 +34,7 @@ import net.minecraft.resources.ResourceLocation
  * @param trinkets What hangs on the body, place by place.
  * @param leftShoulder The Pokémon sitting on the left shoulder.
  * @param rightShoulder The Pokémon sitting on the right shoulder.
+ * @param mount The Pokémon the trainer rides. It has to be one Cobblemon gave a seat.
  */
 data class TrainerCosmetics(
     val head: String? = null,
@@ -43,12 +45,13 @@ data class TrainerCosmetics(
     val offHand: String? = null,
     val trinkets: TrainerTrinkets = TrainerTrinkets(),
     val leftShoulder: String? = null,
-    val rightShoulder: String? = null
+    val rightShoulder: String? = null,
+    val mount: String? = null
 ) {
 
     /** True for a block that dresses nothing at all, which is the default. */
     val isEmpty: Boolean
-        get() = listOf(head, chest, legs, feet, mainHand, offHand, leftShoulder, rightShoulder)
+        get() = listOf(head, chest, legs, feet, mainHand, offHand, leftShoulder, rightShoulder, mount)
             .all { it.isNullOrBlank() } && trinkets.isEmpty
 
     /**

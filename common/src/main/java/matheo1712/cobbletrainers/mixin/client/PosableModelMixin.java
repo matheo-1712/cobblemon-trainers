@@ -5,6 +5,7 @@ import com.cobblemon.mod.common.client.render.models.blockbench.repository.Rende
 import com.cobblemon.mod.common.entity.npc.NPCEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import matheo1712.cobbletrainers.client.render.TrainerMountRenderer;
 import matheo1712.cobbletrainers.client.render.TrainerOutfitRenderer;
 import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
@@ -30,9 +31,31 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * Loom remaps, so the descriptor below reads the same in a development run and in a built jar.
  * Every {@code PosableModel} in the game passes through here, Pokémon included, hence the
  * instance check before anything else happens.
+ * <p>
+ * The head of the same method is where a trainer on a Pokémon is sat down: the animations have
+ * run, and nothing is drawn yet. The clothes then follow, being hung on the bones as they are.
  */
 @Mixin(PosableModel.class)
 public abstract class PosableModelMixin {
+
+    @Inject(
+            method = "render(Lcom/cobblemon/mod/common/client/render/models/blockbench/repository/RenderContext;"
+                    + "Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V",
+            at = @At("HEAD")
+    )
+    private void cobblemontrainers$sitOnMount(
+            RenderContext context,
+            PoseStack poseStack,
+            VertexConsumer buffer,
+            int packedLight,
+            int packedOverlay,
+            int color,
+            CallbackInfo ci
+    ) {
+        if (context.request(RenderContext.Companion.getENTITY()) instanceof NPCEntity npc) {
+            TrainerMountRenderer.INSTANCE.sit((PosableModel) (Object) this, npc);
+        }
+    }
 
     @Inject(
             method = "render(Lcom/cobblemon/mod/common/client/render/models/blockbench/repository/RenderContext;"

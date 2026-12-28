@@ -118,6 +118,10 @@ object TrainerAspects {
         }
     )
 
+    /** The Pokémon a trainer rides, as the pack described it (`trainer_mount:arcanine`). */
+    @JvmField
+    val MOUNT = text("trainer_mount:")
+
     /**
      * The texture a `texture` skin declared. The image itself still travels as bytes in
      * `NPC_PLAYER_TEXTURE`; this name beside them lets a client prefer the same file out of its

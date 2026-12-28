@@ -313,7 +313,10 @@ const SCHEMA = (() => {
       { k: 'leftShoulder', t: 'str', def: '', l: t('Épaule gauche', 'Left shoulder'),
         h: t('Un Pokémon, écrit comme pour /pokespawn : mimikyu shiny=true.',
              'A Pokémon, written as for /pokespawn: mimikyu shiny=true.') },
-      { k: 'rightShoulder', t: 'str', def: '', l: t('Épaule droite', 'Right shoulder') }
+      { k: 'rightShoulder', t: 'str', def: '', l: t('Épaule droite', 'Right shoulder') },
+      { k: 'mount', t: 'str', def: '', l: t('Monture', 'Mount'),
+        h: t('Un Pokémon que Cobblemon laisse monter, écrit de la même façon : arcanine.',
+             'A Pokémon Cobblemon lets players ride, written the same way: arcanine.') }
     ]
   };
 
