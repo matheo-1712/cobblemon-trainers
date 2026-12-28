@@ -26,7 +26,8 @@
     "trinkets": {
       "wrist": "mega_showdown:mega_bracelet",
       "belt": "mega_showdown:tera_orb"
-    }
+    },
+    "leftShoulder": "mimikyu"
   },
   "entity": { "healAtMachine": true },
   "location": {

@@ -20,6 +20,10 @@ import net.minecraft.resources.ResourceLocation
  * named after the place on the body rather than after what the item is for. See
  * `docs/COSMETICS.md`.
  *
+ * **The two shoulders take a Pokémon, not an item**, written as `/pokespawn` takes it:
+ * `mimikyu`, or `mimikyu shiny=true`. It is there to be seen - the team is written elsewhere, and
+ * a Pokémon may sit on a shoulder without being in it.
+ *
  * @param head Worn on the head.
  * @param chest Worn on the body.
  * @param legs Worn on the legs.
@@ -27,6 +31,8 @@ import net.minecraft.resources.ResourceLocation
  * @param mainHand Held in the main hand - a Poké Ball, most of the time.
  * @param offHand Held in the off hand.
  * @param trinkets What hangs on the body, place by place.
+ * @param leftShoulder The Pokémon sitting on the left shoulder.
+ * @param rightShoulder The Pokémon sitting on the right shoulder.
  */
 data class TrainerCosmetics(
     val head: String? = null,
@@ -35,13 +41,15 @@ data class TrainerCosmetics(
     val feet: String? = null,
     val mainHand: String? = null,
     val offHand: String? = null,
-    val trinkets: TrainerTrinkets = TrainerTrinkets()
+    val trinkets: TrainerTrinkets = TrainerTrinkets(),
+    val leftShoulder: String? = null,
+    val rightShoulder: String? = null
 ) {
 
     /** True for a block that dresses nothing at all, which is the default. */
     val isEmpty: Boolean
-        get() = listOf(head, chest, legs, feet, mainHand, offHand).all { it.isNullOrBlank() } &&
-            trinkets.isEmpty
+        get() = listOf(head, chest, legs, feet, mainHand, offHand, leftShoulder, rightShoulder)
+            .all { it.isNullOrBlank() } && trinkets.isEmpty
 
     /**
      * Names the item IDs that resolve to nothing, once, at load.

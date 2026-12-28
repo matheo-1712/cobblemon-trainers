@@ -1,6 +1,7 @@
 package matheo1712.cobbletrainers.trainers
 
 import com.cobblemon.mod.common.entity.npc.NPCEntity
+import matheo1712.cobbletrainers.CobblemonTrainers
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.world.entity.EquipmentSlot
@@ -63,6 +64,8 @@ enum class TrainerTrinketSlot(val id: String) {
  * means the mod never has to remember, on either side, what a given trainer is wearing: the
  * entity carries it.
  *
+ * **The Pokémon on the shoulders** travel the same way, as `trainer_shoulder:<side>:<Pokémon>`.
+ *
  * What Cobblemon draws of all this is *nothing* - its NPC renderer has neither an armour layer
  * nor a held-item layer that the shipped trainer rig can feed. The drawing is the mod's own,
  * in [matheo1712.cobbletrainers.client.render.TrainerOutfitRenderer]; this half only has to put
@@ -72,6 +75,8 @@ enum class TrainerTrinketSlot(val id: String) {
  * in creative leaves no gear behind. Cosmetic means cosmetic.
  */
 object TrainerOutfit {
+
+    private val LOGGER = CobblemonTrainers.LOGGER
 
     /**
      * The slots, paired with the field of [TrainerCosmetics] that fills each. Iterating this is
@@ -95,6 +100,12 @@ object TrainerOutfit {
         TrainerTrinketSlot.HAND to TrainerTrinkets::hand,
         TrainerTrinketSlot.BELT to TrainerTrinkets::belt,
         TrainerTrinketSlot.ANKLE to TrainerTrinkets::ankle
+    )
+
+    /** And for the shoulders. */
+    private val SHOULDERS: List<Pair<TrainerShoulder, (TrainerCosmetics) -> String?>> = listOf(
+        TrainerShoulder.LEFT to TrainerCosmetics::leftShoulder,
+        TrainerShoulder.RIGHT to TrainerCosmetics::rightShoulder
     )
 
     /**
@@ -128,6 +139,20 @@ object TrainerOutfit {
             // provides would be dead weight in the entity's NBT for as long as it lives.
             if (!BuiltInRegistries.ITEM.containsKey(id)) continue
             npc.appliedAspects.add(TrainerAspects.TRINKET.of(slot to id))
+        }
+
+        for ((shoulder, field) in SHOULDERS) {
+            val pokemon = field(cosmetics)?.trim()?.takeIf { it.isNotEmpty() } ?: continue
+            // The one thing said here rather than at load: species come from datapacks too, and
+            // nothing promises that they are read before the trainers are.
+            if (TrainerShoulder.pokemon(pokemon) == null) {
+                LOGGER.warn(
+                    "cosmetics.{}Shoulder names '{}', which is no Pokémon. The shoulder stays empty.",
+                    shoulder.id, pokemon
+                )
+                continue
+            }
+            npc.appliedAspects.add(TrainerAspects.SHOULDER.of(shoulder to pokemon))
         }
     }
 

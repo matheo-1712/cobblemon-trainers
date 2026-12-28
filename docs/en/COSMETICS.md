@@ -1,7 +1,7 @@
 # Dressing a trainer
 
-A trainer can wear armour, hold a Poké Ball and have a Mega Bracelet on their wrist. That is
-the `cosmetics` block.
+A trainer can wear armour, hold a Poké Ball, have a Mega Bracelet on their wrist and a Pokémon
+on their shoulder. That is the `cosmetics` block.
 
 To put the block in a trainer, see [DATAPACK.md](DATAPACK.md#field-reference).
 
@@ -22,12 +22,14 @@ To put the block in a trainer, see [DATAPACK.md](DATAPACK.md#field-reference).
       "wrist": "mega_showdown:mega_bracelet",
       "face": "mega_showdown:maxie_glasses",
       "belt": "mega_showdown:tera_orb"
-    }
+    },
+    "leftShoulder": "mimikyu"
   }
 }
 ```
 
-Six equipment slots, seven places on the body, one full item ID in each, all of them optional.
+Six equipment slots and seven places on the body, one full item ID in each, plus two shoulders
+that take a Pokémon. All of them are optional.
 **None of it changes a battle**: no armour points, no weapon, nothing dropped on death. It is
 appearance, and nothing else.
 
@@ -111,6 +113,29 @@ it is logged once and the trainer wears nothing there.
 Two of the places - `chest` and `belt` - are placed in plain body coordinates rather than off a
 bone, as that mod places them too: they do not follow an animation that turns the torso. The
 other five follow their limb.
+
+## A Pokémon on the shoulder
+
+| Field | Where it sits |
+| --- | --- |
+| `leftShoulder` | On the left shoulder |
+| `rightShoulder` | On the right shoulder |
+
+```json
+"cosmetics": { "leftShoulder": "mimikyu shiny=true" }
+```
+
+The Pokémon is written **as for `/pokespawn`**: a species, then whatever changes its looks -
+`shiny=true`, `gender=female`, a form. A level or moves would change nothing here.
+
+- **It is a picture, not a team member.** It is not added to `team`, and it may sit on the
+  shoulder without being in it.
+- **If it is sent into battle, it leaves the shoulder**, and comes back a few seconds after
+  the end. The mod recognises it by its species.
+- **It sits the way it does on a player**, with Cobblemon's own poses. Any species is accepted,
+  but those Cobblemon does not let onto a shoulder have no pose for it: they stand there, at
+  their normal size.
+- **An unknown species is logged** when the trainer spawns, and the shoulder stays empty.
 
 ## What it does not do
 

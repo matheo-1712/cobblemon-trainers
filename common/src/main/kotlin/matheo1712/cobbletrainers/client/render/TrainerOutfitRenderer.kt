@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.math.Axis
 import matheo1712.cobbletrainers.trainers.TrainerAspects
 import matheo1712.cobbletrainers.trainers.TrainerOutfit
+import matheo1712.cobbletrainers.trainers.TrainerShoulder
 import matheo1712.cobbletrainers.trainers.TrainerTrinketSlot
 import net.minecraft.client.Minecraft
 import net.minecraft.client.model.HumanoidModel
@@ -84,6 +85,7 @@ object TrainerOutfitRenderer {
     fun clear() {
         armour.clear()
         TrainerRig.clear()
+        TrainerShoulderRenderer.clear()
     }
 
     /**
@@ -91,13 +93,21 @@ object TrainerOutfitRenderer {
      * @param poseStack Positioned at the root of that model, which is the trainer's feet.
      */
     fun render(model: PosableModel, npc: NPCEntity, poseStack: PoseStack, light: Int) {
-        // One pass over the aspects answers both questions - is this one of ours, and what
-        // trinkets is it wearing. There are a handful of them, and this runs once a frame.
+        // One pass over the aspects answers every question - is this one of ours, what trinkets
+        // is it wearing, who sits on its shoulders. There are a handful of them, and this runs once a frame.
         var ours = false
         var trinkets: MutableList<Pair<TrainerTrinketSlot, ItemStack>>? = null
+        var shoulders: MutableList<Pair<TrainerShoulder, String>>? = null
         for (aspect in npc.aspects) {
             if (TrainerAspects.TRAINER.matches(aspect)) {
                 ours = true
+                continue
+            }
+            val seated = TrainerAspects.SHOULDER.parse(aspect)
+            if (seated != null) {
+                val list = shoulders
+                    ?: ArrayList<Pair<TrainerShoulder, String>>(2).also { shoulders = it }
+                list.add(seated)
                 continue
             }
             val worn = TrainerOutfit.readTrinketAspect(aspect) ?: continue
@@ -110,7 +120,7 @@ object TrainerOutfitRenderer {
         val main = npc.mainHandItem
         val off = npc.offhandItem
         val wearsSomething = ARMOUR.any { !npc.getItemBySlot(it).isEmpty }
-        if (!wearsSomething && main.isEmpty && off.isEmpty && trinkets == null) return
+        if (!wearsSomething && main.isEmpty && off.isEmpty && trinkets == null && shoulders == null) return
 
         if (!TrainerRig.pose(model)) return
 
@@ -125,6 +135,11 @@ object TrainerOutfitRenderer {
         dressing.hand(off, npc.mainArm.opposite)
 
         trinkets?.forEach { (slot, stack) -> dressing.trinket(slot, stack) }
+
+        // Last, because a Pokémon is a model of its own rather than something hung on this one.
+        shoulders?.forEach { (shoulder, pokemon) ->
+            TrainerShoulderRenderer.render(npc, shoulder, pokemon, poseStack, dressing.buffer, light)
+        }
     }
 
     private fun armourLayer(

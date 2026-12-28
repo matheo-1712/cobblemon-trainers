@@ -41,7 +41,8 @@ class PhoneListingTest {
         category = "pack:champions", categoryName = "category.pack.champions",
         location = Component.literal("plains"), here = here, anywhere = false, callable = callable,
         music = "pack:theme", rewards = emptyList(),
-        cosmetics = TrainerCosmetics(head = "a:hat", offHand = "a:shield", trinkets = TrainerTrinkets(face = "a:mask", ankle = "a:ring"))
+        cosmetics = TrainerCosmetics(head = "a:hat", offHand = "a:shield", trinkets = TrainerTrinkets(face = "a:mask", ankle = "a:ring"),
+            leftShoulder = "mimikyu shiny=true", rightShoulder = "joltik")
     )
 
     private fun <T : Any> roundTrip(codec: StreamCodec<in RegistryFriendlyByteBuf, T>, payload: T) {

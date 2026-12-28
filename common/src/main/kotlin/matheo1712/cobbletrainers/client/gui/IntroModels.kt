@@ -30,6 +30,10 @@ internal object IntroModels {
      * entity, so they are written onto it for the length of one call. The name tag goes with
      * them - a trainer's floating name would otherwise land in the middle of the screen.
      *
+     * Last tick's rotations are written too: whatever is drawn between two ticks reads both, and
+     * an entity no level ticks still holds the ones it was made with. The Pokémon on a trainer's
+     * shoulder shook its head from one frame to the next for that.
+     *
      * @param tall Screen height of the figure. [yaw] and [tilt] are in degrees.
      */
     fun drawEntity(
@@ -47,15 +51,19 @@ internal object IntroModels {
         val rotation = Quaternionf().rotateZ(Math.PI.toFloat()).mul(camera)
 
         val bodyRot = entity.yBodyRot
+        val bodyRotO = entity.yBodyRotO
         val yRot = entity.yRot
         val xRot = entity.xRot
+        val xRotO = entity.xRotO
         val headRot = entity.yHeadRot
         val headRotO = entity.yHeadRotO
         val named = entity.isCustomNameVisible
 
         entity.yBodyRot = FACING + yaw
+        entity.yBodyRotO = entity.yBodyRot
         entity.yRot = FACING + yaw
         entity.xRot = 0f
+        entity.xRotO = 0f
         entity.yHeadRot = entity.yRot
         entity.yHeadRotO = entity.yRot
         entity.isCustomNameVisible = false
@@ -65,8 +73,10 @@ internal object IntroModels {
         )
 
         entity.yBodyRot = bodyRot
+        entity.yBodyRotO = bodyRotO
         entity.yRot = yRot
         entity.xRot = xRot
+        entity.xRotO = xRotO
         entity.yHeadRot = headRot
         entity.yHeadRotO = headRotO
         entity.isCustomNameVisible = named

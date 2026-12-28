@@ -72,3 +72,11 @@ test('rules on the player team are checked for what they cannot mean', () => {
   assert.deepEqual(levels({ bannedLabels: ['legendery'] }), ['info']);
   assert.deepEqual(levels({ heal: 'always' }), ['warn']);
 });
+
+test('a shoulder takes a Pokémon, not a namespaced item', () => {
+  const { Validate } = editor(['validate']);
+  const errors = cosmetics => Validate.file({ kind: 'trainer', path: 'erika', doc: { team: ['Pikachu'], cosmetics } })
+    .filter(message => message.level === 'error').length;
+  assert.equal(errors({ leftShoulder: 'mimikyu shiny=true', rightShoulder: 'joltik' }), 0);
+  assert.equal(errors({ head: 'diamond_helmet' }), 1);
+});

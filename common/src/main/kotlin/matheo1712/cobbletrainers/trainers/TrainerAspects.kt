@@ -104,6 +104,21 @@ object TrainerAspects {
     )
 
     /**
+     * One Pokémon sitting on a trainer: the shoulder, then the Pokémon as the pack described it
+     * (`trainer_shoulder:left:mimikyu shiny=true`). See [TrainerShoulder].
+     */
+    @JvmField
+    val SHOULDER = TrainerAspect<Pair<TrainerShoulder, String>>(
+        "trainer_shoulder:",
+        { (shoulder, pokemon) -> "${shoulder.id}:$pokemon" },
+        { body ->
+            val shoulder = TrainerShoulder.of(body.substringBefore(':'))
+            val pokemon = body.substringAfter(':', "")
+            if (shoulder != null && pokemon.isNotBlank()) shoulder to pokemon else null
+        }
+    )
+
+    /**
      * The texture a `texture` skin declared. The image itself still travels as bytes in
      * `NPC_PLAYER_TEXTURE`; this name beside them lets a client prefer the same file out of its
      * own resource packs - see [matheo1712.cobbletrainers.client.cache.TrainerSkinOverrides].
