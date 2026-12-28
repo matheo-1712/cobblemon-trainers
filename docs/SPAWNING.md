@@ -218,18 +218,20 @@ oublie tous et efface les dresseurs restés derrière.
 ## Les valeurs fixées par le mod
 
 Ces nombres ne se règlent pas dans un datapack. Ils sont les mêmes pour tous les dresseurs, pour
-que le joueur apprenne la règle une fois.
+que le joueur apprenne la règle une fois. Ceux marqués d'un ⚙ sont des défauts, que l'admin change
+pour tout le serveur dans [la configuration](CONFIGURATION.md#calls) ; il peut aussi y couper les
+appels.
 
 | Réglage | Valeur |
 | --- | --- |
-| Distance d'arrivée | 10 à 20 blocs |
+| Distance d'arrivée ⚙ | 10 à 20 blocs |
 | Si rien ne convient dans cet anneau | On cherche **plus près**, jusqu'à 3 blocs |
 | Si rien ne convient près non plus | On cherche plus loin, jusqu'à 64 blocs |
 | Recherche en hauteur | 8 blocs au-dessus et en dessous du joueur |
 | Refus si un autre exemplaire est à moins de | 100 blocs |
-| Le dresseur repart si le joueur dépasse | 128 blocs |
+| Le dresseur repart si le joueur dépasse ⚙ | 128 blocs |
 | Départ après le combat | 5 secondes |
-| Bouderie après une mort | 5 minutes |
+| Bouderie après une mort ⚙ | 5 minutes |
 | Dresseurs appelés en même temps | 1 par joueur |
 
 **Pourquoi le dresseur arrive loin.** Un dresseur qui apparaît sous le nez du joueur n'est pas
@@ -278,7 +280,7 @@ Pour tester un lieu qu'on n'a pas sous la main, `/locate biome`, `/locate struct
 | Aucun bouton, mais le lieu s'affiche | Le bloc n'a qu'un `label` : c'est voulu, ajoute une condition pour le rendre appelable |
 | Aucun bouton, et `arrival` est ignoré | Le bloc ne nomme aucun lieu ; le log le dit au chargement |
 | Aucun bouton, et le dresseur est verrouillé | Un `requires` non rempli ; le bouton revient quand il l'est |
-| Le dresseur n'apparaît nulle part dans la liste | `"progress": { "listed": false }`, ou un `requires` avec `hidden` |
+| Le dresseur n'apparaît nulle part dans la liste | `"progress": { "listed": false }`, un `requires` avec `hidden`, ou un dresseur [désactivé](COMMANDS.md#disable-et-enable) |
 | « n'est pas ici » alors qu'on y est | Un ID de biome ou de structure mal écrit ; le mod le compte comme non rempli |
 | Le lieu affiché est un ID illisible | Une structure ou une `area` : ajoute un `label` |
 | Le bouton est grisé | Dresseur déjà battu avec `"rematch": "never"` |

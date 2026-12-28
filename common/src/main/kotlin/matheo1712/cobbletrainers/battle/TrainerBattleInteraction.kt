@@ -122,6 +122,11 @@ class TrainerBattleInteraction : NPCInteractConfiguration {
             trainerId: ResourceLocation,
             definition: TrainerDefinition
         ): List<Component> {
+            // Still standing where they were when an admin disabled them.
+            if (TrainerRegistry.isDisabled(trainerId)) {
+                return listOf(CobblemonTrainers.lang("chat.trainer_disabled", Component.translatable(definition.name)))
+            }
+
             if (!definition.progress.allowsRematch &&
                 TrainerProgress.of(player.server).hasDefeated(trainerId, player.uuid)
             ) {

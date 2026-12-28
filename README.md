@@ -37,14 +37,18 @@ En multijoueur, le mod doit être installé **sur le serveur et chez chaque joue
 ## Commandes
 
 ```
+/cobblemontrainers help
 /cobblemontrainers spawn <id> [<x> <y> <z>]
 /cobblemontrainers list [<joueur>]
 /cobblemontrainers defeat <id|all> [<joueurs>] [reset]
+/cobblemontrainers disable (trainer <id> | pack <namespace> | list)
+/cobblemontrainers enable (trainer <id> | pack <namespace>)
+/cobblemontrainers config reload
 /cobblemontrainers debugai
 /cobblemontrainers testintro <intro> [nombre_pokemon] [niveau]
 ```
 
-Toutes demandent d'être opérateur. Le détail de chaque commande et du bloc de dresseur est dans [docs/COMMANDS.md](docs/COMMANDS.md).
+Toutes demandent d'être opérateur. Le détail de chaque commande et du bloc de dresseur est dans [docs/COMMANDS.md](docs/COMMANDS.md), et les réglages du serveur dans [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
 
 ## Le Battle Phone
 

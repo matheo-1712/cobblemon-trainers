@@ -4,6 +4,7 @@ import matheo1712.cobbletrainers.battle.TrainerBattleFormats
 import matheo1712.cobbletrainers.battle.TrainerLevelScaling
 import matheo1712.cobbletrainers.league.LeagueEntry
 import matheo1712.cobbletrainers.league.TrainerLeagues
+import matheo1712.cobbletrainers.trainers.TrainerCalls
 import matheo1712.cobbletrainers.trainers.TrainerCooldown
 import matheo1712.cobbletrainers.trainers.TrainerDefinition
 import matheo1712.cobbletrainers.trainers.TrainerLock
@@ -41,6 +42,7 @@ object BattlePhoneListing {
         val category = TrainerRegistry.categoryOf(id)
         val format = TrainerBattleFormats.of(definition.battle.format)
         val location = definition.location
+        val callable = TrainerCalls.answers(definition)
         val level = TrainerLevelScaling.battleLevel(player, definition)
         return PhoneTrainer(
             id = id.toString(),
@@ -66,10 +68,10 @@ object BattlePhoneListing {
             category = category?.toString().orEmpty(),
             categoryName = category?.let { TrainerRegistry.categoryName(it) }.orEmpty(),
             // Nothing is said of a trainer who neither comes nor tells: "anywhere" would be wrong.
-            location = if (definition.callable() || location != null) TrainerPlace.describe(location) else null,
+            location = if (callable || location != null) TrainerPlace.describe(location) else null,
             here = TrainerPlace.unmet(player.serverLevel(), player.blockPosition(), location).isEmpty(),
             anywhere = location == null || location.isEmpty,
-            callable = definition.callable(),
+            callable = callable,
             music = definition.battle.music?.takeIf { defeated && ResourceLocation.tryParse(it) != null },
             // The resolution that hands them over, so the phone never advertises a reward the
             // player would not receive.
@@ -79,7 +81,7 @@ object BattlePhoneListing {
     }
 
     fun leagues(player: ServerPlayer): List<PhoneLeague> =
-        TrainerLeagues.ids().mapNotNull(TrainerLeagues::get).sortedBy { it.id }.map { league(player, it) }
+        TrainerLeagues.ids().mapNotNull(TrainerLeagues::get).filterNot(TrainerLeagues::isClosed).sortedBy { it.id }.map { league(player, it) }
 
     private fun league(player: ServerPlayer, league: LeagueEntry): PhoneLeague {
         val progress = TrainerProgress.of(player.server)

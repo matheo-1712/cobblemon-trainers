@@ -140,6 +140,16 @@ class TrainerSpawnerBlockEntity(pos: BlockPos, state: BlockState) :
         val id = trainerId ?: return
         val tracked = spawnedTrainer?.let { level.getEntity(it) as? NPCEntity }
 
+        // The block keeps its settings and waits: enabled again, the trainer comes back. One not
+        // loaded yet stays tracked, so that it is taken away when it is.
+        if (TrainerRegistry.isDisabled(id)) {
+            if (tracked != null && tracked.battleIds.isEmpty()) {
+                despawnTrainer()
+                setChanged()
+            }
+            return
+        }
+
         if (refreshAfterLoad) {
             if (respawnAt == 0L) {
                 respawnAt = level.gameTime + RELOAD_GRACE_TICKS
@@ -196,6 +206,7 @@ class TrainerSpawnerBlockEntity(pos: BlockPos, state: BlockState) :
     }
 
     private fun spawn(level: ServerLevel, id: ResourceLocation) {
+        if (TrainerRegistry.isDisabled(id)) return
         val definition = TrainerRegistry.get(id)
         if (definition == null) {
             if (!warnedUnknownTrainer) {

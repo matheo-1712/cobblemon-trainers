@@ -3,6 +3,7 @@ package matheo1712.cobbletrainers.league
 import matheo1712.cobbletrainers.CobblemonTrainers
 import matheo1712.cobbletrainers.DatapackFiles
 import matheo1712.cobbletrainers.battle.TrainerBattleFormats
+import matheo1712.cobbletrainers.config.ServerConfigFile
 import matheo1712.cobbletrainers.trainers.TrainerRegistry
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.packs.resources.ResourceManager
@@ -82,6 +83,13 @@ object TrainerLeagues {
     }
 
     fun get(id: ResourceLocation): LeagueEntry? = leagues[id]
+
+    /**
+     * Whether the admin closed that league, by disabling its pack or any trainer in it: it could
+     * not be finished, the same reason [resolve] drops one missing a trainer.
+     */
+    fun isClosed(league: LeagueEntry): Boolean =
+        league.id.namespace in ServerConfigFile.current.disabled.packs || league.members.any(TrainerRegistry::isDisabled)
 
     fun ids(): Set<ResourceLocation> = leagues.keys.toSet()
 

@@ -47,11 +47,12 @@ object TrainerSpawnerNetworking {
         }
         Platform.current.receive(RespawnTrainerSpawnerPayload.TYPE) { payload, player ->
             val blockEntity = editableBlock(player, payload.pos) ?: return@receive
-            player.sendSystemMessage(
-                CobblemonTrainers.lang(
-                    if (blockEntity.respawnNow()) "chat.spawner.respawned" else "chat.spawner.respawn_failed"
-                ).withStyle(ChatFormatting.GRAY)
-            )
+            val key = when {
+                blockEntity.trainerId?.let(TrainerRegistry::isDisabled) == true -> "chat.spawner.disabled"
+                blockEntity.respawnNow() -> "chat.spawner.respawned"
+                else -> "chat.spawner.respawn_failed"
+            }
+            player.sendSystemMessage(CobblemonTrainers.lang(key).withStyle(ChatFormatting.GRAY))
         }
     }
 
@@ -71,7 +72,7 @@ object TrainerSpawnerNetworking {
                 trainerId = blockEntity.trainerId?.toString() ?: "",
                 leashRadius = blockEntity.leashRadius,
                 respawnDelaySeconds = blockEntity.respawnDelaySeconds,
-                trainers = TrainerRegistry.allIds().map { it.toString() }.sorted()
+                trainers = TrainerRegistry.allIds().filterNot(TrainerRegistry::isDisabled).map { it.toString() }.sorted()
             )
         )
     }
@@ -105,6 +106,9 @@ object TrainerSpawnerNetworking {
             )
         }
         player.sendSystemMessage(message.withStyle(ChatFormatting.GRAY))
+        if (trainerId != null && TrainerRegistry.isDisabled(trainerId)) {
+            player.sendSystemMessage(CobblemonTrainers.lang("chat.spawner.disabled").withStyle(ChatFormatting.YELLOW))
+        }
     }
 
     private fun editableBlock(player: ServerPlayer, pos: BlockPos): TrainerSpawnerBlockEntity? {

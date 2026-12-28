@@ -41,6 +41,7 @@ object LeagueCommand {
 
     private val NO_ARENA = failure("command.league.arena.none")
     private val LEAGUE_NOT_FOUND = failure("command.league.unknown_league")
+    private val CLOSED = failure("command.league.closed")
     private val SPAWN_FAILED = failure("command.league.spawn_failed")
 
     fun node(): LiteralArgumentBuilder<CommandSourceStack> =
@@ -78,6 +79,7 @@ object LeagueCommand {
     private fun placeHost(context: CommandContext<CommandSourceStack>, pos: Vec3): Int {
         val source = context.source
         val league = league(context)
+        if (TrainerLeagues.isClosed(league)) throw CLOSED.create()
         requireSpawnable(pos)
 
         // A host is a trainer with no team and another identity: same class, same skin

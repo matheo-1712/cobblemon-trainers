@@ -3,9 +3,13 @@
 Everything the mod does from the chat fits in one command, `/cobblemontrainers`, and a verb.
 
 ```
+/cobblemontrainers help
 /cobblemontrainers spawn <id> [<x> <y> <z>]
 /cobblemontrainers list [<player>]
 /cobblemontrainers defeat <id|all> [<players>] [reset]
+/cobblemontrainers disable (trainer <id> | pack <namespace> | list)
+/cobblemontrainers enable (trainer <id> | pack <namespace>)
+/cobblemontrainers config reload
 /cobblemontrainers debugai
 /cobblemontrainers testintro <intro> [pokemon_count] [level]
 ```
@@ -18,9 +22,12 @@ Battle Phone, which reads the same progress without granting any power at all.
 
 | Verb | What it does |
 | --- | --- |
+| `help` | Lists the commands in game and what they do; clicking a line types it in the chat. `/cobblemontrainers` alone does the same |
 | [`spawn`](#spawn) | Spawns a trainer |
 | [`list`](#list) | Reads a player's progress |
 | [`defeat`](#defeat) | Records a win without a battle |
+| [`disable`, `enable`](#disable-and-enable) | Turns a trainer, or a whole pack, off or on again |
+| [`config reload`](CONFIGURATION.md#applying-a-change) | Reads the server settings again |
 | [`debugai`](#debugai) | Shows in chat what the mod corrects in the AI |
 | [`testintro`](INTROS.md#preview-in-game) | Plays an intro without a battle |
 | [`league`](LEAGUES.md#the-host) | Places the host of a league, and sets [where its trainers appear](LEAGUES.md#the-arena) |
@@ -113,6 +120,46 @@ what a real win would have done.
   `/advancement revoke`.
 - The command returns how many (trainer, player) records were touched.
 
+## `disable` and `enable`
+
+```
+/cobblemontrainers disable trainer <id>
+/cobblemontrainers disable pack <namespace>
+/cobblemontrainers disable list
+/cobblemontrainers enable trainer <id>
+/cobblemontrainers enable pack <namespace>
+```
+
+Turns off a trainer, or all those of a pack, without touching the datapack. A pack is named by its
+**namespace**, the first half of its trainers' IDs; `cobblemon-trainers` is the one of the trainers
+shipped with the mod.
+
+A disabled trainer:
+
+- **is no longer spawned**: not by `spawn`, not by a call, not by a
+  [trainer spawner block](#the-trainer-spawner-block). The block takes its own away, keeps its
+  settings, and puts them back once the trainer is enabled again;
+- **no longer shows in the Battle Phone**, nor in `list`;
+- **refuses to battle** if they are still standing somewhere, placed by `spawn`. A battle already
+  under way is played to the end;
+- **closes the leagues they are in**, which could not be finished any more. The command names the
+  ones it closes, and a tournament under way stops when the disabled trainer's turn comes.
+
+Worth knowing:
+
+- **Progress is kept**: the wins come back with the trainer.
+- A `victories` requirement no longer counts them. But a trainer locked behind them by `defeated`
+  stays locked for whoever has not beaten them.
+- **A trainer and their pack are two switches**: enabling a trainer is not enough while their pack
+  is off, and the command says so.
+- `enable` suggests exactly what is disabled.
+- **`disable list` shows everything that is disabled**: the packs that are off with their trainers,
+  then the trainers turned off one by one. One that is off both ways is in both places, and counted
+  once in the total, which the command returns.
+- The choice is written to [`config/cobblemon-trainers.json`](CONFIGURATION.md#disabled): it
+  survives a restart, and in single player it holds for every world.
+- `disable` and `enable` return how many trainers changed state.
+
 ## `debugai`
 
 ```
@@ -180,6 +227,7 @@ structure's rotation and mirroring.
 | `Unknown trainer` | The ID matches no loaded trainer - check the `data/<ns>/cobblemontrainers/trainers/` folder |
 | `No trainer loaded` | No pack was read at all; the log says why |
 | `Every loaded trainer is hidden from listings` | They are all `"listed": false` |
+| `This trainer is disabled` | They were turned off, alone or with their pack - see [`enable`](#disable-and-enable) |
 | `Invalid position` | Coordinates outside the world's bounds |
 | `Could not spawn the trainer` | The server log has the detail - typically a team no Pokémon survives parsing |
 | The command is not in the autocompletion | Permission below 2, or the mod is missing from the server |
